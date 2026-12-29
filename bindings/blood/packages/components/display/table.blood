@@ -63,7 +63,7 @@ priv fn header_content<Msg>(mut v: ui.View<Msg>, col: TableColumn, sort: Option<
 }
 
 /// Render column headers and virtualized rows. The leading cell is Item.label.
-pub fn table<Msg: std.Clone>(mut v: ui.View<Msg>, key: str, c: Collection, columns: [TableColumn], t: poraui.theme.Theme, spec: ListBox, send: (ListEvent) -> Msg) {
+pub fn table<Msg: std.Clone + std.Storable>(mut v: ui.View<Msg>, key: str, c: Collection, columns: [TableColumn], t: poraui.theme.Theme, spec: ListBox, send: (ListEvent) -> Msg) {
     let tray_radius = t.capped(t.radius * 2.5)
     let tray = solid(t.surface_secondary, tray_radius)
     let body_card = elevated(t, t.surface, t.capped(t.radius * 2.0), false)

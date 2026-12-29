@@ -6,5 +6,6 @@ Package {
         Dep { name: "poraui.theme" }
         Dep { name: "poraui.core" }
         Dep { name: "ui.terminal", source: .Blood, allow_ffi: true, caps: [.Clock, .Fs, .Net, .Process, .Random, .Scheduler] }
+        Dep { name: "vt", source: .Blood }
     ]
 }

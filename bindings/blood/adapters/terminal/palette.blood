@@ -1,9 +1,9 @@
 /// Optional ui.terminal adapter. Only terminal clients need to grant terminal capabilities.
 namespace poraui.terminal
 
-priv fn srgb(c: poraui.core.RgbaColor) -> ui.terminal.Srgb {
+priv fn srgb(c: poraui.core.RgbaColor) -> vt.Rgb {
     let n = c.packed()
-    ui.terminal.Srgb { r: (n >> 24).to_u8(), g: ((n >> 16) & 255).to_u8(), b: ((n >> 8) & 255).to_u8() }
+    vt.Rgb { r: (n >> 24).to_u8(), g: ((n >> 16) & 255).to_u8(), b: ((n >> 8) & 255).to_u8() }
 }
 
 /// Project the page palette while retaining the platform's indexed ANSI colors.

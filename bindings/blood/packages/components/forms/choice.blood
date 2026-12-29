@@ -164,7 +164,7 @@ pub fn radio_group<Msg: std.Storable>(mut v: ui.View<Msg>, key: str, items: [Ite
 }
 
 /// Multi-select checkboxes using stable-key membership, including disabled options.
-pub fn checkbox_group<Msg>(mut v: ui.View<Msg>, key: str, items: [Item], selected: poraui.core.SelectedKeys, t: poraui.theme.Theme, spec: Choice, send: (u64) -> Msg) {
+pub fn checkbox_group<Msg: std.Storable>(mut v: ui.View<Msg>, key: str, items: [Item], selected: poraui.core.SelectedKeys, t: poraui.theme.Theme, spec: Choice, send: (u64) -> Msg) {
     let (w, _) = choice_size(.Checkbox, spec.size)
     let indent_pad = if v.rtl() { ui.Insets { right: w + 12.0 } } else { ui.Insets { left: w + 12.0 } }
     v.col(key, ui.Box { gap: 12.0 }) { mut v =>
@@ -199,7 +199,7 @@ pub struct SwitchGroup {
 }
 
 /// Controlled group of switches keyed by stable item IDs, matching PoraUI SwitchGroup.
-pub fn switch_group<Msg>(mut v: ui.View<Msg>, key: str, items: [Item], selected: poraui.core.SelectedKeys, t: poraui.theme.Theme, spec: SwitchGroup, send: (u64) -> Msg) {
+pub fn switch_group<Msg: std.Storable>(mut v: ui.View<Msg>, key: str, items: [Item], selected: poraui.core.SelectedKeys, t: poraui.theme.Theme, spec: SwitchGroup, send: (u64) -> Msg) {
     let (w, _) = choice_size(.Switch, spec.choice.size)
     let invalid = spec.choice.invalid || !spec.error.is_empty()
     let has_header = !spec.label.is_empty() || !spec.description.is_empty()

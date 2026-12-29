@@ -271,7 +271,7 @@ priv struct ListStamp {
     surface: bool
 }
 
-priv fn collection_view<Msg: std.Clone>(
+priv fn collection_view<Msg: std.Clone + std.Storable>(
     mut v: ui.View<Msg>, key: str, c: Collection, t: poraui.theme.Theme, spec: ListBox, columns: [TableColumn], send: (ListEvent) -> Msg
 ) {
     let raw_p = project(c, spec)
@@ -293,6 +293,6 @@ priv fn collection_view<Msg: std.Clone>(
 }
 
 /// Render a virtualized, selectable list. Route events to Collection.apply.
-pub fn list_box<Msg: std.Clone>(mut v: ui.View<Msg>, key: str, c: Collection, t: poraui.theme.Theme, spec: ListBox, send: (ListEvent) -> Msg) {
+pub fn list_box<Msg: std.Clone + std.Storable>(mut v: ui.View<Msg>, key: str, c: Collection, t: poraui.theme.Theme, spec: ListBox, send: (ListEvent) -> Msg) {
     collection_view(mut v, key, c, t, spec, [], send)
 }

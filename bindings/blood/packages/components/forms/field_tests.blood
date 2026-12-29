@@ -149,7 +149,7 @@ test "multiline selection, undo, redo and stale browser revisions are isolated" 
     h.redraw()
     h.input(.Key { key: .Char(122), mods: ui.Mods { ctrl: true, shift: true } })
     assert h.model.notes.value() == "Hello\n"
-    assert !h.model.notes.apply(ui.FieldChange { operation: .Type, text: "stale", selection: ui.FieldSelection {}, basis: .Some(0) })
+    assert !h.model.notes.apply(ui.FieldChange { operation: .Type, text: "stale", selection: ui.doc.Selection {}, basis: .Some(0) })
     assert h.model.notes.value() == "Hello\n"
 }
 
