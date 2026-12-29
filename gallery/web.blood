@@ -844,7 +844,7 @@ pub fn edit_surface(
             let text = std.text.from_utf8_slice(data) catch { std.Malformed { .. } => return false }
             let changed = s.model.notes.apply(ui.FieldChange {
                 operation: op, text: move text, basis: .Some(basis), time_ns
-                selection: ui.FieldSelection { anchor: anchor.to_u64(), caret: caret.to_u64() }
+                selection: ui.doc.Selection { anchor: anchor.to_u64(), caret: caret.to_u64() }
             })
             if changed {
                 s.surface.win.invalidate()

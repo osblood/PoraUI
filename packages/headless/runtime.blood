@@ -198,14 +198,14 @@ priv fn execute<A: ui.App<Msg>, Msg: std.Clone + std.Storable>(
 }
 
 /// Shared entry point for an application with a finite scene registry. First scene is the default.
-pub fn command<A: ui.App<Msg>, Msg: std.Clone + std.Storable>(
+pub fn command<A: ui.App<Msg> + std.Storable, Msg: std.Clone + std.Storable>(
     title: str, initial: Size, scenes: [str], create: (Options) -> A
 ) -> u8 needs { ui.WindowHost, std.sys.Fs, std.sys.Env, std.sys.Process, std.sys.Stdio } {
     command_sized<A, Msg>(title, scenes, { _ => initial }, create)
 }
 
 /// Run a registry with per-scene default dimensions and an optional CLI size override.
-pub fn command_sized<A: ui.App<Msg>, Msg: std.Clone + std.Storable>(
+pub fn command_sized<A: ui.App<Msg> + std.Storable, Msg: std.Clone + std.Storable>(
     title: str, scenes: [str], dimensions: (str) -> Size, create: (Options) -> A
 ) -> u8 needs { ui.WindowHost, std.sys.Fs, std.sys.Env, std.sys.Process, std.sys.Stdio } {
     command_themed<A, Msg>(title, scenes, dimensions, { _ => .None }, create)
@@ -213,7 +213,7 @@ pub fn command_sized<A: ui.App<Msg>, Msg: std.Clone + std.Storable>(
 
 /// Run a gallery whose native chrome and keyboard focus ink track its model.
 /// Return Some(true) for dark, Some(false) for light, or None to keep the CLI appearance.
-pub fn command_themed<A: ui.App<Msg>, Msg: std.Clone + std.Storable>(
+pub fn command_themed<A: ui.App<Msg> + std.Storable, Msg: std.Clone + std.Storable>(
     title: str, scenes: [str], dimensions: (str) -> Size, appearance: (A) -> Option<bool>, create: (Options) -> A
 ) -> u8 needs { ui.WindowHost, std.sys.Fs, std.sys.Env, std.sys.Process, std.sys.Stdio } {
     if scenes.len() == 0 { return 2 }

@@ -4,13 +4,13 @@ namespace hero
 /// Multiline editor state. The document retains up to 64 edits or 1 MiB of undo history.
 pub struct TextAreaState {
     priv doc: ui.doc.Document
-    priv selection: ui.FieldSelection
+    priv selection: ui.doc.Selection
 }
 
 /// Create a multiline editor with the caret at the end of the initial text.
 pub fn TextAreaState.new(move value: str) -> TextAreaState {
     let n = value.len()
-    TextAreaState { doc: ui.doc.Document.new(move value, ui.doc.HistoryLimit {}), selection: ui.FieldSelection { anchor: n, caret: n } }
+    TextAreaState { doc: ui.doc.Document.new(move value, ui.doc.HistoryLimit {}), selection: ui.doc.Selection { anchor: n, caret: n } }
 }
 
 /// Borrow the committed text. This does not clone the document.
@@ -20,7 +20,7 @@ pub fn TextAreaState.value(s: TextAreaState) -> view str { s.doc.text() }
 pub fn TextAreaState.revision(s: TextAreaState) -> u64 { s.doc.rev() }
 
 /// Current UTF-8 byte selection, snapped to grapheme boundaries.
-pub fn TextAreaState.range(s: TextAreaState) -> ui.FieldSelection { s.selection }
+pub fn TextAreaState.range(s: TextAreaState) -> ui.doc.Selection { s.selection }
 
 /// Route selection, typing, paste, delete, undo or redo, preserving Unicode cluster boundaries.
 pub fn TextAreaState.apply(mut s: TextAreaState, change: ui.FieldChange) -> bool {
@@ -30,7 +30,7 @@ pub fn TextAreaState.apply(mut s: TextAreaState, change: ui.FieldChange) -> bool
     let a = ui.doc.boundary(raw, change.selection.anchor, .Before)
     let b = ui.doc.boundary(raw, change.selection.caret, .Before)
     if change.operation is .Select {
-        s.selection = ui.FieldSelection { anchor: a, caret: b }
+        s.selection = ui.doc.Selection { anchor: a, caret: b }
         return true
     }
     let start = std.num.min(a, b)
@@ -50,7 +50,7 @@ pub fn TextAreaState.apply(mut s: TextAreaState, change: ui.FieldChange) -> bool
     let base = s.doc.rev()
     let .Some(delta) = s.doc.apply(base, edit) else { return false }
     let caret = ui.doc.boundary(s.doc.text(), delta.at + delta.inserted_len, .After)
-    s.selection = ui.FieldSelection { anchor: caret, caret }
+    s.selection = ui.doc.Selection { anchor: caret, caret }
     true
 }
 
@@ -90,7 +90,7 @@ priv fn area_edit(s: TextAreaState, move event: ui.InputEvent, rtl: bool) -> Opt
         .Key { key, .. } => {
             if event.mods.cmd || event.mods.ctrl {
                 if key == ui.KeyIn.Char(97) {
-                    change.selection = ui.FieldSelection { anchor: 0, caret: s.doc.len() }
+                    change.selection = ui.doc.Selection { anchor: 0, caret: s.doc.len() }
                 } else if key == ui.KeyIn.Char(122) || key == ui.KeyIn.Char(90) {
                     change.operation = if event.mods.shift { .Redo } else { .Undo }
                 } else if key == ui.KeyIn.Char(121) { change.operation = .Redo }
@@ -105,7 +105,7 @@ priv fn area_edit(s: TextAreaState, move event: ui.InputEvent, rtl: bool) -> Opt
                     .Delete => change.operation = .ForwardDelete
                     .Home | .End | .Left | .Right | .Up | .Down => {
                         let to = cursor_position(s.doc.text(), selection.caret, key, rtl)
-                        change.selection = ui.FieldSelection { anchor: if event.mods.shift { selection.anchor } else { to }, caret: to }
+                        change.selection = ui.doc.Selection { anchor: if event.mods.shift { selection.anchor } else { to }, caret: to }
                     }
                     _ => return .None
                 }

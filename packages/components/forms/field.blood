@@ -141,7 +141,7 @@ priv fn field_clear_button<Msg>(mut v: ui.View<Msg>, key: str, t: hero.theme.The
 }
 
 /// Native text input with IME, undo, selection and clipboard support from ui.View.field.
-pub fn input<Msg>(mut v: ui.View<Msg>, key: str, hint: str, value: str, t: hero.theme.Theme, spec: Input, send: (move str) -> Msg) {
+pub fn input<Msg: std.Storable>(mut v: ui.View<Msg>, key: str, hint: str, value: str, t: hero.theme.Theme, spec: Input, send: (move str) -> Msg) {
     let h = control_height(spec.size)
     let show_clear = spec.clearable && !spec.disabled && !value.is_empty()
     let base = input_style(t, spec)
@@ -185,7 +185,7 @@ pub fn input<Msg>(mut v: ui.View<Msg>, key: str, hint: str, value: str, t: hero.
 }
 
 /// Search affordance with Lucide icon, Escape clearing, and a named clear action.
-pub fn search_field<Msg>(mut v: ui.View<Msg>, key: str, hint: str, value: str, t: hero.theme.Theme, spec: Input, send: (move str) -> Msg) {
+pub fn search_field<Msg: std.Storable>(mut v: ui.View<Msg>, key: str, hint: str, value: str, t: hero.theme.Theme, spec: Input, send: (move str) -> Msg) {
     input(mut v, key, hint, value, t, Input { icon: .Some(.Search), clearable: true, ..spec }, send)
 }
 

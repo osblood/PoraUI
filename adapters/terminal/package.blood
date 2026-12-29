@@ -6,5 +6,6 @@ Package {
         Dep { name: "hero.theme" }
         Dep { name: "hero.core" }
         Dep { name: "ui.terminal", source: .Blood, allow_ffi: true, caps: [.Clock, .Fs, .Net, .Process, .Random, .Scheduler] }
+        Dep { name: "vt", source: .Blood }
     ]
 }
