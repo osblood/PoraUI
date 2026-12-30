@@ -116,9 +116,19 @@ priv fn tinted_placeholder(style: ui.Style) -> ui.Color {
     c.with_alpha(0.65)
 }
 
+priv fn field_pad_y(h: f32, font_pt: f32) -> f32 {
+    let caret_h = std.f32.round(std.f32.max(16.0, font_pt * 1.28))
+    std.f32.max(0.0, (h - caret_h) * 0.5)
+}
+
 priv fn field_leaf_ex<Msg>(mut v: ui.View<Msg>, key: str, hint: str, value: str, style: ui.Style, spec: Input, _focus_for: ui.Id, placeholder: ui.Color, send: (move str) -> Msg) {
     let h = control_height(spec.size)
-    let control = ui.Style { focus_for: ui.Id.none(), color: if value.is_empty() { .Some(placeholder) } else { style.color }, ..style }
+    let font_pt = if style.font.size_pt > 0.0 { style.font.size_pt } else { 14.0 }
+    let pad_y = field_pad_y(h, font_pt)
+    let pad = if !style.pad.specified { ui.Insets.xy(12.0, pad_y) }
+        else if style.pad.top == 0.0 && style.pad.bottom == 0.0 { ui.Insets { top: pad_y, bottom: pad_y, ..style.pad } }
+        else { style.pad }
+    let control = ui.Style { focus_for: ui.Id.none(), color: if value.is_empty() { .Some(placeholder) } else { style.color }, pad, ..style }
     v.field(key, hint, value, ui.FieldSpec { w: spec.width, h: .Fixed(h), style: v.style(control) }, send)
     if spec.disabled || spec.invalid { v.describe(field_flags(spec.disabled, spec.invalid), value) }
 }

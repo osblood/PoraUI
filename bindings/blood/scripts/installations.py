@@ -4,6 +4,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 UPSTREAM = "https://github.com/Porabuild/PoraUI.git"
+# The revision every install snippet pins: a commit until the first release with
+# the bindings/ layout, then its tag. bump_release.py rewrites it.
+REF = "v0.3.0"
 EXAMPLES = {
     "hello": ("on", 460, 340),
     "form": ("filled", 580, 760),
@@ -62,11 +65,16 @@ def manifest(name, dependencies, *, pure=False, grants=""):
 """
 
 
-def installations(tag):
+def pin(ref):
+    """Name a release tag or a commit the way a Blood Git source expects."""
+    return f'tag: "{ref}"' if ref.startswith("v") else f'rev: "{ref}"'
+
+
+def installations(ref):
     def git(name, location, authorities=""):
         return (
             f'Dep {{ name: "{name}", source: .Git {{ url: "{UPSTREAM}", '
-            f'tag: "{tag}", path: "{location}" }}{authorities} }}'
+            f'{pin(ref)}, path: "{location}" }}{authorities} }}'
         )
 
     ui = 'Dep { name: "ui", source: .Blood, allow_ffi: true, allow_callbacks: ["blood_ui_live_relayout_cb"] }'

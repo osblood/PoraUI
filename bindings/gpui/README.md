@@ -1,194 +1,119 @@
-# PoraUI
+# PoraUI for GPUI (`poraui-gpui`)
 
-PoraUI is a UI library for Rust desktop applications. It brings the PoraUI
-design system to Rust, built on GPUI, the GPU-accelerated framework behind the
-Zed editor. It runs on Windows, macOS and Linux from one codebase.
+Thin Rust binding for [GPUI](https://gpui.rs) (`gpui = "=0.3.0"`) backed by PoraUI's single canonical Blood component library (`bindings/blood/packages/components`) via [`Porabuild/blood-bridge`](https://github.com/Porabuild/blood-bridge) (`v0.1.2`).
 
-It implements every component PoraUI documents; the gallery and
-website show one page per component, except that a few pages cover a
-component together with its group or slot siblings. Beyond PoraUI it adds
-desktop extensions — `VirtualList`, `TreeView`, `ContextMenu`, `MenuBar`,
-`ResizablePanelGroup`, `TitleBar`, `Sidebar`, `CommandPalette`, `HoverCard`,
-i18n, theme files with hot reload and a test kit — listed at
-<https://porabuild.com/poraui/gpui/docs/extensions>.
+The single interactive showcase gallery and full component docs live in Blood (`bindings/blood/gallery` and [porabuild.com/poraui](https://porabuild.com/poraui)). `poraui-gpui` exposes all **82/82 catalog components** (plus `Text`, `Heading`, `Code`) and whole-module embedding without duplicating component rendering or state logic in Rust.
 
-```rust
-use poraui_gpui::*;
+## Install
 
-impl Render for MyApp {
-    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        app_focus_root(div()
-            .size_full()
-            .bg(cx.colors().background)
-            .child(
-                Button::new("save")
-                    .label("Save changes")
-                    .variant(Variant::Primary)
-                    .on_press(cx.listener(|this, _, _, cx| this.save(cx))),
-            ), window, cx)
-    }
-}
-```
-
-## Installation
-
-Prerequisites: Rust 1.101 and the platform tooling GPUI needs (Xcode on macOS;
-Wayland/X11 dev packages on Linux; nothing extra on Windows).
-
-`poraui-gpui` is published on crates.io. Add it with `cargo add poraui-gpui`, or:
+Use Rust 1.101. The crate re-exports `gpui` 0.3 and opens the platform window for you. Add the unified release tag (`v0.3.0`) to `Cargo.toml`:
 
 ```toml
 [dependencies]
-poraui-gpui = "0.17"
+poraui-gpui = { git = "https://github.com/Porabuild/PoraUI.git", tag = "v0.3.0" }
 ```
 
-That is the whole list. A git or path dependency on this repository works the same way. `poraui-gpui` is a facade: it depends on the official published
-`gpui` and `gpui_platform` crates (`=0.3.0`) and re-exports them, so
-`use poraui_gpui::*;` **is** GPUI and `poraui_gpui::application()` opens the
-platform. Ordinary apps using PoraUI components and `poraui_gpui::actions!` do
-not add `gpui` or `gpui_platform` to `[dependencies]` — a second copy of
-GPUI is how versions drift apart. (Downstream crates that directly invoke GPUI
-proc-macros such as `#[gpui::test]` or `#[derive(IntoElement)]` also list
-`gpui = "=0.3.0"` in `[dev-dependencies]` or `[dependencies]` because
-`gpui-macros 0.3.0` expands to `::gpui::...` paths.) The unrelated crates.io
-`gpui` 0.2.2 crate is an older library.
+### Prebuilt Mode B runtime (no Blood compiler required)
 
-Each layer is also reachable by name, and each is a Cargo feature:
+Download the SHA-256-verified `poraui_bridge` cdylib matching `v0.3.0` into your version-pinned local cache (`%LOCALAPPDATA%\poraui\v0.3.0`, `~/Library/Caches/poraui/v0.3.0`, or `~/.cache/poraui/v0.3.0`):
 
-| Path | Crate | Feature |
-| --- | --- | --- |
-| `poraui_gpui::*` | `gpui` | always |
-| `poraui_gpui::platform`, `poraui_gpui::application` | `gpui_platform` | always |
-| `poraui_gpui::core` | `poraui-gpui-core` | `core` (via `theme`) |
-| `poraui_gpui::theme` | `poraui-gpui-theme` | `theme` (via `components`) |
-| `poraui_gpui::components`, `poraui_gpui::*` | `poraui-gpui-components` | `components` (default) |
-| `poraui_gpui::web` | `gpui_platform` | always, `cfg(wasm)` only |
+```sh
+python3 scripts/fetch_runtime.py --version 0.3.0
+```
 
-Two more features only forward to GPUI: `test-support`
-(`gpui/test-support` + `gpui_platform/test-support`, for your own
-`#[gpui::test]`) and `profiler` (`gpui/profiler`); `multithreaded` forwards
-`gpui_platform/multithreaded`, GPUI's multi-threaded web platform (wasm32
-only — it needs a nightly toolchain and a cross-origin-isolated page, and is
-off by default). `serde` forwards
-`poraui-gpui-theme/serde` and is off by default: it is the sparse
-`ThemeDocument` JSON applied through `ThemeBuilder`, not a dump of a
-resolved `Theme`.
-
-Then, inside `application().run(..)`:
-
-1. Register the embedded icons with
-   `poraui_gpui::application().with_assets(PoraUiGpuiAssets)`, or
-   `PoraUiGpuiAssets::with_fallback(MyAppAssets)` when the app has assets of its
-   own.
-2. Initialize the enabled layers with `poraui_gpui::init(cx)` before opening a
-   window. That is `ThemeProvider::init(cx)`; call
-   `ThemeProvider::init_with(theme, cx)` instead to start from a custom theme.
-3. Wrap the root element with `app_focus_root(root, window, cx)` so Tab and
-   focus-visible behavior work across components.
-4. Set the background, foreground and font family on the root view from
-   tokens.
-
-The whole program, with `poraui-gpui` as its only dependency:
+Save this as `src/main.rs`:
 
 ```rust
-use poraui_gpui::*;
+use poraui_gpui::{
+    App, Button, ButtonVariant, ContainerProps, Context, Entity, IntoElement, NodeId,
+    PoraGpuiView, PoraUiGpuiAssets, Render, RenderTier, Switch, WidgetTree, Window,
+    WindowOptions, app_focus_root, application, prelude::*,
+};
 
-actions!(demo, [Quit]);
+struct Settings {
+    widgets: Entity<PoraGpuiView>,
+}
 
-struct Hello;
+impl Settings {
+    fn new(window: &mut Window, cx: &mut Context<'_, Self>) -> Self {
+        let mut tree = WidgetTree::new();
+        let root = tree.stack(NodeId::ROOT, ContainerProps::default());
+        let _ = Switch::new(1, "Notifications").checked(true).push(&mut tree, root);
+        let _ = Button::new(2, "Save changes")
+            .variant(ButtonVariant::Primary)
+            .push(&mut tree, root);
 
-impl Render for Hello {
-    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        app_focus_root(
-            div()
-                .size_full()
-                .bg(cx.colors().background)
-                .text_color(cx.colors().foreground)
-                .font_family("Helvetica")
-                .child(Button::new("save").label("Save changes")),
-            window,
-            cx,
-        )
+        let widgets = cx.new(|cx| {
+            let mut view = PoraGpuiView::open_default(480.0, 320.0, 1.0, RenderTier::VectorPod, cx)
+                .expect("load and verify poraui_bridge");
+            view.set_intrinsic_measure(true, cx);
+            let _ = view.commit(&tree, window, cx).expect("send the widget tree");
+            view
+        });
+        Self { widgets }
+    }
+}
+
+impl Render for Settings {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<'_, Self>) -> impl IntoElement {
+        app_focus_root(self.widgets.clone(), window, cx)
     }
 }
 
 fn main() {
-    application().with_assets(PoraUiGpuiAssets).run(|cx: &mut App| {
+    application().with_assets(PoraUiGpuiAssets).run(move |cx: &mut App| {
         poraui_gpui::init(cx);
-        let bounds = Bounds::centered(None, size(px(1280.), px(820.)), cx);
-        cx.open_window(
-            WindowOptions {
-                window_bounds: Some(WindowBounds::Windowed(bounds)),
-                ..Default::default()
-            },
-            |_, cx| cx.new(|_| Hello),
-        )
+        cx.open_window(WindowOptions::default(), |window, cx| {
+            cx.new(|cx| Settings::new(window, cx))
+        })
         .detach_and_log_err(cx);
     });
 }
 ```
 
-That program is a doctest in `crates/poraui/src/lib.rs`, so
-`cargo test --doc -p poraui-gpui` compiles it rather than this file asserting that
-it would. `actions!` is PoraUI's own copy of GPUI's macro: the upstream one
-expands its derive as `::gpui::Action`, which requires a direct `gpui`
-dependency. Eight names — `ColorSpace`,
-`FontWeight`, `Menu`, `MenuItem`, `Orientation`, `Size`, `Surface` and
-`TextAlign` — exist in both GPUI and PoraUI; at `poraui-gpui`'s root the
-PoraUI spelling wins, and GPUI's keep the `gpui::` path (`gpui::Size`).
+`PoraGpuiView::open_default(...)` searches `PORAUI_BRIDGE_LIB`, `BLOOD_BRIDGE_PORAUI_LIB`, `<exe_dir>`, and the version-pinned cache, then verifies the `OP_PROTOCOL_INFO` schema and version handshake. See the [root README](../../README.md#bridge-library-for-rune-and-gpui) to build `poraui_bridge` from source instead.
 
-## Examples
+For pure-Rust design tokens/core without any cdylib:
 
-Small runnable crates under `examples/` use only the `poraui-gpui` facade:
-
-```bash
-cargo run -p poraui-gpui-example-hello-button     # one button, one counter
-cargo run -p poraui-gpui-example-form             # validated Form with TextFields
-cargo run -p poraui-gpui-example-theme-switch     # runtime light/dark switching
-cargo run -p poraui-gpui-example-desktop-workbench # MenuBar + OS menus, ResizablePanelGroup, Table, Sheet
+```toml
+poraui-gpui = { git = "https://github.com/Porabuild/PoraUI.git", tag = "v0.3.0", default-features = false, features = ["theme"] }
 ```
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) for contribution rules.
+## Two Execution Modes
 
-## Gallery
+### Mode B — Individual PoraUI Components (82/82 Catalog Widgets)
 
-A desktop gallery ships with the library and documents every component:
+Compose individual Blood-driven PoraUI widgets (`Button`, `Select`, `Switch`, `BarChart`, `Calendar`, `Modal`, `Table`, `ColorPicker`, ...) with `Window::request_keyed_measured_layout` intrinsic sizing and window-root `gpui::deferred` overlay portals:
 
-```bash
-cargo run -p poraui-gpui-gallery   # open the component gallery
-cargo install --path gallery --locked  # install the gallery CLI from this checkout
-cargo install poraui-gpui-gallery  # or install the published gallery CLI
+```sh
+cargo run -p example-mode-b-widgets
 ```
 
-There is no setup step: a fresh clone builds with plain `cargo` against the
-published `gpui` and `gpui_platform` crates, with no `[patch.crates-io]`
-overrides, vendored sources or git hooks.
+### Mode A — Whole-Module Embed (Blood as Fast Backend + UI Driver)
 
-`PORAUI_GPUI_PAGE` and `PORAUI_GPUI_THEME` select the page and appearance;
-`PORAUI_GPUI_WINDOW_SIZE` sets the window size.
+Mount any Blood `ui.App<Msg>` cdylib inside GPUI using `PoraGpuiView` / `BloodBridgeView`, typed binary RPCs, semantic events, and native GPUI `NativeSlot` portals:
 
-## Documentation
+```sh
+# 1. Build the Blood studio module cdylib
+cd bindings/blood
+blood build poraui.studio_demo --emit cdylib --release --rt-prefix blood_bridge -o poraui_studio_demo.dll
 
-- Website & GPUI API: <https://porabuild.com/poraui/gpui> · [Unified component catalog](https://porabuild.com/poraui/docs/components).
-- `llms.txt` in this binding: full GPUI Rust API reference for agents.
-- [`docs/migration-0.17.md`](docs/migration-0.17.md): upgrading from 0.16
-  to 0.17, with before/after code for each breaking change.
-- [`docs/migration-0.16.md`](docs/migration-0.16.md): upgrading from 0.15
-  to 0.16, with before/after code for each breaking change.
-- [`docs/migration-0.15.md`](docs/migration-0.15.md): upgrading from 0.14
-  to 0.15, with before/after code for each breaking change.
-- [`docs/migration-0.13.md`](docs/migration-0.13.md): upgrading from 0.12
-  to 0.13, with before/after code for each breaking change.
-- [`docs/migration-0.11.md`](docs/migration-0.11.md): upgrading from 0.10
-  to 0.11, with before/after code for each breaking change.
-- `AGENTS.md` and `docs/agents/`: the contributor and agent guides.
+# 2. Launch the GPUI Mode A example
+cd ../gpui
+BLOOD_BRIDGE_STUDIO_LIB=../blood/poraui_studio_demo.dll cargo run -p example-mode-a-studio
+```
+
+## Dual-Tier Rendering & HostVTable
+
+- **Tier 1 (`RenderTier::GpuPixels`)**: Offscreen Blood native GPU pixel buffer piped into cross-platform `BGRA8` `gpui::RenderImage` via `window.paint_image` + explicit `window.drop_image` / `cx.on_release` cleanup and `gpui::deferred` overlay sub-rect painting.
+- **Tier 2 (`RenderTier::VectorPod`)**: Flat POD vector display list (`Quad`, `Tri`, `Stroke`, `TextRun`, `ClipRect`, `A11yNode`, `NativeSlot`) painted directly into GPUI's scene with `gpui::deferred` overlay portals.
+- **Full `HostVTable`**: Push-based `Wakeup` (`Idle` = 0% idle CPU, `At(deadline_ns)`, `Now`), OS `CursorStyle`, UTF-16-safe `EntityInputHandler` OS IME, clipboard sync, and `NativeSlot` portals.
 
 ## Verification
 
-The lint gate is `bash .shots/lint.sh`, and `cargo test --workspace` verifies
-unit, integration, and accessibility behavior.
-
-## License
-
-Apache-2.0. See the root `LICENSE` and `NOTICE` files for full third-party
-attribution and license notices.
+```sh
+cargo fmt --all -- --check
+cargo clippy --workspace --all-targets -- -D warnings
+cargo test --workspace -- --test-threads=1
+cargo doc --workspace --no-deps
+```

@@ -39,10 +39,28 @@ jobs:
           python-version: "3.13"
       - name: Check no disallowed upstream references
         run: python scripts/check_brand_guard.py
+      - name: Check blood-bridge extraction firewall
+        run: python scripts/check_bridge_firewall.py
+      - name: Check unified PoraUI versions and blood-bridge pins
+        run: python scripts/check_versions.py
       - name: Check PoraUI visual baselines
         run: python scripts/check_baselines.py
-      - name: Check Blood surface Rust codegen sync
-        run: python scripts/gen_surface_builders.py --check
+      - name: Run CI helper script tests
+        run: python -m unittest discover -s scripts -p "test_*.py" -v
+      - name: Install blood-bindgen from Porabuild/blood-bridge and check generated protocol drift
+        run: |
+          python -m pip install --disable-pip-version-check --no-deps "git+https://github.com/Porabuild/blood-bridge.git@v0.1.2#subdirectory=tools/blood-bindgen"
+          blood-bindgen generate \
+            --schema core/poraui-protocol/schema/studio_demo_schema.json \
+            --blood-out bindings/blood/packages/studio_demo/protocol_gen.blood \
+            --rust-out core/poraui-protocol/src/studio_demo.rs \
+            --check
+          blood-bindgen generate \
+            --schema core/poraui-protocol/schema/poraui_widgets_schema.json \
+            --map core/poraui-protocol/schema/poraui_widgets_map.json \
+            --blood-out bindings/blood/packages/poraui_bridge/protocol_gen.blood \
+            --rust-out core/poraui-protocol/src/widgets.rs \
+            --check
 
   verify:
     name: Blood (${{ matrix.label }})
@@ -93,7 +111,9 @@ jobs:
           python scripts\ci\verify.py windows --split ${{ github.event_name == 'pull_request' && '--pr' || '' }} --out "%RUNNER_TEMP%\verified"
           exit /b %errorlevel%
       - name: Check Blood map -> Rust codegen sync
-        run: python ../../scripts/gen_surface_builders.py --blood blood --check
+        run: |
+          python -m pip install --disable-pip-version-check --no-deps "git+https://github.com/Porabuild/blood-bridge.git@v0.1.2#subdirectory=tools/blood-bindgen"
+          blood-bindgen generate --schema ../../core/poraui-protocol/schema/poraui_widgets_schema.json --blood blood --blood-dir . --map-path packages/components/ --map-out ../../core/poraui-protocol/schema/poraui_widgets_map.json --blood-out packages/poraui_bridge/protocol_gen.blood --rust-out ../../core/poraui-protocol/src/widgets.rs --check
       - name: Save Blood package cache on pushes to main only
         if: github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.packages.outputs.cache-hit != 'true'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -269,13 +289,11 @@ jobs:
           cargo clippy --all-targets -- -D warnings
           cargo test --locked
 
-  surface-rs:
-    name: Blood Surface IR (Rust 1.101)
+  blood-bridge-build:
+    name: Blood Bridge & Protocol (Blood + Rust 1.101)
     needs: [guard]
     runs-on: ubuntu-24.04
-    defaults:
-      run:
-        working-directory: core/poraui-surface-rs
+    timeout-minutes: 20
     env:
       CARGO_INCREMENTAL: "0"
       CARGO_TERM_COLOR: always
@@ -284,22 +302,71 @@ jobs:
         with:
           ref: ${{ inputs.ref }}
           persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - name: Install Linux headers and Mesa
+        working-directory: bindings/blood
+        run: scripts/ci/apt.sh
+      - name: Install verified Blood 0.0.25 toolchain
+        working-directory: bindings/blood
+        env:
+          RUNNER_ENVIRONMENT: ${{ runner.environment }}
+        run: python scripts/ci/setup.py
+      - name: Restore Blood package cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ env.BLOOD_PKG_CACHE }}
+          key: blood-0.0.25-linux-${{ hashFiles('bindings/blood/package.lock') }}
       - name: Install Rust 1.101.0
         uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master
         with:
           toolchain: "1.101.0"
           components: rustfmt, clippy
-      - name: Format, clippy, and test Blood POD surface frames
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+        with:
+          workspaces: core/poraui-protocol -> target
+          shared-key: poraui-protocol-linux
+      - name: Check, lint, test studio_demo & 82/82 poraui.bridge + build cdylibs
+        working-directory: bindings/blood
+        run: |
+          LIB_DIR="${RUNNER_TEMP}/blood-bridge-bin"
+          mkdir -p "${LIB_DIR}"
+          blood pkg fetch
+          blood load .
+          blood check
+          python -c 'import json, subprocess; out = subprocess.check_output(["blood", "--json", "lint", "packages/studio_demo", "packages/poraui_bridge"], text=True); d = json.loads(out); assert d["count"] == 0, out; print("ok: 0 blood lint findings")'
+          blood test --guard packages/studio_demo
+          blood test --guard packages/poraui_bridge
+          blood build poraui.studio_demo --emit cdylib --release \
+            --emit-header "${LIB_DIR}/poraui_studio_demo.h" \
+            --rt-prefix blood_bridge \
+            -o "${LIB_DIR}/libporaui_studio_demo.so"
+          blood build poraui.bridge --emit cdylib --release \
+            --emit-header "${LIB_DIR}/poraui_bridge.h" \
+            --rt-prefix blood_bridge \
+            -o "${LIB_DIR}/libporaui_bridge.so"
+          cp /usr/local/lib/libwgpu_native.so "${LIB_DIR}/libwgpu_native.so"
+      - name: Format, clippy, doc, and test core/poraui-protocol
+        working-directory: core/poraui-protocol
+        env:
+          RUSTDOCFLAGS: "-D warnings"
         run: |
           cargo fmt -- --check
           cargo clippy --all-targets -- -D warnings
-          cargo clippy --all-targets --all-features -- -D warnings
           cargo test --locked
-          cargo test --locked --all-features
+          cargo doc --no-deps --locked
+      - name: Upload built bridge cdylibs for parallel E2E and consumer jobs
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: blood-bridge-cdylibs
+          path: ${{ runner.temp }}/blood-bridge-bin
+          retention-days: 1
+          if-no-files-found: error
 
   rune:
-    name: Rune (Rust 1.101)
-    needs: [guard]
+    name: Rune + Live Mode A & 82/82 Mode B E2E (Rust 1.101)
+    needs: [guard, blood-bridge-build]
     runs-on: ubuntu-24.04
     timeout-minutes: 35
     defaults:
@@ -313,11 +380,17 @@ jobs:
         with:
           ref: ${{ inputs.ref }}
           persist-credentials: false
-      - name: Install Linux runtime libraries for Rune
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: blood-bridge-cdylibs
+          path: ${{ runner.temp }}/blood-bridge-bin
+      - name: Install Linux runtime libraries for Rune and bridge cdylibs
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
-            mesa-vulkan-drivers libvulkan1 libxkbcommon-dev libwayland-dev
+            mesa-vulkan-drivers libvulkan1 libxkbcommon-dev libwayland-dev \
+            libharfbuzz0b libfreetype6 libfontconfig1 fonts-dejavu-core \
+            libxcb1 libxcb-randr0
       - name: Install Rust 1.101.0
         uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master
         with:
@@ -328,23 +401,38 @@ jobs:
         with:
           workspaces: bindings/rune -> target
           shared-key: poraui-rune-linux
-      - name: Format, check matrix, clippy, test, doc
+      # Swatinem/rust-cache only strips workspace members on save, leaving
+      # outside-workspace path crates in target/ with potentially stale mtimes.
+      - name: Clean restored outside-workspace path-dep artifacts
+        run: python3 ../../scripts/clean_rust_path_deps.py .
+      - name: Format, check matrix, clippy, live E2E test, doc
         env:
           RUSTDOCFLAGS: "-D warnings"
         run: |
+          LIB_DIR="${RUNNER_TEMP}/blood-bridge-bin"
+          DRIVER="$(ls /usr/share/vulkan/icd.d/*lvp*.json | head -n 1)"
+          export BLOOD_BRIDGE_STUDIO_LIB="${LIB_DIR}/libporaui_studio_demo.so"
+          export BLOOD_BRIDGE_PORAUI_LIB="${LIB_DIR}/libporaui_bridge.so"
+          export PORAUI_BRIDGE_LIB="${LIB_DIR}/libporaui_bridge.so"
+          export LD_LIBRARY_PATH="${LIB_DIR}${LD_LIBRARY_PATH:+:${LD_LIBRARY_PATH}}"
+          export VK_DRIVER_FILES="${DRIVER}"
+          export VK_ICD_FILENAMES="${DRIVER}"
+          export LP_NUM_THREADS=3
           cargo fmt --all -- --check
           cargo check --no-default-features --features core
           cargo check --no-default-features --features theme
           cargo check --no-default-features --features theme,serde
           cargo clippy --all-targets --all-features -- -D warnings
-          cargo test --all-targets --all-features
+          cargo test --all-targets --all-features -- --test-threads=1
           cargo test --doc --all-features
           cargo doc --no-deps --all-features
-          cargo check --locked --target wasm32-unknown-unknown --bin poraui-rune-gallery
+          cargo check --locked --target wasm32-unknown-unknown --lib
+      - name: Clean outside-workspace path-dep artifacts before cache save
+        run: python3 ../../scripts/clean_rust_path_deps.py .
 
   gpui:
-    name: GPUI (Rust 1.101)
-    needs: [guard]
+    name: GPUI + Live Mode A & 82/82 Mode B E2E (Rust 1.101)
+    needs: [guard, blood-bridge-build]
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     defaults:
@@ -358,12 +446,18 @@ jobs:
         with:
           ref: ${{ inputs.ref }}
           persist-credentials: false
-      - name: Install Linux GPUI system libraries
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: blood-bridge-cdylibs
+          path: ${{ runner.temp }}/blood-bridge-bin
+      - name: Install Linux GPUI and bridge runtime libraries
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
-            libasound2-dev libfontconfig1-dev libwayland-dev libx11-xcb-dev \
-            libxcb-render0-dev libxcb-shape0-dev libxcb-xfixes0-dev libxkbcommon-dev libxkbcommon-x11-dev
+            mesa-vulkan-drivers libvulkan1 libharfbuzz0b libfreetype6 fonts-dejavu-core \
+            libxcb1 libxcb-randr0 libasound2-dev libfontconfig1-dev libwayland-dev \
+            libx11-xcb-dev libxcb-render0-dev libxcb-shape0-dev libxcb-xfixes0-dev \
+            libxkbcommon-dev libxkbcommon-x11-dev
       - name: Install Rust 1.101.0
         uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master
         with:
@@ -373,22 +467,38 @@ jobs:
         with:
           workspaces: bindings/gpui -> target
           shared-key: poraui-gpui-linux
-      - name: Format, clippy, test, doc
+      # Swatinem/rust-cache only strips workspace members on save, leaving
+      # outside-workspace path crates in target/ with potentially stale mtimes.
+      - name: Clean restored outside-workspace path-dep artifacts
+        run: python3 ../../scripts/clean_rust_path_deps.py .
+      - name: Format, clippy, live E2E test, doc
         env:
           RUSTDOCFLAGS: "--cfg docsrs -D warnings"
         run: |
+          LIB_DIR="${RUNNER_TEMP}/blood-bridge-bin"
+          DRIVER="$(ls /usr/share/vulkan/icd.d/*lvp*.json | head -n 1)"
+          export BLOOD_BRIDGE_STUDIO_LIB="${LIB_DIR}/libporaui_studio_demo.so"
+          export BLOOD_BRIDGE_PORAUI_LIB="${LIB_DIR}/libporaui_bridge.so"
+          export PORAUI_BRIDGE_LIB="${LIB_DIR}/libporaui_bridge.so"
+          export LD_LIBRARY_PATH="${LIB_DIR}${LD_LIBRARY_PATH:+:${LD_LIBRARY_PATH}}"
+          export VK_DRIVER_FILES="${DRIVER}"
+          export VK_ICD_FILENAMES="${DRIVER}"
+          export LP_NUM_THREADS=3
           cargo fmt --all -- --check
           cargo clippy --workspace --all-targets -- -D warnings
           cargo clippy -p poraui-gpui-components --all-targets --all-features -- -D warnings
-          cargo test --workspace --locked -- --skip sweep_shard_
+          cargo clippy -p poraui-gpui --all-targets --all-features -- -D warnings
+          cargo test --workspace --locked -- --test-threads=1
           cargo doc --workspace --no-deps --locked
           cargo doc -p poraui-gpui-components --no-deps --locked --all-features
+      - name: Clean outside-workspace path-dep artifacts before cache save
+        run: python3 ../../scripts/clean_rust_path_deps.py .
 
-  surface-live-ffi:
-    name: Live Blood Surface FFI (poraui-surface-rs, Rune, GPUI)
-    needs: [guard]
+  consumer-rune:
+    name: "Clean-room Consumer: Rune (Rust 1.101)"
+    needs: [guard, blood-bridge-build]
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    timeout-minutes: 20
     env:
       CARGO_INCREMENTAL: "0"
       CARGO_TERM_COLOR: always
@@ -400,48 +510,73 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.13"
-      - name: Install Linux headers, Mesa, Rune, and GPUI system libraries
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: blood-bridge-cdylibs
+          path: ${{ runner.temp }}/blood-bridge-bin
+      - name: Install Linux runtime libraries for Rune and bridge cdylibs
         run: |
-          bindings/blood/scripts/ci/apt.sh
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
-            mesa-vulkan-drivers libvulkan1 libasound2-dev libfontconfig1-dev \
-            libwayland-dev libx11-xcb-dev libxcb-render0-dev libxcb-shape0-dev \
-            libxcb-xfixes0-dev libxkbcommon-dev libxkbcommon-x11-dev
-      - name: Install verified Blood 0.0.25 toolchain
-        working-directory: bindings/blood
-        env:
-          RUNNER_ENVIRONMENT: ${{ runner.environment }}
-        run: python scripts/ci/setup.py
+            mesa-vulkan-drivers libvulkan1 libxkbcommon-dev libwayland-dev \
+            libharfbuzz0b libfreetype6 libfontconfig1 fonts-dejavu-core \
+            libxcb1 libxcb-randr0
       - name: Install Rust 1.101.0
         uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master
         with:
           toolchain: "1.101.0"
-      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
-        with:
-          workspaces: |
-            core/poraui-surface-rs -> target
-            bindings/rune -> target
-            bindings/gpui -> target
-          shared-key: poraui-surface-live-ffi-linux
-      - name: Build poraui.surface_ffi shared library
-        working-directory: bindings/blood
+      - name: Clean-room Cargo consumer install check (Rune)
         run: |
-          LIB_DIR="${RUNNER_TEMP}/poraui-surface-ffi"
-          mkdir -p "${LIB_DIR}"
-          blood pkg fetch
-          blood load .
-          blood build poraui.surface_ffi --emit cdylib --release \
-            --emit-header "${LIB_DIR}/poraui_surface_ffi.h" \
-            -o "${LIB_DIR}/libporaui_surface_ffi.so"
-          echo "PORAUI_BLOOD_SURFACE_LIB_DIR=${LIB_DIR}" >> "${GITHUB_ENV}"
-          echo "LD_LIBRARY_PATH=${LIB_DIR}${LD_LIBRARY_PATH:+:${LD_LIBRARY_PATH}}" >> "${GITHUB_ENV}"
-      - name: Test poraui-surface-rs against live Blood FFI
-        working-directory: core/poraui-surface-rs
-        run: cargo test --locked --features blood-ffi -- --test-threads=1
-      - name: Test Rune blood_surface_render against live Blood FFI
-        working-directory: bindings/rune
-        run: cargo test --locked --features blood-surface-ffi --test blood_surface_render -- --test-threads=1
-      - name: Test GPUI blood_surface_render against live Blood FFI
-        working-directory: bindings/gpui
-        run: cargo test -p poraui-gpui-components --locked --features blood-surface-ffi --test suite_foundations -- blood_surface_render --test-threads=1
+          LIB_DIR="${RUNNER_TEMP}/blood-bridge-bin"
+          DRIVER="$(ls /usr/share/vulkan/icd.d/*lvp*.json | head -n 1)"
+          export BLOOD_BRIDGE_PORAUI_LIB="${LIB_DIR}/libporaui_bridge.so"
+          export PORAUI_BRIDGE_LIB="${LIB_DIR}/libporaui_bridge.so"
+          export LD_LIBRARY_PATH="${LIB_DIR}${LD_LIBRARY_PATH:+:${LD_LIBRARY_PATH}}"
+          export VK_DRIVER_FILES="${DRIVER}"
+          export VK_ICD_FILENAMES="${DRIVER}"
+          export LP_NUM_THREADS=3
+          python3 scripts/check_rust_consumers.py --target rune
+
+  consumer-gpui:
+    name: "Clean-room Consumer: GPUI (Rust 1.101)"
+    needs: [guard, blood-bridge-build]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      CARGO_INCREMENTAL: "0"
+      CARGO_TERM_COLOR: always
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.ref }}
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: blood-bridge-cdylibs
+          path: ${{ runner.temp }}/blood-bridge-bin
+      - name: Install Linux GPUI and bridge runtime libraries
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            mesa-vulkan-drivers libvulkan1 libharfbuzz0b libfreetype6 fonts-dejavu-core \
+            libxcb1 libxcb-randr0 libasound2-dev libfontconfig1-dev libwayland-dev \
+            libx11-xcb-dev libxcb-render0-dev libxcb-shape0-dev libxcb-xfixes0-dev \
+            libxkbcommon-dev libxkbcommon-x11-dev
+      - name: Install Rust 1.101.0
+        uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master
+        with:
+          toolchain: "1.101.0"
+      - name: Clean-room Cargo consumer install check (GPUI)
+        run: |
+          LIB_DIR="${RUNNER_TEMP}/blood-bridge-bin"
+          DRIVER="$(ls /usr/share/vulkan/icd.d/*lvp*.json | head -n 1)"
+          export BLOOD_BRIDGE_PORAUI_LIB="${LIB_DIR}/libporaui_bridge.so"
+          export PORAUI_BRIDGE_LIB="${LIB_DIR}/libporaui_bridge.so"
+          export LD_LIBRARY_PATH="${LIB_DIR}${LD_LIBRARY_PATH:+:${LD_LIBRARY_PATH}}"
+          export VK_DRIVER_FILES="${DRIVER}"
+          export VK_ICD_FILENAMES="${DRIVER}"
+          export LP_NUM_THREADS=3
+          python3 scripts/check_rust_consumers.py --target gpui

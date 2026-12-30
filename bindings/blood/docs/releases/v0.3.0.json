@@ -1,0 +1,84 @@
+{
+  "version": "0.3.0",
+  "previous": "v0.2.0",
+  "summary": "First unified three-framework release aligning Blood, Rune, GPUI, and shared protocol crates on v0.3.0, backed by the extracted Porabuild/blood-bridge runtime (v0.1.2), prebuilt poraui_bridge cdylibs, automatic open_default() loading with OP_PROTOCOL_INFO handshake checks, and clean-room consumer verification.",
+  "breaking": [
+    {
+      "scope": "poraui.theme.Preset",
+      "symbols": [
+        "poraui.theme.Preset"
+      ],
+      "text": "Added the `Poracode` preset variant to `poraui.theme.Preset`.",
+      "migration": "Update exhaustive `match` expressions over `poraui.theme.Preset` to handle `.Poracode`."
+    },
+    {
+      "scope": "poraui_bridge / Porabuild/blood-bridge",
+      "symbols": [],
+      "text": "Consolidated PoraUI packages under the `poraui.*` namespace and extracted the generic runtime (`blood_bridge`, `blood-bridge`, `blood-bridge-rune`, `blood-bridge-gpui`, `blood-bindgen`) into standalone repository `Porabuild/blood-bridge` (`v0.1.2`).",
+      "migration": "Pin `Porabuild/PoraUI` at `tag: \"v0.3.0\"` (Blood `package.blood` and Rust `Cargo.toml`) and fetch the matching `poraui_bridge` cdylib via `python3 scripts/fetch_runtime.py --version 0.3.0`. Projects referencing the extracted runtime directly should depend on `Porabuild/blood-bridge` at `tag = \"v0.1.2\"` using Blood package name `blood_bridge` (with `allow_ffi: true`)."
+    }
+  ],
+  "new": [
+    {
+      "scope": "poraui.core_ffi",
+      "symbols": [
+        "poraui.core_ffi.main",
+        "poraui.core_ffi.poraui_core_abi_version",
+        "poraui.core_ffi.poraui_core_button_fg_rgba",
+        "poraui.core_ffi.poraui_core_button_fill_rgba",
+        "poraui.core_ffi.poraui_core_button_height_px",
+        "poraui.core_ffi.poraui_core_button_pad_x_px",
+        "poraui.core_ffi.poraui_core_date_add_days",
+        "poraui.core_ffi.poraui_core_date_add_months",
+        "poraui.core_ffi.poraui_core_date_ordinal",
+        "poraui.core_ffi.poraui_core_select_step",
+        "poraui.core_ffi.poraui_core_theme_token_rgba"
+      ],
+      "text": "Added `poraui.core_ffi` exporting canonical pure-core button metrics, civil-date math, selection stepping, and theme RGBA token vectors for cross-framework parity verification via `core/poraui-blood-compat`."
+    },
+    {
+      "scope": "poraui.bridge",
+      "symbols": [],
+      "text": "Added Mode B `poraui.bridge` (`BWT1` 82/82 catalog lowering + 3 text primitives) and `poraui.studio_demo` (Mode A whole-module embed) packages wired to standalone `Porabuild/blood-bridge` (`v0.1.2`)."
+    },
+    {
+      "scope": "OP_PROTOCOL_INFO & open_default()",
+      "symbols": [],
+      "text": "Added `OP_PROTOCOL_INFO` (`PUI1`) handshake verification to `poraui.bridge` and `core/poraui-protocol/src/runtime.rs`, plus `PoraSurface::open_default` / `open_verified` (`poraui-rune`) and `PoraGpuiView::open_default` / `open_verified` (`poraui-gpui`) for deterministic lookup across `PORAUI_BRIDGE_LIB`, `BLOOD_BRIDGE_PORAUI_LIB`, `<exe_dir>`, and the version-pinned local cache."
+    },
+    {
+      "scope": "scripts/fetch_runtime.py",
+      "symbols": [],
+      "text": "Added a zero-dependency runtime installer that downloads and SHA-256-verifies prebuilt `poraui-bridge-{version}-{triple}.{dylib,dll,so}` release assets against `SHA256SUMS.txt`."
+    },
+    {
+      "scope": "scripts/bump_release.py & scripts/check_versions.py",
+      "symbols": [],
+      "text": "Added a unified monorepo version bumper and CI drift guard covering all Blood packages, `BRIDGE_PROTOCOL_VERSION`, `core/poraui-*`, `bindings/rune`, `bindings/gpui`, install docs, and `Porabuild/blood-bridge` tag pins."
+    },
+    {
+      "scope": "scripts/check_rust_consumers.py",
+      "symbols": [],
+      "text": "Added clean-room external Cargo consumer verification for both `poraui-rune` and `poraui-gpui` Git-tag installs (including live `open_default()` and `OP_PROTOCOL_INFO` checks)."
+    }
+  ],
+  "changed": [
+    {
+      "scope": "Unified versioning (Blood, Rune, GPUI)",
+      "symbols": [],
+      "text": "Aligned `poraui-rune` (previously `0.20.3`), `poraui-gpui*` (previously `0.17.1`), `core/poraui-protocol`, `core/poraui-blood-compat`, and all Blood `poraui*` packages (previously `0.2.0`) on `0.3.0`. Release builds now emit and checksum 4-platform `poraui-bridge` cdylibs and `poraui_bridge.h` alongside the gallery binaries and `wasm32-web.tar.gz`."
+    },
+    {
+      "scope": "scripts/check_bridge_firewall.py",
+      "symbols": [],
+      "text": "Converted the pre-extraction firewall into a post-extraction guard preventing re-vendoring of the 5 extracted `Porabuild/blood-bridge` directories."
+    }
+  ],
+  "fixed": [
+    {
+      "scope": "bindings/blood/scripts/docs.py",
+      "symbols": [],
+      "text": "Scoped offline doc snippet verification to `packages/core`, `packages/theme`, and `packages/components` so `blood pkg lock --offline` does not attempt to resolve external Git dependencies from `poraui.bridge` or `poraui.studio_demo`."
+    }
+  ]
+}

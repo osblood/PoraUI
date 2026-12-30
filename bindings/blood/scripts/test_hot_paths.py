@@ -13,6 +13,7 @@ import tempfile
 import unittest
 import zipfile
 from pathlib import Path
+from types import SimpleNamespace
 from unittest.mock import patch
 
 import docs
@@ -104,7 +105,7 @@ def problems(text):
 # Full-tier jobs may skip pull requests and nothing else.
 FULL_TIER = "github.event_name != 'pull_request'"
 # Steps that run checks may only choose between the two host shells.
-CHECK = re.compile(r"verify\.py|check_webgpu\.mjs|check_brand_guard\.py|cargo test")
+CHECK = re.compile(r"verify\.py|check_webgpu\.mjs|check_brand_guard\.py|check_rust_consumers\.py|cargo test")
 HOSTS = ("", "runner.os != 'Windows'", "runner.os == 'Windows'")
 
 
@@ -146,6 +147,9 @@ def plan(*argv, ref="branch"):
         patch.object(verify.sp, "check_output", return_value='{"count": 0}'),
         patch.object(verify.platform, "machine", return_value=cpu),
         patch.object(Path, "mkdir"),
+        patch.object(Path, "is_file", return_value=True),
+        patch.object(Path, "stat", return_value=SimpleNamespace(st_size=128)),
+        patch.object(Path, "read_bytes", return_value=b"\0" * 0x3C + (0x40).to_bytes(4, "little") + b"PE\0\0\x64\x86"),
         patch.dict(
             "os.environ", PORAUI_ACCESSKIT_TARGET="target", GITHUB_REF_TYPE=ref
         ),
@@ -382,6 +386,46 @@ class Regressions(unittest.TestCase):
                     dropped -= split["linux"]
                 self.assertEqual(dropped - shared, set(), target)
                 self.assertIn("blood test --guard", split[target])
+        expected_bridge = {
+            "macos": f"poraui-bridge-{docs.VERSION}-aarch64-apple-darwin.dylib",
+            "windows": f"poraui-bridge-{docs.VERSION}-x86_64-pc-windows-msvc.dll",
+            "linux": f"poraui-bridge-{docs.VERSION}-x86_64-unknown-linux-gnu.so",
+            "linux-arm": f"poraui-bridge-{docs.VERSION}-aarch64-unknown-linux-gnu.so",
+        }
+        for target, artifact in expected_bridge.items():
+            header = " --emit-header release/poraui_bridge.h" if target == "linux" else ""
+            expected_cmd = (
+                f"blood build poraui.bridge --emit cdylib --release "
+                f"--rt-prefix blood_bridge -o release/{artifact}{header}"
+            )
+            self.assertIn(expected_cmd, plan(target, "--pr", "--split"), target)
+
+    def test_windows_bridge_release_strips_msvc_sidecars(self):
+        fake_pe = b"\0" * 0x3C + (0x40).to_bytes(4, "little") + b"PE\0\0\x64\x86"
+        with tempfile.TemporaryDirectory(prefix="poraui-win-sidecars-") as tmp:
+            out = Path(tmp)
+            release = out / "release"
+            release.mkdir()
+            stem = release / f"poraui-bridge-{docs.VERSION}-x86_64-pc-windows-msvc"
+            dll = Path(f"{stem}.dll")
+            dll.write_bytes(fake_pe)
+            sidecars = [Path(f"{stem}{ext}") for ext in (".lib", ".exp", ".pdb")]
+            for path in sidecars:
+                path.write_bytes(b"msvc-sidecar")
+            with (
+                patch.object(verify, "run"),
+                patch.object(verify, "archive", return_value=""),
+                patch.object(verify.sp, "check_output", return_value='{"count": 0}'),
+                patch.object(verify.platform, "machine", return_value="x86_64"),
+                patch.dict("os.environ", PORAUI_ACCESSKIT_TARGET="target"),
+                patch.object(
+                    sys, "argv", ["verify.py", "windows", "--pr", "--split", "--out", str(out)]
+                ),
+            ):
+                verify.main()
+            self.assertTrue(dll.is_file())
+            for path in sidecars:
+                self.assertFalse(path.exists(), path)
 
     def test_tag_installs_the_published_package(self):
         self.assertIn("python check_consumer.py --published", plan("consumer", ref="tag"))

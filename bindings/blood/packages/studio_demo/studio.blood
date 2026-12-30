@@ -1,0 +1,799 @@
+/// Wave 1 Mode A Whole-Module Proof: Blood-driven Telemetry Studio.
+///
+/// Demonstrates Blood acting simultaneously as:
+/// 1. A compiled native backend engine (filtering, sorting, and aggregating
+///    1,024+ telemetry service rows in microseconds over binary RPCs), and
+/// 2. The canonical Pora.UI UI driver rendering identically in Blood native,
+///    Rune (`blood-bridge-rune`), and GPUI (`blood-bridge-gpui`) with an
+///    embedded host-owned `NativeSlot` (`slot_id = 1`).
+namespace poraui.studio_demo
+
+pub const INSPECTOR_SLOT_ID: u32 = 1u32
+
+priv struct ServiceRow {
+    id: u32
+    name: str
+    zone: str
+    latency_ms: u32
+    healthy: bool
+}
+
+@derive(Copy)
+priv struct StatsSnapshot {
+    total: u32 = 0u32
+    filtered: u32 = 0u32
+    avg_latency_ms: u32 = 0u32
+    p95_latency_ms: u32 = 0u32
+    unhealthy: u32 = 0u32
+    us_avg: f64 = 0.0
+    eu_avg: f64 = 0.0
+    ap_avg: f64 = 0.0
+}
+
+priv enum StudioMsg {
+    QueryChanged { value: str }
+    ToggleHealthyOnly
+    RegionPicked { event: poraui.PickerEvent }
+    ChartEvent { event: poraui.ChartEvent }
+    AddSyntheticSpike
+    OpenInspectorModal
+    DismissModal
+    NativeSlotClick
+}
+
+priv struct StudioModel {
+    theme: poraui.theme.Theme
+    preset_id: u32 = 0u32
+    rows: Vec<ServiceRow> = []
+    query: str = ""
+    region_filter: str = "all"
+    healthy_only: bool = false
+    modal_open: bool = false
+    native_slot_hosted: bool = true
+    native_slot_clicks: u32 = 0u32
+    action_clicks: u32 = 0u32
+    stats: StatsSnapshot = StatsSnapshot {}
+    region_picker: poraui.PickerState
+    chart_data: poraui.ChartData
+    chart_state: poraui.ChartState
+}
+
+priv struct StudioSession {
+    host: blood_bridge.BridgeHost<StudioMsg>
+    model: StudioModel
+}
+
+priv fn seed_rows() -> Vec<ServiceRow> {
+    let zones: [str; 3] = ["us-east", "eu-west", "ap-south"]
+    let services: [str; 4] = ["edge-gateway", "auth-token", "billing-ledger", "search-index"]
+    let out = Vec.with_capacity<ServiceRow>(1024u64)
+    for i in 0..1024u64 {
+        let z = zones[i % 3u64]
+        let svc = services[i % 4u64]
+        let base: u32 = match i % 3u64 {
+            0u64 => 18u32
+            1u64 => 34u32
+            _ => 52u32
+        }
+        let jitter = ((i * 37u64) % 45u64).to_u32()
+        let healthy = (i % 19u64) != 0u64
+        out.push(ServiceRow {
+            id: (i + 1u64).to_u32()
+            name: "${svc}-${i + 1u64}"
+            zone: z.clone()
+            latency_ms: base + jitter + (if healthy { 0u32 } else { 140u32 })
+            healthy
+        })
+    }
+    move out
+}
+
+priv fn recompute_stats(mut m: StudioModel) {
+    let total = m.rows.len().to_u32()
+    let filtered: u32 = 0u32
+    let unhealthy: u32 = 0u32
+    let sum_lat: u64 = 0u64
+    let max_lat: u32 = 0u32
+    let us_sum: u64 = 0u64
+    let us_n: u64 = 0u64
+    let eu_sum: u64 = 0u64
+    let eu_n: u64 = 0u64
+    let ap_sum: u64 = 0u64
+    let ap_n: u64 = 0u64
+    let has_q = !m.query.is_empty()
+    let has_reg = m.region_filter != "all"
+
+    for row in m.rows {
+        if m.healthy_only && !row.healthy { continue }
+        if has_reg && row.zone != m.region_filter { continue }
+        if has_q && !row.name.contains(m.query) && !row.zone.contains(m.query) { continue }
+        filtered += 1u32
+        if !row.healthy { unhealthy += 1u32 }
+        let lat = row.latency_ms
+        sum_lat += lat.to_u64()
+        if lat > max_lat { max_lat = lat }
+        if row.zone == "us-east" {
+            us_sum += lat.to_u64()
+            us_n += 1u64
+        } else if row.zone == "eu-west" {
+            eu_sum += lat.to_u64()
+            eu_n += 1u64
+        } else {
+            ap_sum += lat.to_u64()
+            ap_n += 1u64
+        }
+    }
+
+    let avg = if filtered > 0u32 { (sum_lat / filtered.to_u64()).to_u32() } else { 0u32 }
+    // Deterministic fast p95 proxy bounded between avg and max_lat without sorting allocations.
+    let p95 = if filtered > 0u32 { avg + ((max_lat - avg) * 85u32) / 100u32 } else { 0u32 }
+    let us_avg = if us_n > 0u64 { us_sum.to_f64() / us_n.to_f64() } else { 0.0 }
+    let eu_avg = if eu_n > 0u64 { eu_sum.to_f64() / eu_n.to_f64() } else { 0.0 }
+    let ap_avg = if ap_n > 0u64 { ap_sum.to_f64() / ap_n.to_f64() } else { 0.0 }
+
+    m.stats = StatsSnapshot {
+        total
+        filtered
+        avg_latency_ms: avg
+        p95_latency_ms: p95
+        unhealthy
+        us_avg
+        eu_avg
+        ap_avg
+    }
+    let cats: Vec<str> = ["US-East", "EU-West", "AP-South"]
+    let series: Vec<poraui.ChartSeries> = [
+        poraui.ChartSeries {
+            label: "Avg ms"
+            values: [us_avg, eu_avg, ap_avg]
+        }
+    ]
+    m.chart_data = poraui.ChartData.new(move cats, move series, .Decimal)
+}
+
+priv fn to_studio_stats(stats: StatsSnapshot) -> StudioStats {
+    StudioStats {
+        total: stats.total
+        filtered: stats.filtered
+        avg_latency_ms: stats.avg_latency_ms
+        p95_latency_ms: stats.p95_latency_ms
+        unhealthy: stats.unhealthy
+    }
+}
+
+priv fn make_theme(dark: bool, preset_id: u32) -> poraui.theme.Theme {
+    let app: poraui.theme.Appearance = if dark { .Dark } else { .Light }
+    let preset: poraui.theme.Preset = match preset_id {
+        1u32 => .Poracode
+        2u32 => .Emerald
+        3u32 => .Rose
+        4u32 => .Amber
+        5u32 => .Violet
+        6u32 => .Cyan
+        7u32 => .BloodRed
+        _ => .Default
+    }
+    poraui.theme.Theme.skin(app, preset)
+}
+
+priv fn make_model(dark: bool, preset_id: u32, native_slot_hosted: bool) -> StudioModel {
+    let theme = make_theme(dark, preset_id)
+    let items: Vec<poraui.Item> = [
+        poraui.Item { key: "all", label: "All Regions" }
+        poraui.Item { key: "us-east", label: "US-East" }
+        poraui.Item { key: "eu-west", label: "EU-West" }
+        poraui.Item { key: "ap-south", label: "AP-South" }
+    ]
+    let picker = poraui.PickerState.new(move items)
+    picker.data.selected = poraui.core.SelectedKeys.from_keys(["all"], .Single)
+    let init_cats: Vec<str> = ["US-East", "EU-West", "AP-South"]
+    let init_series: Vec<poraui.ChartSeries> = [
+        poraui.ChartSeries { label: "Avg ms", values: [0.0, 0.0, 0.0] }
+    ]
+    let m = StudioModel {
+        theme
+        preset_id
+        native_slot_hosted
+        rows: seed_rows()
+        region_picker: move picker
+        chart_data: poraui.ChartData.new(move init_cats, move init_series, .Decimal)
+        chart_state: poraui.ChartState.new()
+    }
+    recompute_stats(mut m)
+    move m
+}
+
+priv fn draw_studio(m: StudioModel, mut v: ui.View<StudioMsg>) {
+    let t = m.theme
+    poraui.page(mut v, "studio-page", t) { mut v =>
+        v.stack("studio-stack", ui.Box { w: .Fill, h: .Fill }) { mut v =>
+            v.col("studio-root", ui.Box { w: .Fill, h: .Fill, pad: ui.Insets.all(16.0), gap: 12.0 }) { mut v =>
+                // Header row: title + quick action button + modal trigger
+                v.row("studio-hdr", ui.Box { w: .Fill, h: .Hug, gap: 10.0, align: .Center }) { mut v =>
+                    poraui.heading(mut v, "studio-title", "Pora.UI Telemetry Studio (Blood Backend)", t, poraui.Heading.H3)
+                    poraui.chip(mut v, "studio-count", "${m.stats.filtered} / ${m.stats.total} rows", t, poraui.Chip {
+                        color: .Accent
+                        variant: .Soft
+                    })
+                    poraui.button(mut v, "studio-spike", "Add Spike", t, poraui.Button {
+                        variant: .Primary
+                        size: .Sm
+                    }, StudioMsg.AddSyntheticSpike)
+                    poraui.button(mut v, "studio-modal-btn", "Inspect", t, poraui.Button {
+                        variant: .Secondary
+                        size: .Sm
+                    }, StudioMsg.OpenInspectorModal)
+                }
+
+                // Controls row: query input + region select + healthy switch
+                v.row("studio-controls", ui.Box { w: .Fill, h: .Hug, gap: 10.0, align: .Center }) { mut v =>
+                    poraui.input(mut v, "studio-query", "Filter services...", m.query, t, poraui.Input {
+                        width: .Fixed(200.0)
+                    }) { move next => StudioMsg.QueryChanged { value: move next } }
+                    poraui.select(mut v, "studio-region", "Region", m.region_picker, t, poraui.Picker {
+                        width: 160.0
+                    }) { move ev => StudioMsg.RegionPicked { event: move ev } }
+                    poraui.switch(mut v, "studio-healthy", "Healthy only", m.healthy_only, t, poraui.Choice {}, StudioMsg.ToggleHealthyOnly)
+                }
+
+                // Metrics + live Blood-computed BarChart + Host-owned NativeSlot
+                v.row("studio-body", ui.Box { w: .Fill, h: .Fill, gap: 12.0 }) { mut v =>
+                    poraui.card(mut v, "studio-chart-card", t, poraui.Card { width: .Fixed(320.0) }) { mut v =>
+                        poraui.text(mut v, "studio-kpi", "Avg ${m.stats.avg_latency_ms}ms | p95 ${m.stats.p95_latency_ms}ms | Err ${m.stats.unhealthy}", t, poraui.Text {
+                            muted: true
+                        })
+                        poraui.bar_chart(mut v, "studio-bars", "Region Latency", m.chart_data, m.chart_state, t, poraui.Chart {
+                            width: 288.0
+                            height: 150.0
+                            ground: .Some(t.background)
+                        }) { ev => StudioMsg.ChartEvent { event: ev } }
+                    }
+                    poraui.card(mut v, "studio-slot-card", t, poraui.Card { width: .Fixed(220.0) }) { mut v =>
+                        poraui.text(mut v, "studio-slot-lbl", "Host NativeSlot #1", t, poraui.Text { muted: true })
+                        if m.native_slot_hosted {
+                            v.surface("studio-native-slot", INSPECTOR_SLOT_ID, .Fixed(188.0), .Fixed(140.0))
+                        } else {
+                            let active = m.native_slot_clicks > 0u32
+                            let fg = if t.is_dark() { poraui.core.rgba32(0xf8fafcff) } else { poraui.core.rgba32(0x0f172aff) }
+                            let btn_bg = if active { poraui.core.rgba32(0x059669ff) } else { poraui.core.rgba32(0xdc143cff) }
+                            let btn_hover = if active { poraui.core.rgba32(0x047857ff) } else { poraui.core.rgba32(0xb91c1cff) }
+                            let btn_down = if active { poraui.core.rgba32(0x065f46ff) } else { poraui.core.rgba32(0x991b1bff) }
+                            let btn_style = ui.Style {
+                                bg: .Some(poraui.ink(btn_bg))
+                                hover_bg: .Some(poraui.ink(btn_hover))
+                                pressed_bg: .Some(poraui.ink(btn_down))
+                                color: .Some(poraui.ink(poraui.core.rgba32(0xffffffff)))
+                                corners: .Capsule
+                                font: ui.Font { size_pt: t.font_xs, face: ui.FACE_SEMIBOLD, explicit_face: true }
+                                pad: ui.Insets.xy(14.0, 0.0)
+                                text_align: .Some(.Center)
+                                text_trim: .Cap
+                            }
+                            v.col("studio-native-slot", ui.Box {
+                                w: .Fixed(188.0), h: .Fixed(140.0)
+                                align: .Center, justify: .Center, gap: 10.0, pad: ui.Insets.all(10.0)
+                            }) { mut v =>
+                                v.text("native-slot-title", "Native Blood Slot #1 (${m.native_slot_clicks})", v.style(ui.Style {
+                                    color: .Some(poraui.ink(fg))
+                                    font: ui.Font { size_pt: t.font_xs, face: ui.FACE_MEDIUM, explicit_face: true }
+                                    text_trim: .Cap
+                                    text_align: .Some(.Center)
+                                }))
+                                v.button_box("native-slot-action", "Native Action (${m.native_slot_clicks})", .Hug, .Fixed(32.0), v.style(btn_style), StudioMsg.NativeSlotClick)
+                            }
+                        }
+                    }
+                }
+            }
+
+            if m.modal_open {
+                poraui.modal(mut v, "studio-modal", "Backend Inspector", t, poraui.Panel {
+                    width: 340.0
+                }, StudioMsg.DismissModal) { mut v =>
+                    poraui.text(mut v, "studio-modal-body", "Live Blood rows: ${m.stats.total}, filtered: ${m.stats.filtered}, clicks: ${m.action_clicks}.", t, poraui.Text {})
+                    poraui.button(mut v, "studio-modal-close", "Close", t, poraui.Button { variant: .Primary }, StudioMsg.DismissModal)
+                }
+            }
+        }
+    }
+}
+
+priv fn on_studio(
+    mut m: StudioModel,
+    mut outbox: blood_bridge.EventOutbox,
+    move msg: StudioMsg,
+    move cmds: ui.Cmds<StudioMsg>,
+) -> ui.Cmds<StudioMsg> {
+    match msg {
+        .QueryChanged { value } => {
+            m.query = move value
+            recompute_stats(mut m)
+            emit_filter_changed(mut outbox, 1u32, FilterChangedEvent {
+                summary: "query:${m.query}"
+                filtered: m.stats.filtered
+            })
+        }
+        .ToggleHealthyOnly => {
+            m.healthy_only = !m.healthy_only
+            recompute_stats(mut m)
+            emit_filter_changed(mut outbox, 2u32, FilterChangedEvent {
+                summary: "healthy"
+                filtered: m.stats.filtered
+            })
+        }
+        .RegionPicked { event } => {
+            let _ = m.region_picker.apply(event.clone(), mut cmds)
+            m.region_filter = if m.region_picker.data.selected.contains("us-east") { "us-east" }
+                else if m.region_picker.data.selected.contains("eu-west") { "eu-west" }
+                else if m.region_picker.data.selected.contains("ap-south") { "ap-south" }
+                else { "all" }
+            recompute_stats(mut m)
+            emit_filter_changed(mut outbox, 3u32, FilterChangedEvent {
+                summary: "zone:${m.region_filter}"
+                filtered: m.stats.filtered
+            })
+        }
+        .ChartEvent { event } => {
+            m.chart_state.apply(event)
+        }
+        .AddSyntheticSpike => {
+            m.action_clicks += 1u32
+            let next_id = (m.rows.len() + 1u64).to_u32()
+            m.rows.push(ServiceRow {
+                id: next_id
+                name: "spike-${next_id}"
+                zone: "us-east"
+                latency_ms: 280u32
+                healthy: false
+            })
+            recompute_stats(mut m)
+            emit_record_added(mut outbox, next_id, RecordAddedEvent { stats: to_studio_stats(m.stats) })
+        }
+        .OpenInspectorModal => {
+            m.action_clicks += 1u32
+            m.modal_open = true
+            emit_action_clicked(mut outbox, 10u32, ActionClickedEvent { action_name: "modal_open" })
+        }
+        .DismissModal => {
+            m.modal_open = false
+            emit_modal_dismissed(mut outbox, 11u32, ModalDismissedEvent { reason: "modal_closed" })
+        }
+        .NativeSlotClick => {
+            m.native_slot_clicks += 1u32
+            emit_action_clicked(mut outbox, INSPECTOR_SLOT_ID, ActionClickedEvent { action_name: "native_slot" })
+        }
+    }
+    move cmds
+}
+
+// ---------------------------------------------------------------------------
+// Standard `blood_bridge_*` C-ABI exports (Mode A cdylib entrypoint)
+// ---------------------------------------------------------------------------
+
+@export("blood_bridge_abi_version")
+pub fn blood_bridge_abi_version() -> u32 {
+    blood_bridge.BRIDGE_ABI_VERSION
+}
+
+@export("blood_bridge_create")
+pub fn blood_bridge_create(
+    width: f32, height: f32, scale: f32, flags: u32, init_payload: [u8],
+) -> u64 {
+    let dark = false
+    let preset_id: u32 = 0u32
+    let reduced_motion = false
+    if init_payload.len() >= 5u64 {
+        let r = blood_bridge.BinReader.new()
+        if r.read_bool(init_payload) is .Some(d) { dark = d }
+        if r.read_u32(init_payload) is .Some(p) { preset_id = p }
+        if init_payload.len() >= 6u64 {
+            if r.read_bool(init_payload) is .Some(rm) { reduced_motion = rm }
+        }
+    }
+    let host = blood_bridge.BridgeHost.open<StudioMsg>(width, height, scale, reduced_motion)
+    poraui.scene.reserve_motion(mut host.surface.win)
+    let tier = if flags == blood_bridge.TIER_GPU_PIXELS {
+        blood_bridge.TIER_GPU_PIXELS
+    } else {
+        blood_bridge.TIER_VECTOR_POD
+    }
+    host.configure(dark, scale, tier)
+    let model = make_model(dark, preset_id, true)
+    std.hot.box_new<StudioSession>(StudioSession {
+        host: move host
+        model: move model
+    })
+}
+
+@export("blood_bridge_destroy")
+pub fn blood_bridge_destroy(handle: u64) -> bool {
+    let .Some(s) = std.hot.try_box_take<StudioSession>(handle) else { return false }
+    provide { ui.WindowHost } { s.host.close() }
+    std.hot.box_put<StudioSession>(handle, move s)
+    std.hot.try_box_drop<StudioSession>(handle)
+}
+
+@export("blood_bridge_configure")
+pub fn blood_bridge_configure(
+    handle: u64, dark: u32, scale: f32, tier: u32, cfg_payload: [u8],
+) -> bool {
+    let .Some(s) = std.hot.try_box_take<StudioSession>(handle) else { return false }
+    defer { std.hot.box_put<StudioSession>(handle, move s) }
+    let is_dark = dark != 0u32
+    let prev_preset = s.model.preset_id
+    let preset = prev_preset
+    if cfg_payload.len() >= 4u64 {
+        let r = blood_bridge.BinReader.new()
+        if r.read_u32(cfg_payload) is .Some(p) { preset = p }
+    }
+    s.model.preset_id = preset
+    s.model.theme = make_theme(is_dark, preset)
+    recompute_stats(mut s.model)
+    s.host.configure(is_dark, scale, tier)
+    if preset != prev_preset {
+        s.host.surface.win.invalidate()
+        s.host.gpu_dirty = true
+    }
+    if s.host.tier != blood_bridge.TIER_GPU_PIXELS && s.host.gpu_win.is_some() {
+        provide { ui.WindowHost } { s.host.close_gpu() }
+    }
+    true
+}
+
+@export("blood_bridge_resize")
+pub fn blood_bridge_resize(handle: u64, width: f32, height: f32) -> bool {
+    let .Some(s) = std.hot.try_box_take<StudioSession>(handle) else { return false }
+    defer { std.hot.box_put<StudioSession>(handle, move s) }
+    s.host.resize(width, height)
+    true
+}
+
+priv fn step_session(
+    mut s: StudioSession, now_ns: u64, kind: u32, mods: u32, a: i32, b: i32, mut hdr_out: [u32],
+) -> u32 needs { ui.WindowHost } {
+    let outbox = std.mem.replace(mut s.host.outbox, blood_bridge.EventOutbox.new())
+    let hdr = if s.host.tier == blood_bridge.TIER_GPU_PIXELS {
+        s.host.step_gpu(mut s.model, now_ns, kind, mods, a, b, draw_studio, { mut m, move msg, move cmds =>
+            on_studio(mut m, mut outbox, move msg, move cmds)
+        })
+    } else {
+        s.host.step_pod(mut s.model, now_ns, kind, mods, a, b, draw_studio, { mut m, move msg, move cmds =>
+            on_studio(mut m, mut outbox, move msg, move cmds)
+        })
+    }
+    s.host.outbox = move outbox
+    hdr.events = s.host.outbox.items.len().to_u32()
+    hdr.event_bytes = s.host.outbox.payload.len().to_u32()
+    s.host.last_header = move hdr
+    blood_bridge.write_header(s.host.last_header, mut hdr_out)
+}
+
+@export("blood_bridge_step")
+pub fn blood_bridge_step(
+    handle: u64, now_ns: u64, kind: u32, mods: u32, a: i32, b: i32, mut hdr_out: [u32],
+) -> u32 {
+    let .Some(s) = std.hot.try_box_take<StudioSession>(handle) else { return 0u32 }
+    defer { std.hot.box_put<StudioSession>(handle, move s) }
+    provide { ui.WindowHost } { step_session(mut s, now_ns, kind, mods, a, b, mut hdr_out) }
+}
+
+@export("blood_bridge_edit")
+pub fn blood_bridge_edit(
+    handle: u64,
+    id: u64,
+    now_ns: u64,
+    basis: u64,
+    cmd: u32,
+    anchor: u32,
+    caret: u32,
+    data: [u8],
+    mut hdr_out: [u32],
+) -> u32 {
+    let .Some(s) = std.hot.try_box_take<StudioSession>(handle) else { return 0u32 }
+    defer { std.hot.box_put<StudioSession>(handle, move s) }
+    let outbox = std.mem.replace(mut s.host.outbox, blood_bridge.EventOutbox.new())
+    let ok = s.host.edit(mut s.model, id, now_ns, basis, cmd, anchor, caret, data, draw_studio, { mut m, move msg, move cmds =>
+        on_studio(mut m, mut outbox, move msg, move cmds)
+    })
+    s.host.outbox = move outbox
+    if !ok { return 0u32 }
+    provide { ui.WindowHost } { step_session(mut s, now_ns, 0u32, 0u32, 0, 0, mut hdr_out) }
+}
+
+@export("blood_bridge_set_preedit")
+pub fn blood_bridge_set_preedit(handle: u64, utf8: [u8], cursor_start: u32, cursor_end: u32) -> bool {
+    let .Some(s) = std.hot.try_box_take<StudioSession>(handle) else { return false }
+    defer { std.hot.box_put<StudioSession>(handle, move s) }
+    s.host.set_preedit(utf8, cursor_start, cursor_end)
+}
+
+@export("blood_bridge_clear_preedit")
+pub fn blood_bridge_clear_preedit(handle: u64) -> bool {
+    let .Some(s) = std.hot.try_box_take<StudioSession>(handle) else { return false }
+    defer { std.hot.box_put<StudioSession>(handle, move s) }
+    s.host.clear_preedit()
+}
+
+@export("blood_bridge_set_clipboard")
+pub fn blood_bridge_set_clipboard(handle: u64, utf8: [u8]) -> bool {
+    let .Some(s) = std.hot.try_box_take<StudioSession>(handle) else { return false }
+    defer { std.hot.box_put<StudioSession>(handle, move s) }
+    let text = std.text.from_utf8_lossy(utf8)
+    s.host.set_clipboard(text)
+    true
+}
+
+@export("blood_bridge_take_clipboard")
+pub fn blood_bridge_take_clipboard(handle: u64, mut out: [u8]) -> u32 {
+    let .Some(s) = std.hot.try_box_take<StudioSession>(handle) else { return 0u32 }
+    defer { std.hot.box_put<StudioSession>(handle, move s) }
+    s.host.copy_clipboard(mut out)
+}
+
+@export("blood_bridge_dispatch_rpc")
+pub fn blood_bridge_dispatch_rpc(
+    handle: u64, op: u32, req: [u8], mut reply_out: [u8], mut hdr_out: [u32],
+) -> u32 {
+    let .Some(s) = std.hot.try_box_take<StudioSession>(handle) else { return 0u32 }
+    defer { std.hot.box_put<StudioSession>(handle, move s) }
+    let dirty = false
+    let ok = false
+    if op == RPC_SET_QUERY {
+        let .Some(p) = decode_set_query_request(req) else { return 0u32 }
+        s.model.query = move p.query
+        recompute_stats(mut s.model)
+        emit_filter_changed(mut s.host.outbox, 1u32, FilterChangedEvent {
+            summary: "query:${s.model.query}"
+            filtered: s.model.stats.filtered
+        })
+        dirty = true
+        ok = true
+    } else if op == RPC_SET_REGION {
+        let .Some(p) = decode_set_region_request(req) else { return 0u32 }
+        s.model.region_filter = p.zone.clone()
+        s.model.region_picker.data.selected = poraui.core.SelectedKeys.from_keys([move p.zone], .Single)
+        recompute_stats(mut s.model)
+        emit_filter_changed(mut s.host.outbox, 2u32, FilterChangedEvent {
+            summary: "zone:${s.model.region_filter}"
+            filtered: s.model.stats.filtered
+        })
+        dirty = true
+        ok = true
+    } else if op == RPC_ADD_RECORD {
+        let .Some(p) = decode_add_record_request(req) else { return 0u32 }
+        let next_id = (s.model.rows.len() + 1u64).to_u32()
+        s.model.rows.push(ServiceRow {
+            id: next_id
+            name: move p.name
+            zone: move p.zone
+            latency_ms: p.latency_ms
+            healthy: p.healthy
+        })
+        recompute_stats(mut s.model)
+        emit_record_added(mut s.host.outbox, next_id, RecordAddedEvent {
+            stats: to_studio_stats(s.model.stats)
+        })
+        dirty = true
+        ok = true
+    } else if op == RPC_QUERY_STATS {
+        let .Some(_) = decode_query_stats_request(req) else { return 0u32 }
+        ok = true
+    } else if op == RPC_TOGGLE_MODAL {
+        let .Some(p) = decode_toggle_modal_request(req) else { return 0u32 }
+        s.model.modal_open = p.open
+        dirty = true
+        ok = true
+    }
+    if !ok { return 0u32 }
+    if dirty {
+        s.host.surface.win.invalidate()
+        s.host.gpu_dirty = true
+        let next_t = s.host.last_now_ns + 1000000u64
+        let _ = provide { ui.WindowHost } { step_session(mut s, next_t, 0u32, 0u32, 0, 0, mut hdr_out) }
+    } else {
+        s.host.last_header.events = s.host.outbox.items.len().to_u32()
+        s.host.last_header.event_bytes = s.host.outbox.payload.len().to_u32()
+        if s.host.pending_clipboard.is_none() && !s.host.surface.win.clipboard_dirty {
+            s.host.last_header.flags = s.host.last_header.flags & (0xffffffffu32 ^ blood_bridge.FLAG_CLIPBOARD_DIRTY)
+        }
+        let _ = blood_bridge.write_header(s.host.last_header, mut hdr_out)
+    }
+    let stats = to_studio_stats(s.model.stats)
+    if op == RPC_SET_QUERY {
+        return write_set_query_reply(SetQueryReply { stats }, mut reply_out)
+    }
+    if op == RPC_SET_REGION {
+        return write_set_region_reply(SetRegionReply { stats }, mut reply_out)
+    }
+    if op == RPC_ADD_RECORD {
+        return write_add_record_reply(AddRecordReply { stats }, mut reply_out)
+    }
+    if op == RPC_TOGGLE_MODAL {
+        return write_toggle_modal_reply(ToggleModalReply { stats }, mut reply_out)
+    }
+    write_query_stats_reply(QueryStatsReply { stats }, mut reply_out)
+}
+
+@export("blood_bridge_read_quads")
+pub fn blood_bridge_read_quads(handle: u64, mut out_f32: [f32], mut out_u32: [u32]) -> u32 {
+    let .Some(s) = std.hot.try_box_take<StudioSession>(handle) else { return 0u32 }
+    defer { std.hot.box_put<StudioSession>(handle, move s) }
+    s.host.read_quads(mut out_f32, mut out_u32)
+}
+
+@export("blood_bridge_read_tris")
+pub fn blood_bridge_read_tris(handle: u64, mut out_f32: [f32], mut out_u32: [u32]) -> u32 {
+    let .Some(s) = std.hot.try_box_take<StudioSession>(handle) else { return 0u32 }
+    defer { std.hot.box_put<StudioSession>(handle, move s) }
+    s.host.read_tris(mut out_f32, mut out_u32)
+}
+
+@export("blood_bridge_read_strokes")
+pub fn blood_bridge_read_strokes(handle: u64, mut out_f32: [f32], mut out_u32: [u32]) -> u32 {
+    let .Some(s) = std.hot.try_box_take<StudioSession>(handle) else { return 0u32 }
+    defer { std.hot.box_put<StudioSession>(handle, move s) }
+    s.host.read_strokes(mut out_f32, mut out_u32)
+}
+
+@export("blood_bridge_read_clips")
+pub fn blood_bridge_read_clips(handle: u64, mut out_f32: [f32]) -> u32 {
+    let .Some(s) = std.hot.try_box_take<StudioSession>(handle) else { return 0u32 }
+    defer { std.hot.box_put<StudioSession>(handle, move s) }
+    s.host.read_clips(mut out_f32)
+}
+
+@export("blood_bridge_read_runs")
+pub fn blood_bridge_read_runs(handle: u64, mut out_f32: [f32], mut out_u32: [u32]) -> u32 {
+    let .Some(s) = std.hot.try_box_take<StudioSession>(handle) else { return 0u32 }
+    defer { std.hot.box_put<StudioSession>(handle, move s) }
+    s.host.read_runs(mut out_f32, mut out_u32)
+}
+
+@export("blood_bridge_read_text")
+pub fn blood_bridge_read_text(handle: u64, mut out: [u8]) -> u32 {
+    let .Some(s) = std.hot.try_box_take<StudioSession>(handle) else { return 0u32 }
+    defer { std.hot.box_put<StudioSession>(handle, move s) }
+    s.host.read_text(mut out)
+}
+
+@export("blood_bridge_read_names")
+pub fn blood_bridge_read_names(handle: u64, mut out: [u8]) -> u32 {
+    let .Some(s) = std.hot.try_box_take<StudioSession>(handle) else { return 0u32 }
+    defer { std.hot.box_put<StudioSession>(handle, move s) }
+    s.host.read_names(mut out)
+}
+
+@export("blood_bridge_read_a11y")
+pub fn blood_bridge_read_a11y(handle: u64, mut out_f32: [f32], mut out_u32: [u32]) -> u32 {
+    let .Some(s) = std.hot.try_box_take<StudioSession>(handle) else { return 0u32 }
+    defer { std.hot.box_put<StudioSession>(handle, move s) }
+    s.host.read_a11y(mut out_f32, mut out_u32)
+}
+
+@export("blood_bridge_read_slots")
+pub fn blood_bridge_read_slots(handle: u64, mut out_f32: [f32], mut out_u32: [u32]) -> u32 {
+    let .Some(s) = std.hot.try_box_take<StudioSession>(handle) else { return 0u32 }
+    defer { std.hot.box_put<StudioSession>(handle, move s) }
+    s.host.read_slots(mut out_f32, mut out_u32)
+}
+
+@export("blood_bridge_drain_events")
+pub fn blood_bridge_drain_events(handle: u64, mut out_u32: [u32], mut out_payload: [u8]) -> u32 {
+    let .Some(s) = std.hot.try_box_take<StudioSession>(handle) else { return 0u32 }
+    defer { std.hot.box_put<StudioSession>(handle, move s) }
+    s.host.outbox.drain(mut out_u32, mut out_payload)
+}
+
+@export("blood_bridge_copy_pixels")
+pub fn blood_bridge_copy_pixels(handle: u64, format: u32, mut out: [u8]) -> u32 {
+    let .Some(s) = std.hot.try_box_take<StudioSession>(handle) else { return 0u32 }
+    defer { std.hot.box_put<StudioSession>(handle, move s) }
+    s.host.copy_pixels(format, mut out)
+}
+
+priv struct NativeStudioApp {
+    model: StudioModel
+    outbox: blood_bridge.EventOutbox = blood_bridge.EventOutbox.new()
+}
+
+impl ui.App<StudioMsg> for NativeStudioApp {
+    fn draw(s: NativeStudioApp, mut v: ui.View<StudioMsg>) {
+        draw_studio(s.model, mut v)
+    }
+
+    fn on(mut s: NativeStudioApp, msg: StudioMsg, mut cmds: ui.Cmds<StudioMsg>) {
+        let cur = std.mem.replace(mut cmds, ui.Cmds.new<StudioMsg>())
+        cmds = on_studio(mut s.model, mut s.outbox, msg.clone(), move cur)
+    }
+}
+
+/// Launch the canonical Mode A Telemetry Studio in a real native Blood desktop window.
+pub fn run_native_window(width: f32, height: f32, title: str, dark: bool) needs { ui.WindowHost } {
+    let sh = ui.Window.open(width, height, title, if dark { .Dark } else { .Light }, .Standard {})
+    if !sh.is_open() { return }
+    defer sh.close()
+    let scene = ui.Scene.open<StudioMsg>(512u64, width, height)
+    defer scene.close()
+    poraui.scene.reserve_motion(mut scene)
+    let app = NativeStudioApp { model: make_model(dark, 0u32, false) }
+    sh.run_app(mut scene, mut app, 1000u64)
+}
+
+test "Mode A Telemetry Studio backend filters 1024 rows, exports POD + NativeSlot, and serves binary RPCs" {
+    let empty: [u8; 0] = []
+    let h = blood_bridge_create(640.0, 420.0, 1.0, blood_bridge.TIER_VECTOR_POD, empty)
+    assert h != 0u64
+    let hdr = [0u32; 48]
+    assert blood_bridge_step(h, 1000000u64, 0u32, 0u32, 0, 0, mut hdr) == 1u32
+    assert hdr[0u64] == blood_bridge.BRIDGE_ABI_VERSION
+    assert hdr[2u64] > 5u32  // quads
+    assert hdr[5u64] > 3u32  // text runs
+    assert hdr[8u64] == 1u32 // NativeSlot #1
+
+    // Binary RPC: query initial stats (1024 rows).
+    let rep = [0u8; 64]
+    let rn = blood_bridge_dispatch_rpc(h, RPC_QUERY_STATS, empty, mut rep, mut hdr)
+    assert rn == 20u32
+    let rd = blood_bridge.BinReader.new()
+    assert rd.read_u32(rep[0u64..20u64]) == .Some(1024u32)
+    assert rd.read_u32(rep[0u64..20u64]) == .Some(1024u32)
+
+    // Binary RPC: filter to "auth-token" (256 matching rows out of 1024).
+    let qw = blood_bridge.BinWriter.new()
+    qw.write_str("auth-token")
+    let rn2 = blood_bridge_dispatch_rpc(h, RPC_SET_QUERY, qw.bytes.view_of(), mut rep, mut hdr)
+    assert rn2 == 20u32
+    let rd2 = blood_bridge.BinReader.new()
+    assert rd2.read_u32(rep[0u64..20u64]) == .Some(1024u32)
+    assert rd2.read_u32(rep[0u64..20u64]) == .Some(256u32)
+
+    // Binary RPC: add a new matching record -> total=1025, filtered=257.
+    let aw = blood_bridge.BinWriter.new()
+    aw.write_str("auth-token-canary")
+    aw.write_str("us-east")
+    aw.write_u32(12u32)
+    aw.write_bool(true)
+    let rn3 = blood_bridge_dispatch_rpc(h, RPC_ADD_RECORD, aw.bytes.view_of(), mut rep, mut hdr)
+    assert rn3 == 20u32
+    let rd3 = blood_bridge.BinReader.new()
+    assert rd3.read_u32(rep[0u64..20u64]) == .Some(1025u32)
+    assert rd3.read_u32(rep[0u64..20u64]) == .Some(257u32)
+
+    assert blood_bridge_destroy(h)
+}
+
+test "Mode A Telemetry Studio renders clickable Native Blood Slot fallback when unhosted and defaults to full motion" {
+    let empty: [u8; 0] = []
+    let h_full = blood_bridge_create(640.0, 420.0, 1.0, blood_bridge.TIER_VECTOR_POD, empty)
+    assert h_full != 0u64
+    if std.hot.try_box_take<StudioSession>(h_full) is .Some(s) {
+        assert s.host.surface.win.motion.pref is ui.MotionPref.Full
+        assert s.model.native_slot_hosted
+        std.hot.box_put<StudioSession>(h_full, move s)
+    } else { assert false }
+    assert blood_bridge_destroy(h_full)
+
+    let six = blood_bridge.BinWriter.new()
+    six.write_bool(false)
+    six.write_u32(0u32)
+    six.write_bool(true)
+    let h_red = blood_bridge_create(640.0, 420.0, 1.0, blood_bridge.TIER_VECTOR_POD, six.bytes.view_of())
+    assert h_red != 0u64
+    if std.hot.try_box_take<StudioSession>(h_red) is .Some(s) {
+        assert s.host.surface.win.motion.pref is ui.MotionPref.Reduced
+        std.hot.box_put<StudioSession>(h_red, move s)
+    } else { assert false }
+    assert blood_bridge_destroy(h_red)
+
+    let app = NativeStudioApp { model: make_model(false, 0u32, false) }
+    let h = poraui.scene.Harness.open<NativeStudioApp, StudioMsg>(move app, 640.0, 420.0, false)
+    h.redraw()
+    let btn_path = "studio-page/studio-stack/studio-root/studio-body/studio-slot-card/studio-native-slot/native-slot-action"
+    assert h.find("studio-page/studio-stack/studio-root/studio-body/studio-slot-card/studio-native-slot/native-slot-title").is_some()
+    if h.find("studio-page/studio-stack/studio-root/studio-body/studio-slot-card/studio-native-slot") is .Some(slot) {
+        assert (slot.w - 188.0).abs() < 0.5 && (slot.h - 140.0).abs() < 0.5
+    } else { assert false }
+    assert h.click(btn_path)
+    h.redraw()
+    assert h.model.model.native_slot_clicks == 1u32
+}

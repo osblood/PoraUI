@@ -15,6 +15,8 @@ ROOT = Path(__file__).resolve().parents[1]
 RELEASES_DIR = ROOT / "docs/releases"
 OUTPUT_PATH = ROOT / "docs/release.md"
 REPO_URL = "https://github.com/Porabuild/PoraUI"
+# The last tag without the bindings/ layout. Later docs pinned a commit until the next tag.
+LAST_FLAT_TAG = "v0.2.0"
 
 SEMVER_TAG = re.compile(r"^v(\d+)\.(\d+)\.(\d+)$")
 API_SECTION_HEADER = "\n## API by qualified name\n"
@@ -29,11 +31,13 @@ PACKAGE_NAMESPACES = frozenset(
     {
         "poraui",
         "poraui.core",
+        "poraui.core_ffi",
         "poraui.theme",
         "poraui.scene",
         "poraui.capture",
         "poraui.terminal",
-        "poraui.surface_ffi",
+        "poraui.bridge",
+        "poraui.studio_demo",
     }
 )
 
@@ -912,7 +916,12 @@ def render_release_notes(
         lines.append(f"- **Blood toolchain:** `{tc_after}` (unchanged)")
 
     manifest_notes = []
-    if prev_tag:
+    if prev_tag == LAST_FLAT_TAG:
+        manifest_notes.append(
+            f'Pin all `poraui*` Git dependencies to `tag: "{tag}"` with `bindings/blood/…` paths, '
+            f"replacing a commit `rev` or `{prev_tag}`."
+        )
+    elif prev_tag:
         manifest_notes.append(
             f'Update `tag: "{prev_tag}"` → `tag: "{tag}"` for all `poraui*` Git dependencies.'
         )

@@ -1,0 +1,3683 @@
+{
+  "schema_version": 1,
+  "package": "poraui_widgets",
+  "blood_namespace": "poraui.bridge",
+  "rust_module_doc": "Generated Mode B binary widget protocol covering all 82/82 Pora.UI catalog components (plus Text, Heading, and Code).",
+  "enums": [
+    {
+      "name": "SemanticColor",
+      "doc": "Semantic color role mapping 1:1 to Blood `poraui.core.Color`.",
+      "variants": [
+        {
+          "name": "Default",
+          "tag": 0
+        },
+        {
+          "name": "Accent",
+          "tag": 1
+        },
+        {
+          "name": "Success",
+          "tag": 2
+        },
+        {
+          "name": "Warning",
+          "tag": 3
+        },
+        {
+          "name": "Danger",
+          "tag": 4
+        }
+      ]
+    },
+    {
+      "name": "ButtonVariant",
+      "doc": "Visual hierarchy variant mapping 1:1 to Blood `poraui.core.Variant`.",
+      "variants": [
+        {
+          "name": "Primary",
+          "tag": 0
+        },
+        {
+          "name": "Secondary",
+          "tag": 1
+        },
+        {
+          "name": "Tertiary",
+          "tag": 2
+        },
+        {
+          "name": "Outline",
+          "tag": 3
+        },
+        {
+          "name": "Ghost",
+          "tag": 4
+        },
+        {
+          "name": "Danger",
+          "tag": 5
+        },
+        {
+          "name": "DangerSoft",
+          "tag": 6
+        }
+      ]
+    },
+    {
+      "name": "ChipVariant",
+      "doc": "Chip fill variant mapping 1:1 to Blood `poraui.ChipVariant`.",
+      "variants": [
+        {
+          "name": "Soft",
+          "tag": 0
+        },
+        {
+          "name": "Primary",
+          "tag": 1
+        },
+        {
+          "name": "Secondary",
+          "tag": 2
+        },
+        {
+          "name": "Tertiary",
+          "tag": 3
+        }
+      ]
+    },
+    {
+      "name": "ControlSize",
+      "doc": "Control density scale mapping 1:1 to Blood `poraui.core.Size`.",
+      "variants": [
+        {
+          "name": "Sm",
+          "tag": 0
+        },
+        {
+          "name": "Md",
+          "tag": 1
+        },
+        {
+          "name": "Lg",
+          "tag": 2
+        }
+      ]
+    },
+    {
+      "name": "RadiusKind",
+      "doc": "Corner radius preset mapping 1:1 to Blood `poraui.core.Radius`.",
+      "variants": [
+        {
+          "name": "Full",
+          "tag": 0
+        },
+        {
+          "name": "None",
+          "tag": 1
+        },
+        {
+          "name": "Sm",
+          "tag": 2
+        },
+        {
+          "name": "Md",
+          "tag": 3
+        },
+        {
+          "name": "Lg",
+          "tag": 4
+        }
+      ]
+    },
+    {
+      "name": "Orientation",
+      "doc": "Axis orientation mapping 1:1 to Blood `poraui.core.Orientation`.",
+      "variants": [
+        {
+          "name": "Horizontal",
+          "tag": 0
+        },
+        {
+          "name": "Vertical",
+          "tag": 1
+        }
+      ]
+    },
+    {
+      "name": "SurfaceLevel",
+      "doc": "Surface elevation tier mapping 1:1 to Blood `poraui.Surface`.",
+      "variants": [
+        {
+          "name": "Default",
+          "tag": 0
+        },
+        {
+          "name": "Secondary",
+          "tag": 1
+        },
+        {
+          "name": "Tertiary",
+          "tag": 2
+        },
+        {
+          "name": "Transparent",
+          "tag": 3
+        }
+      ]
+    },
+    {
+      "name": "HeadingLevel",
+      "doc": "Heading scale mapping 1:1 to Blood `poraui.Heading`.",
+      "variants": [
+        {
+          "name": "H1",
+          "tag": 0
+        },
+        {
+          "name": "H2",
+          "tag": 1
+        },
+        {
+          "name": "H3",
+          "tag": 2
+        },
+        {
+          "name": "H4",
+          "tag": 3
+        },
+        {
+          "name": "H5",
+          "tag": 4
+        },
+        {
+          "name": "H6",
+          "tag": 5
+        }
+      ]
+    },
+    {
+      "name": "SelectionMode",
+      "doc": "Collection selection mode mapping 1:1 to Blood `poraui.core.SelectionMode`.",
+      "variants": [
+        {
+          "name": "Single",
+          "tag": 0
+        },
+        {
+          "name": "Multiple",
+          "tag": 1
+        },
+        {
+          "name": "None",
+          "tag": 2
+        }
+      ]
+    },
+    {
+      "name": "DrawerSide",
+      "doc": "Viewport edge for `Drawer` mapping 1:1 to Blood `poraui.DrawerSide`.",
+      "variants": [
+        {
+          "name": "Right",
+          "tag": 0
+        },
+        {
+          "name": "Left",
+          "tag": 1
+        },
+        {
+          "name": "Top",
+          "tag": 2
+        },
+        {
+          "name": "Bottom",
+          "tag": 3
+        }
+      ]
+    },
+    {
+      "name": "BackdropKind",
+      "doc": "Overlay backdrop treatment mapping 1:1 to Blood `poraui.Backdrop`.",
+      "variants": [
+        {
+          "name": "Opaque",
+          "tag": 0
+        },
+        {
+          "name": "Blur",
+          "tag": 1
+        },
+        {
+          "name": "Transparent",
+          "tag": 2
+        }
+      ]
+    },
+    {
+      "name": "Placement",
+      "doc": "Popover/tooltip placement mapping to Blood `poraui.core.Placement`.",
+      "variants": [
+        {
+          "name": "BottomStart",
+          "tag": 0
+        },
+        {
+          "name": "Bottom",
+          "tag": 1
+        },
+        {
+          "name": "BottomEnd",
+          "tag": 2
+        },
+        {
+          "name": "TopStart",
+          "tag": 3
+        },
+        {
+          "name": "Top",
+          "tag": 4
+        },
+        {
+          "name": "TopEnd",
+          "tag": 5
+        },
+        {
+          "name": "Left",
+          "tag": 6
+        },
+        {
+          "name": "Right",
+          "tag": 7
+        }
+      ]
+    },
+    {
+      "name": "ChartCurve",
+      "doc": "Line/area interpolation curve mapping to Blood `poraui.core.ChartCurve`.",
+      "variants": [
+        {
+          "name": "Smooth",
+          "tag": 0
+        },
+        {
+          "name": "Linear",
+          "tag": 1
+        },
+        {
+          "name": "Step",
+          "tag": 2
+        }
+      ]
+    },
+    {
+      "name": "ChartStacking",
+      "doc": "Series stacking mode mapping to Blood `poraui.Stacking`.",
+      "variants": [
+        {
+          "name": "Off",
+          "tag": 0
+        },
+        {
+          "name": "Sum",
+          "tag": 1
+        },
+        {
+          "name": "Share",
+          "tag": 2
+        }
+      ]
+    },
+    {
+      "name": "ColorSpace",
+      "doc": "Color space mapping 1:1 to Blood `poraui.core.ColorSpace`.",
+      "variants": [
+        {
+          "name": "Hsb",
+          "tag": 0
+        },
+        {
+          "name": "Hsl",
+          "tag": 1
+        },
+        {
+          "name": "Rgb",
+          "tag": 2
+        }
+      ]
+    },
+    {
+      "name": "ColorChannel",
+      "doc": "Color slider channel mapping 1:1 to Blood `poraui.core.ColorChannel`.",
+      "variants": [
+        {
+          "name": "Hue",
+          "tag": 0
+        },
+        {
+          "name": "Saturation",
+          "tag": 1
+        },
+        {
+          "name": "Brightness",
+          "tag": 2
+        },
+        {
+          "name": "Lightness",
+          "tag": 3
+        },
+        {
+          "name": "Alpha",
+          "tag": 4
+        },
+        {
+          "name": "Red",
+          "tag": 5
+        },
+        {
+          "name": "Green",
+          "tag": 6
+        },
+        {
+          "name": "Blue",
+          "tag": 7
+        }
+      ]
+    }
+  ],
+  "records": [
+    {
+      "name": "ItemSpec",
+      "doc": "Typed item entry for lists, pickers, tabs, accordions, breadcrumbs, tag groups, and tables.",
+      "fields": [
+        {
+          "name": "key",
+          "type": "str",
+          "default": ""
+        },
+        {
+          "name": "label",
+          "type": "str",
+          "default": ""
+        },
+        {
+          "name": "detail",
+          "type": "str",
+          "default": ""
+        },
+        {
+          "name": "hint",
+          "type": "str",
+          "default": ""
+        },
+        {
+          "name": "icon",
+          "type": "option<str>"
+        },
+        {
+          "name": "cells",
+          "type": "vec<str>"
+        },
+        {
+          "name": "disabled",
+          "type": "bool",
+          "default": false
+        },
+        {
+          "name": "danger",
+          "type": "bool",
+          "default": false
+        }
+      ]
+    },
+    {
+      "name": "TableColumnSpec",
+      "doc": "Typed column header specification for `Table`.",
+      "fields": [
+        {
+          "name": "title",
+          "type": "str",
+          "default": ""
+        },
+        {
+          "name": "width",
+          "type": "f32",
+          "default": 0.0
+        },
+        {
+          "name": "sortable",
+          "type": "bool",
+          "default": true
+        }
+      ]
+    },
+    {
+      "name": "ChartSeriesSpec",
+      "doc": "Typed data series for cartesian, pie, donut, radar, radial, and sparkline charts.",
+      "fields": [
+        {
+          "name": "label",
+          "type": "str",
+          "default": ""
+        },
+        {
+          "name": "values",
+          "type": "vec<f64>"
+        },
+        {
+          "name": "line",
+          "type": "bool",
+          "default": false
+        },
+        {
+          "name": "dashed",
+          "type": "bool",
+          "default": false
+        }
+      ]
+    },
+    {
+      "name": "RectSpec",
+      "doc": "Anchor rectangle `(x, y, width, height)` in logical points.",
+      "fields": [
+        {
+          "name": "x",
+          "type": "f32",
+          "default": 0.0
+        },
+        {
+          "name": "y",
+          "type": "f32",
+          "default": 0.0
+        },
+        {
+          "name": "width",
+          "type": "f32",
+          "default": 0.0
+        },
+        {
+          "name": "height",
+          "type": "f32",
+          "default": 0.0
+        }
+      ]
+    },
+    {
+      "name": "RgbaSpec",
+      "doc": "Linear sRGB RGBA color components in `[0.0, 1.0]`.",
+      "fields": [
+        {
+          "name": "r",
+          "type": "f32",
+          "default": 0.0
+        },
+        {
+          "name": "g",
+          "type": "f32",
+          "default": 0.0
+        },
+        {
+          "name": "b",
+          "type": "f32",
+          "default": 0.0
+        },
+        {
+          "name": "a",
+          "type": "f32",
+          "default": 1.0
+        }
+      ]
+    },
+    {
+      "name": "ColorHsbSpec",
+      "doc": "HSB+alpha color matching `poraui.core.PickerColor`.",
+      "fields": [
+        {
+          "name": "hue",
+          "type": "f32",
+          "default": 348.0
+        },
+        {
+          "name": "saturation",
+          "type": "f32",
+          "default": 0.85
+        },
+        {
+          "name": "brightness",
+          "type": "f32",
+          "default": 0.85
+        },
+        {
+          "name": "alpha",
+          "type": "f32",
+          "default": 1.0
+        }
+      ]
+    },
+    {
+      "name": "DateSpec",
+      "doc": "Civil calendar date `(year, month 1..=12, day 1..=31)`.",
+      "fields": [
+        {
+          "name": "year",
+          "type": "i32",
+          "default": 2026
+        },
+        {
+          "name": "month",
+          "type": "u8",
+          "default": 1
+        },
+        {
+          "name": "day",
+          "type": "u8",
+          "default": 1
+        }
+      ]
+    }
+  ],
+  "events": [
+    {
+      "name": "ButtonPress",
+      "tag": 1,
+      "doc": "Fired when a button, close button, link, or form submit activates.",
+      "fields": [
+        {
+          "name": "label",
+          "type": "str",
+          "default": ""
+        }
+      ]
+    },
+    {
+      "name": "ToggleChange",
+      "tag": 2,
+      "doc": "Fired when a switch, checkbox, toggle button, or disclosure toggles.",
+      "fields": [
+        {
+          "name": "checked",
+          "type": "bool",
+          "default": false
+        }
+      ]
+    },
+    {
+      "name": "TextChange",
+      "tag": 3,
+      "doc": "Fired when an input, search field, input group, OTP, or text area edits.",
+      "fields": [
+        {
+          "name": "value",
+          "type": "str",
+          "default": ""
+        }
+      ]
+    },
+    {
+      "name": "SelectChange",
+      "tag": 4,
+      "doc": "Fired when a picker, list box, group, or collection selection changes.",
+      "fields": [
+        {
+          "name": "selected_keys",
+          "type": "vec<str>"
+        },
+        {
+          "name": "active_index",
+          "type": "option<u32>"
+        }
+      ]
+    },
+    {
+      "name": "IndexChange",
+      "tag": 5,
+      "doc": "Fired when tabs, pagination, breadcrumbs, or radio group picks an index.",
+      "fields": [
+        {
+          "name": "index",
+          "type": "u32",
+          "default": 0
+        }
+      ]
+    },
+    {
+      "name": "ValueChange",
+      "tag": 6,
+      "doc": "Fired when a slider or number field changes numeric value.",
+      "fields": [
+        {
+          "name": "value",
+          "type": "f32",
+          "default": 0.0
+        }
+      ]
+    },
+    {
+      "name": "OverlayDismiss",
+      "tag": 7,
+      "doc": "Fired when a modal, drawer, alert dialog, popover, tooltip, hover card, alert, or toast dismisses.",
+      "fields": [
+        {
+          "name": "reason",
+          "type": "str",
+          "default": ""
+        }
+      ]
+    },
+    {
+      "name": "OverlayConfirm",
+      "tag": 8,
+      "doc": "Fired when an alert dialog confirm button is activated.",
+      "fields": [
+        {
+          "name": "label",
+          "type": "str",
+          "default": ""
+        }
+      ]
+    },
+    {
+      "name": "ColorChange",
+      "tag": 9,
+      "doc": "Fired when any color picker, area, slider, field, or swatch picker changes color.",
+      "fields": [
+        {
+          "name": "color",
+          "type": "ColorHsbSpec"
+        },
+        {
+          "name": "hex",
+          "type": "str",
+          "default": ""
+        }
+      ]
+    },
+    {
+      "name": "DateChange",
+      "tag": 10,
+      "doc": "Fired when a calendar, date field, or date picker selects a civil date.",
+      "fields": [
+        {
+          "name": "date",
+          "type": "DateSpec"
+        }
+      ]
+    },
+    {
+      "name": "DateRangeChange",
+      "tag": 11,
+      "doc": "Fired when a range calendar or date range picker updates start/end dates.",
+      "fields": [
+        {
+          "name": "start",
+          "type": "DateSpec"
+        },
+        {
+          "name": "end",
+          "type": "option<DateSpec>"
+        }
+      ]
+    },
+    {
+      "name": "TimeChange",
+      "tag": 12,
+      "doc": "Fired when a time field updates hours/minutes/seconds.",
+      "fields": [
+        {
+          "name": "hour",
+          "type": "u8",
+          "default": 9
+        },
+        {
+          "name": "minute",
+          "type": "u8",
+          "default": 0
+        },
+        {
+          "name": "second",
+          "type": "u8",
+          "default": 0
+        }
+      ]
+    },
+    {
+      "name": "YearChange",
+      "tag": 13,
+      "doc": "Fired when `CalendarYearPicker` picks a year.",
+      "fields": [
+        {
+          "name": "year",
+          "type": "i32",
+          "default": 2026
+        }
+      ]
+    },
+    {
+      "name": "ChartInspect",
+      "tag": 14,
+      "doc": "Fired when a chart category or slice is inspected or toggled.",
+      "fields": [
+        {
+          "name": "index",
+          "type": "u32",
+          "default": 0
+        },
+        {
+          "name": "toggled",
+          "type": "bool",
+          "default": false
+        }
+      ]
+    },
+    {
+      "name": "TableSort",
+      "tag": 15,
+      "doc": "Fired when a `Table` sortable column header is clicked.",
+      "fields": [
+        {
+          "name": "column",
+          "type": "u32",
+          "default": 0
+        },
+        {
+          "name": "descending",
+          "type": "bool",
+          "default": false
+        }
+      ]
+    }
+  ],
+  "widgets": [
+    {
+      "name": "Alert",
+      "tag": 10,
+      "family": "display",
+      "blood_fn": "poraui.alert",
+      "interactive": false,
+      "fields": [
+        {
+          "name": "title",
+          "type": "str",
+          "required": true
+        },
+        {
+          "name": "description",
+          "type": "str",
+          "default": ""
+        },
+        {
+          "name": "color",
+          "type": "SemanticColor",
+          "default": "Default"
+        },
+        {
+          "name": "icon",
+          "type": "option<str>"
+        },
+        {
+          "name": "dismissible",
+          "type": "bool",
+          "default": false
+        }
+      ]
+    },
+    {
+      "name": "Avatar",
+      "tag": 11,
+      "family": "display",
+      "blood_fn": "poraui.avatar",
+      "fields": [
+        {
+          "name": "name",
+          "type": "str",
+          "required": true
+        },
+        {
+          "name": "size",
+          "type": "f32",
+          "default": 40.0
+        },
+        {
+          "name": "color",
+          "type": "SemanticColor",
+          "default": "Default"
+        },
+        {
+          "name": "ring",
+          "type": "f32",
+          "default": 0.0
+        },
+        {
+          "name": "soft",
+          "type": "bool",
+          "default": false
+        }
+      ]
+    },
+    {
+      "name": "Card",
+      "tag": 12,
+      "family": "display",
+      "blood_fn": "poraui.card",
+      "container": true,
+      "fields": [
+        {
+          "name": "level",
+          "type": "SurfaceLevel",
+          "default": "Default"
+        },
+        {
+          "name": "width",
+          "type": "f32",
+          "default": 0.0
+        },
+        {
+          "name": "padding",
+          "type": "f32",
+          "default": 16.0
+        },
+        {
+          "name": "gap",
+          "type": "f32",
+          "default": 12.0
+        },
+        {
+          "name": "bordered",
+          "type": "bool",
+          "default": true
+        },
+        {
+          "name": "clip",
+          "type": "bool",
+          "default": false
+        }
+      ]
+    },
+    {
+      "name": "EmptyState",
+      "tag": 13,
+      "family": "display",
+      "blood_fn": "poraui.empty_state",
+      "container": true,
+      "fields": [
+        {
+          "name": "title",
+          "type": "str",
+          "default": ""
+        },
+        {
+          "name": "description",
+          "type": "str",
+          "default": ""
+        },
+        {
+          "name": "icon",
+          "type": "option<str>"
+        },
+        {
+          "name": "surface",
+          "type": "SurfaceLevel",
+          "default": "Transparent"
+        },
+        {
+          "name": "width",
+          "type": "f32",
+          "default": 0.0
+        },
+        {
+          "name": "padding",
+          "type": "f32",
+          "default": 16.0
+        }
+      ]
+    },
+    {
+      "name": "PoraIcon",
+      "tag": 14,
+      "family": "display",
+      "blood_fn": "poraui.pora_icon",
+      "fields": [
+        {
+          "name": "icon",
+          "type": "str",
+          "required": true
+        },
+        {
+          "name": "size",
+          "type": "f32",
+          "default": 18.0
+        },
+        {
+          "name": "tint",
+          "type": "option<RgbaSpec>"
+        },
+        {
+          "name": "label",
+          "type": "str",
+          "default": ""
+        }
+      ]
+    },
+    {
+      "name": "ProgressCircle",
+      "tag": 15,
+      "family": "display",
+      "blood_fn": "poraui.progress_circle",
+      "fields": [
+        {
+          "name": "label",
+          "type": "str",
+          "required": true
+        },
+        {
+          "name": "value",
+          "type": "f32",
+          "default": 0.5
+        },
+        {
+          "name": "size",
+          "type": "f32",
+          "default": 40.0
+        },
+        {
+          "name": "color",
+          "type": "SemanticColor",
+          "default": "Accent"
+        },
+        {
+          "name": "thickness",
+          "type": "f32",
+          "default": 4.0
+        },
+        {
+          "name": "show_value",
+          "type": "bool",
+          "default": false
+        },
+        {
+          "name": "indeterminate",
+          "type": "bool",
+          "default": false
+        },
+        {
+          "name": "disabled",
+          "type": "bool",
+          "default": false
+        }
+      ]
+    },
+    {
+      "name": "ScrollShadow",
+      "tag": 16,
+      "family": "display",
+      "blood_fn": "poraui.scroll_shadow",
+      "container": true,
+      "fields": [
+        {
+          "name": "width",
+          "type": "f32",
+          "default": 320.0
+        },
+        {
+          "name": "height",
+          "type": "f32",
+          "default": 180.0
+        },
+        {
+          "name": "fade",
+          "type": "f32",
+          "default": 28.0
+        }
+      ]
+    },
+    {
+      "name": "Separator",
+      "tag": 17,
+      "family": "display",
+      "blood_fn": "poraui.separator",
+      "fields": [
+        {
+          "name": "orientation",
+          "type": "Orientation",
+          "default": "Horizontal"
+        }
+      ]
+    },
+    {
+      "name": "Skeleton",
+      "tag": 18,
+      "family": "display",
+      "blood_fn": "poraui.skeleton",
+      "fields": [
+        {
+          "name": "width",
+          "type": "f32",
+          "default": 160.0
+        },
+        {
+          "name": "height",
+          "type": "f32",
+          "default": 20.0
+        }
+      ]
+    },
+    {
+      "name": "Spinner",
+      "tag": 19,
+      "family": "display",
+      "blood_fn": "poraui.spinner",
+      "fields": [
+        {
+          "name": "label",
+          "type": "str",
+          "default": "Loading"
+        },
+        {
+          "name": "color",
+          "type": "SemanticColor",
+          "default": "Accent"
+        },
+        {
+          "name": "size",
+          "type": "f32",
+          "default": 20.0
+        }
+      ]
+    },
+    {
+      "name": "Surface",
+      "tag": 20,
+      "family": "display",
+      "blood_fn": "poraui.surface",
+      "container": true,
+      "fields": [
+        {
+          "name": "level",
+          "type": "SurfaceLevel",
+          "default": "Default"
+        },
+        {
+          "name": "width",
+          "type": "f32",
+          "default": 0.0
+        },
+        {
+          "name": "padding",
+          "type": "f32",
+          "default": 12.0
+        },
+        {
+          "name": "gap",
+          "type": "f32",
+          "default": 8.0
+        }
+      ]
+    },
+    {
+      "name": "Table",
+      "tag": 21,
+      "family": "display",
+      "blood_fn": "poraui.table",
+      "interactive": true,
+      "fields": [
+        {
+          "name": "columns",
+          "type": "vec<TableColumnSpec>"
+        },
+        {
+          "name": "rows",
+          "type": "vec<ItemSpec>"
+        },
+        {
+          "name": "selected_keys",
+          "type": "vec<str>"
+        },
+        {
+          "name": "selection_mode",
+          "type": "SelectionMode",
+          "default": "Single"
+        },
+        {
+          "name": "width",
+          "type": "f32",
+          "default": 0.0
+        },
+        {
+          "name": "row_height",
+          "type": "f32",
+          "default": 40.0
+        },
+        {
+          "name": "visible_rows",
+          "type": "u32",
+          "default": 6
+        },
+        {
+          "name": "checkmarks",
+          "type": "bool",
+          "default": true
+        },
+        {
+          "name": "disabled",
+          "type": "bool",
+          "default": false
+        }
+      ]
+    },
+    {
+      "name": "Typography",
+      "tag": 22,
+      "family": "display",
+      "blood_fn": "poraui.typography",
+      "fields": [
+        {
+          "name": "title",
+          "type": "str",
+          "default": ""
+        },
+        {
+          "name": "level",
+          "type": "HeadingLevel",
+          "default": "H2"
+        },
+        {
+          "name": "body",
+          "type": "str",
+          "default": ""
+        },
+        {
+          "name": "detail",
+          "type": "str",
+          "default": ""
+        },
+        {
+          "name": "expression",
+          "type": "str",
+          "default": ""
+        }
+      ]
+    },
+    {
+      "name": "Text",
+      "tag": 23,
+      "family": "display",
+      "blood_fn": "poraui.text",
+      "fields": [
+        {
+          "name": "value",
+          "type": "str",
+          "required": true
+        },
+        {
+          "name": "size",
+          "type": "f32",
+          "default": 0.0
+        },
+        {
+          "name": "muted",
+          "type": "bool",
+          "default": false
+        },
+        {
+          "name": "color",
+          "type": "option<RgbaSpec>"
+        }
+      ]
+    },
+    {
+      "name": "Heading",
+      "tag": 24,
+      "family": "display",
+      "blood_fn": "poraui.heading",
+      "fields": [
+        {
+          "name": "value",
+          "type": "str",
+          "required": true
+        },
+        {
+          "name": "level",
+          "type": "HeadingLevel",
+          "default": "H2"
+        }
+      ]
+    },
+    {
+      "name": "Code",
+      "tag": 25,
+      "family": "display",
+      "blood_fn": "poraui.code",
+      "fields": [
+        {
+          "name": "value",
+          "type": "str",
+          "required": true
+        }
+      ]
+    },
+    {
+      "name": "Accordion",
+      "tag": 30,
+      "family": "buttons",
+      "blood_fn": "poraui.accordion",
+      "interactive": true,
+      "fields": [
+        {
+          "name": "items",
+          "type": "vec<ItemSpec>"
+        },
+        {
+          "name": "expanded_keys",
+          "type": "vec<str>"
+        },
+        {
+          "name": "plain",
+          "type": "bool",
+          "default": false
+        },
+        {
+          "name": "disabled",
+          "type": "bool",
+          "default": false
+        },
+        {
+          "name": "width",
+          "type": "f32",
+          "default": 0.0
+        }
+      ]
+    },
+    {
+      "name": "Badge",
+      "tag": 31,
+      "family": "buttons",
+      "blood_fn": "poraui.badge",
+      "container": true,
+      "fields": [
+        {
+          "name": "value",
+          "type": "str",
+          "required": true
+        },
+        {
+          "name": "color",
+          "type": "SemanticColor",
+          "default": "Accent"
+        }
+      ]
+    },
+    {
+      "name": "Breadcrumbs",
+      "tag": 32,
+      "family": "buttons",
+      "blood_fn": "poraui.breadcrumbs",
+      "interactive": true,
+      "fields": [
+        {
+          "name": "items",
+          "type": "vec<ItemSpec>"
+        }
+      ]
+    },
+    {
+      "name": "Button",
+      "tag": 33,
+      "family": "buttons",
+      "blood_fn": "poraui.button",
+      "interactive": true,
+      "fields": [
+        {
+          "name": "label",
+          "type": "str",
+          "required": true
+        },
+        {
+          "name": "variant",
+          "type": "ButtonVariant",
+          "default": "Primary"
+        },
+        {
+          "name": "color",
+          "type": "SemanticColor",
+          "default": "Accent"
+        },
+        {
+          "name": "size",
+          "type": "ControlSize",
+          "default": "Md"
+        },
+        {
+          "name": "radius",
+          "type": "RadiusKind",
+          "default": "Full"
+        },
+        {
+          "name": "icon",
+          "type": "option<str>"
+        },
+        {
+          "name": "trailing",
+          "type": "bool",
+          "default": false
+        },
+        {
+          "name": "icon_only",
+          "type": "bool",
+          "default": false
+        },
+        {
+          "name": "disabled",
+          "type": "bool",
+          "default": false
+        },
+        {
+          "name": "pending",
+          "type": "bool",
+          "default": false
+        },
+        {
+          "name": "full_width",
+          "type": "bool",
+          "default": false
+        }
+      ]
+    },
+    {
+      "name": "ButtonGroup",
+      "tag": 34,
+      "family": "buttons",
+      "blood_fn": "poraui.button_group",
+      "container": true,
+      "fields": [
+        {
+          "name": "orientation",
+          "type": "Orientation",
+          "default": "Horizontal"
+        }
+      ]
+    },
+    {
+      "name": "Chip",
+      "tag": 35,
+      "family": "buttons",
+      "blood_fn": "poraui.chip",
+      "fields": [
+        {
+          "name": "label",
+          "type": "str",
+          "required": true
+        },
+        {
+          "name": "color",
+          "type": "SemanticColor",
+          "default": "Default"
+        },
+        {
+          "name": "variant",
+          "type": "ChipVariant",
+          "default": "Soft"
+        },
+        {
+          "name": "size",
+          "type": "ControlSize",
+          "default": "Md"
+        },
+        {
+          "name": "icon",
+          "type": "option<str>"
+        },
+        {
+          "name": "disabled",
+          "type": "bool",
+          "default": false
+        }
+      ]
+    },
+    {
+      "name": "CloseButton",
+      "tag": 36,
+      "family": "buttons",
+      "blood_fn": "poraui.close_button",
+      "interactive": true,
+      "fields": [
+        {
+          "name": "label",
+          "type": "str",
+          "default": "Close"
+        }
+      ]
+    },
+    {
+      "name": "Disclosure",
+      "tag": 37,
+      "family": "buttons",
+      "blood_fn": "poraui.disclosure",
+      "interactive": true,
+      "container": true,
+      "fields": [
+        {
+          "name": "title",
+          "type": "str",
+          "required": true
+        },
+        {
+          "name": "expanded",
+          "type": "bool",
+          "default": false
+        },
+        {
+          "name": "plain",
+          "type": "bool",
+          "default": false
+        },
+        {
+          "name": "disabled",
+          "type": "bool",
+          "default": false
+        },
+        {
+          "name": "width",
+          "type": "f32",
+          "default": 0.0
+        }
+      ]
+    },
+    {
+      "name": "DisclosureGroup",
+      "tag": 38,
+      "family": "buttons",
+      "blood_fn": "poraui.disclosure_group",
+      "interactive": true,
+      "fields": [
+        {
+          "name": "items",
+          "type": "vec<ItemSpec>"
+        },
+        {
+          "name": "expanded_keys",
+          "type": "vec<str>"
+        },
+        {
+          "name": "allows_multiple_expanded",
+          "type": "bool",
+          "default": false
+        },
+        {
+          "name": "separators",
+          "type": "bool",
+          "default": true
+        },
+        {
+          "name": "plain",
+          "type": "bool",
+          "default": true
+        },
+        {
+          "name": "disabled",
+          "type": "bool",
+          "default": false
+        },
+        {
+          "name": "width",
+          "type": "f32",
+          "default": 0.0
+        }
+      ]
+    },
+    {
+      "name": "Kbd",
+      "tag": 39,
+      "family": "buttons",
+      "blood_fn": "poraui.kbd",
+      "fields": [
+        {
+          "name": "chord",
+          "type": "str",
+          "required": true
+        }
+      ]
+    },
+    {
+      "name": "Link",
+      "tag": 40,
+      "family": "buttons",
+      "blood_fn": "poraui.link",
+      "interactive": true,
+      "fields": [
+        {
+          "name": "label",
+          "type": "str",
+          "required": true
+        },
+        {
+          "name": "color",
+          "type": "SemanticColor",
+          "default": "Accent"
+        },
+        {
+          "name": "disabled",
+          "type": "bool",
+          "default": false
+        }
+      ]
+    },
+    {
+      "name": "Pagination",
+      "tag": 41,
+      "family": "buttons",
+      "blood_fn": "poraui.pagination",
+      "interactive": true,
+      "fields": [
+        {
+          "name": "page",
+          "type": "u32",
+          "default": 1
+        },
+        {
+          "name": "total",
+          "type": "u32",
+          "default": 5
+        }
+      ]
+    },
+    {
+      "name": "Tabs",
+      "tag": 42,
+      "family": "buttons",
+      "blood_fn": "poraui.tabs",
+      "interactive": true,
+      "fields": [
+        {
+          "name": "items",
+          "type": "vec<ItemSpec>"
+        },
+        {
+          "name": "active",
+          "type": "u32",
+          "default": 0
+        },
+        {
+          "name": "orientation",
+          "type": "Orientation",
+          "default": "Horizontal"
+        },
+        {
+          "name": "secondary",
+          "type": "bool",
+          "default": false
+        },
+        {
+          "name": "size",
+          "type": "ControlSize",
+          "default": "Md"
+        },
+        {
+          "name": "disabled",
+          "type": "bool",
+          "default": false
+        }
+      ]
+    },
+    {
+      "name": "TagGroup",
+      "tag": 43,
+      "family": "buttons",
+      "blood_fn": "poraui.tag_group",
+      "interactive": true,
+      "fields": [
+        {
+          "name": "items",
+          "type": "vec<ItemSpec>"
+        },
+        {
+          "name": "selected_keys",
+          "type": "vec<str>"
+        },
+        {
+          "name": "selection_mode",
+          "type": "SelectionMode",
+          "default": "Multiple"
+        }
+      ]
+    },
+    {
+      "name": "ToggleButton",
+      "tag": 44,
+      "family": "buttons",
+      "blood_fn": "poraui.toggle_button",
+      "interactive": true,
+      "fields": [
+        {
+          "name": "label",
+          "type": "str",
+          "required": true
+        },
+        {
+          "name": "selected",
+          "type": "bool",
+          "default": false
+        },
+        {
+          "name": "variant",
+          "type": "ButtonVariant",
+          "default": "Tertiary"
+        },
+        {
+          "name": "color",
+          "type": "SemanticColor",
+          "default": "Accent"
+        },
+        {
+          "name": "size",
+          "type": "ControlSize",
+          "default": "Md"
+        },
+        {
+          "name": "icon",
+          "type": "option<str>"
+        },
+        {
+          "name": "disabled",
+          "type": "bool",
+          "default": false
+        }
+      ]
+    },
+    {
+      "name": "ToggleButtonGroup",
+      "tag": 45,
+      "family": "buttons",
+      "blood_fn": "poraui.toggle_button_group",
+      "interactive": true,
+      "fields": [
+        {
+          "name": "items",
+          "type": "vec<ItemSpec>"
+        },
+        {
+          "name": "selected_keys",
+          "type": "vec<str>"
+        },
+        {
+          "name": "selection_mode",
+          "type": "SelectionMode",
+          "default": "Multiple"
+        },
+        {
+          "name": "orientation",
+          "type": "Orientation",
+          "default": "Horizontal"
+        },
+        {
+          "name": "detached",
+          "type": "bool",
+          "default": false
+        },
+        {
+          "name": "separators",
+          "type": "bool",
+          "default": true
+        },
+        {
+          "name": "variant",
+          "type": "ButtonVariant",
+          "default": "Tertiary"
+        },
+        {
+          "name": "size",
+          "type": "ControlSize",
+          "default": "Md"
+        },
+        {
+          "name": "disabled",
+          "type": "bool",
+          "default": false
+        }
+      ]
+    },
+    {
+      "name": "Toolbar",
+      "tag": 46,
+      "family": "buttons",
+      "blood_fn": "poraui.toolbar",
+      "container": true,
+      "fields": [
+        {
+          "name": "name",
+          "type": "str",
+          "default": "Toolbar"
+        }
+      ]
+    },
+    {
+      "name": "Checkbox",
+      "tag": 50,
+      "family": "forms",
+      "blood_fn": "poraui.checkbox",
+      "interactive": true,
+      "fields": [
+        {
+          "name": "label",
+          "type": "str",
+          "required": true
+        },
+        {
+          "name": "checked",
+          "type": "bool",
+          "default": false
+        },
+        {
+          "name": "color",
+          "type": "SemanticColor",
+          "default": "Accent"
+        },
+        {
+          "name": "size",
+          "type": "ControlSize",
+          "default": "Md"
+        },
+        {
+          "name": "disabled",
+          "type": "bool",
+          "default": false
+        },
+        {
+          "name": "invalid",
+          "type": "bool",
+          "default": false
+        },
+        {
+          "name": "mixed",
+          "type": "bool",
+          "default": false
+        }
+      ]
+    },
+    {
+      "name": "CheckboxGroup",
+      "tag": 51,
+      "family": "forms",
+      "blood_fn": "poraui.checkbox_group",
+      "interactive": true,
+      "fields": [
+        {
+          "name": "items",
+          "type": "vec<ItemSpec>"
+        },
+        {
+          "name": "selected_keys",
+          "type": "vec<str>"
+        },
+        {
+          "name": "color",
+          "type": "SemanticColor",
+          "default": "Accent"
+        },
+        {
+          "name": "size",
+          "type": "ControlSize",
+          "default": "Md"
+        },
+        {
+          "name": "disabled",
+          "type": "bool",
+          "default": false
+        },
+        {
+          "name": "invalid",
+          "type": "bool",
+          "default": false
+        }
+      ]
+    },
+    {
+      "name": "Field",
+      "tag": 52,
+      "family": "forms",
+      "blood_fn": "poraui.field",
+      "container": true,
+      "fields": [
+        {
+          "name": "title",
+          "type": "str",
+          "required": true
+        },
+        {
+          "name": "required_mark",
+          "type": "bool",
+          "default": false
+        }
+      ]
+    },
+    {
+      "name": "Fieldset",
+      "tag": 53,
+      "family": "forms",
+      "blood_fn": "poraui.fieldset",
+      "container": true,
+      "fields": [
+        {
+          "name": "legend",
+          "type": "str",
+          "required": true
+        }
+      ]
+    },
+    {
+      "name": "Form",
+      "tag": 54,
+      "family": "forms",
+      "blood_fn": "poraui.form",
+      "interactive": true,
+      "container": true,
+      "fields": [
+        {
+          "name": "name",
+          "type": "str",
+          "default": "Form"
+        }
+      ]
+    },
+    {
+      "name": "Input",
+      "tag": 55,
+      "family": "forms",
+      "blood_fn": "poraui.input",
+      "interactive": true,
+      "fields": [
+        {
+          "name": "hint",
+          "type": "str",
+          "default": ""
+        },
+        {
+          "name": "value",
+          "type": "str",
+          "default": ""
+        },
+        {
+          "name": "width",
+          "type": "f32",
+          "default": 240.0
+        },
+        {
+          "name": "size",
+          "type": "ControlSize",
+          "default": "Md"
+        },
+        {
+          "name": "disabled",
+          "type": "bool",
+          "default": false
+        },
+        {
+          "name": "invalid",
+          "type": "bool",
+          "default": false
+        },
+        {
+          "name": "secondary",
+          "type": "bool",
+          "default": false
+        },
+        {
+          "name": "icon",
+          "type": "option<str>"
+        },
+        {
+          "name": "clearable",
+          "type": "bool",
+          "default": false
+        }
+      ]
+    },
+    {
+      "name": "InputGroup",
+      "tag": 56,
+      "family": "forms",
+      "blood_fn": "poraui.input_group",
+      "interactive": true,
+      "fields": [
+        {
+          "name": "hint",
+          "type": "str",
+          "default": ""
+        },
+        {
+          "name": "value",
+          "type": "str",
+          "default": ""
+        },
+        {
+          "name": "prefix",
+          "type": "str",
+          "default": ""
+        },
+        {
+          "name": "suffix",
+          "type": "str",
+          "default": ""
+        },
+        {
+          "name": "width",
+          "type": "f32",
+          "default": 260.0
+        },
+        {
+          "name": "size",
+          "type": "ControlSize",
+          "default": "Md"
+        },
+        {
+          "name": "disabled",
+          "type": "bool",
+          "default": false
+        },
+        {
+          "name": "invalid",
+          "type": "bool",
+          "default": false
+        }
+      ]
+    },
+    {
+      "name": "InputOtp",
+      "tag": 57,
+      "family": "forms",
+      "blood_fn": "poraui.input_otp",
+      "interactive": true,
+      "fields": [
+        {
+          "name": "value",
+          "type": "str",
+          "default": ""
+        },
+        {
+          "name": "digits",
+          "type": "u32",
+          "default": 6
+        },
+        {
+          "name": "disabled",
+          "type": "bool",
+          "default": false
+        },
+        {
+          "name": "invalid",
+          "type": "bool",
+          "default": false
+        }
+      ]
+    },
+    {
+      "name": "Label",
+      "tag": 58,
+      "family": "forms",
+      "blood_fn": "poraui.label",
+      "fields": [
+        {
+          "name": "value",
+          "type": "str",
+          "required": true
+        },
+        {
+          "name": "required_mark",
+          "type": "bool",
+          "default": false
+        }
+      ]
+    },
+    {
+      "name": "ListBox",
+      "tag": 59,
+      "family": "forms",
+      "blood_fn": "poraui.list_box",
+      "interactive": true,
+      "fields": [
+        {
+          "name": "items",
+          "type": "vec<ItemSpec>"
+        },
+        {
+          "name": "selected_keys",
+          "type": "vec<str>"
+        },
+        {
+          "name": "selection_mode",
+          "type": "SelectionMode",
+          "default": "Single"
+        },
+        {
+          "name": "width",
+          "type": "f32",
+          "default": 240.0
+        },
+        {
+          "name": "row_height",
+          "type": "f32",
+          "default": 40.0
+        },
+        {
+          "name": "visible_rows",
+          "type": "u32",
+          "default": 6
+        },
+        {
+          "name": "checkmarks",
+          "type": "bool",
+          "default": true
+        },
+        {
+          "name": "disabled",
+          "type": "bool",
+          "default": false
+        }
+      ]
+    },
+    {
+      "name": "Meter",
+      "tag": 60,
+      "family": "forms",
+      "blood_fn": "poraui.meter",
+      "fields": [
+        {
+          "name": "label",
+          "type": "str",
+          "required": true
+        },
+        {
+          "name": "value",
+          "type": "f32",
+          "default": 0.5
+        },
+        {
+          "name": "width",
+          "type": "f32",
+          "default": 256.0
+        },
+        {
+          "name": "color",
+          "type": "SemanticColor",
+          "default": "Accent"
+        },
+        {
+          "name": "show_value",
+          "type": "bool",
+          "default": true
+        }
+      ]
+    },
+    {
+      "name": "NumberField",
+      "tag": 61,
+      "family": "forms",
+      "blood_fn": "poraui.number_field",
+      "interactive": true,
+      "fields": [
+        {
+          "name": "name",
+          "type": "str",
+          "default": "Quantity"
+        },
+        {
+          "name": "value",
+          "type": "f32",
+          "default": 0.0
+        },
+        {
+          "name": "min",
+          "type": "f32",
+          "default": 0.0
+        },
+        {
+          "name": "max",
+          "type": "f32",
+          "default": 1000.0
+        },
+        {
+          "name": "step",
+          "type": "f32",
+          "default": 1.0
+        },
+        {
+          "name": "width",
+          "type": "f32",
+          "default": 200.0
+        },
+        {
+          "name": "disabled",
+          "type": "bool",
+          "default": false
+        },
+        {
+          "name": "invalid",
+          "type": "bool",
+          "default": false
+        }
+      ]
+    },
+    {
+      "name": "ProgressBar",
+      "tag": 62,
+      "family": "forms",
+      "blood_fn": "poraui.progress_bar",
+      "fields": [
+        {
+          "name": "label",
+          "type": "str",
+          "required": true
+        },
+        {
+          "name": "value",
+          "type": "option<f32>"
+        },
+        {
+          "name": "width",
+          "type": "f32",
+          "default": 256.0
+        },
+        {
+          "name": "color",
+          "type": "SemanticColor",
+          "default": "Accent"
+        },
+        {
+          "name": "show_value",
+          "type": "bool",
+          "default": true
+        },
+        {
+          "name": "disabled",
+          "type": "bool",
+          "default": false
+        }
+      ]
+    },
+    {
+      "name": "RadioGroup",
+      "tag": 63,
+      "family": "forms",
+      "blood_fn": "poraui.radio_group",
+      "interactive": true,
+      "fields": [
+        {
+          "name": "items",
+          "type": "vec<ItemSpec>"
+        },
+        {
+          "name": "selected",
+          "type": "u32",
+          "default": 0
+        },
+        {
+          "name": "color",
+          "type": "SemanticColor",
+          "default": "Accent"
+        },
+        {
+          "name": "size",
+          "type": "ControlSize",
+          "default": "Md"
+        },
+        {
+          "name": "disabled",
+          "type": "bool",
+          "default": false
+        },
+        {
+          "name": "invalid",
+          "type": "bool",
+          "default": false
+        }
+      ]
+    },
+    {
+      "name": "SearchField",
+      "tag": 64,
+      "family": "forms",
+      "blood_fn": "poraui.search_field",
+      "interactive": true,
+      "fields": [
+        {
+          "name": "hint",
+          "type": "str",
+          "default": "Search..."
+        },
+        {
+          "name": "value",
+          "type": "str",
+          "default": ""
+        },
+        {
+          "name": "width",
+          "type": "f32",
+          "default": 240.0
+        },
+        {
+          "name": "size",
+          "type": "ControlSize",
+          "default": "Md"
+        },
+        {
+          "name": "disabled",
+          "type": "bool",
+          "default": false
+        }
+      ]
+    },
+    {
+      "name": "Slider",
+      "tag": 65,
+      "family": "forms",
+      "blood_fn": "poraui.slider",
+      "interactive": true,
+      "fields": [
+        {
+          "name": "label",
+          "type": "str",
+          "required": true
+        },
+        {
+          "name": "value",
+          "type": "f32",
+          "default": 50.0
+        },
+        {
+          "name": "min",
+          "type": "f32",
+          "default": 0.0
+        },
+        {
+          "name": "max",
+          "type": "f32",
+          "default": 100.0
+        },
+        {
+          "name": "step",
+          "type": "f32",
+          "default": 1.0
+        },
+        {
+          "name": "width",
+          "type": "f32",
+          "default": 256.0
+        },
+        {
+          "name": "color",
+          "type": "SemanticColor",
+          "default": "Accent"
+        },
+        {
+          "name": "disabled",
+          "type": "bool",
+          "default": false
+        },
+        {
+          "name": "show_label",
+          "type": "bool",
+          "default": true
+        }
+      ]
+    },
+    {
+      "name": "Switch",
+      "tag": 66,
+      "family": "forms",
+      "blood_fn": "poraui.switch",
+      "interactive": true,
+      "fields": [
+        {
+          "name": "label",
+          "type": "str",
+          "required": true
+        },
+        {
+          "name": "checked",
+          "type": "bool",
+          "default": false
+        },
+        {
+          "name": "color",
+          "type": "SemanticColor",
+          "default": "Accent"
+        },
+        {
+          "name": "size",
+          "type": "ControlSize",
+          "default": "Md"
+        },
+        {
+          "name": "disabled",
+          "type": "bool",
+          "default": false
+        }
+      ]
+    },
+    {
+      "name": "SwitchGroup",
+      "tag": 67,
+      "family": "forms",
+      "blood_fn": "poraui.switch_group",
+      "interactive": true,
+      "fields": [
+        {
+          "name": "label",
+          "type": "str",
+          "default": ""
+        },
+        {
+          "name": "description",
+          "type": "str",
+          "default": ""
+        },
+        {
+          "name": "error",
+          "type": "str",
+          "default": ""
+        },
+        {
+          "name": "items",
+          "type": "vec<ItemSpec>"
+        },
+        {
+          "name": "selected_keys",
+          "type": "vec<str>"
+        },
+        {
+          "name": "orientation",
+          "type": "Orientation",
+          "default": "Vertical"
+        },
+        {
+          "name": "color",
+          "type": "SemanticColor",
+          "default": "Accent"
+        },
+        {
+          "name": "disabled",
+          "type": "bool",
+          "default": false
+        }
+      ]
+    },
+    {
+      "name": "TextArea",
+      "tag": 68,
+      "family": "forms",
+      "blood_fn": "poraui.text_area",
+      "interactive": true,
+      "fields": [
+        {
+          "name": "name",
+          "type": "str",
+          "default": "Notes"
+        },
+        {
+          "name": "value",
+          "type": "str",
+          "default": ""
+        },
+        {
+          "name": "width",
+          "type": "f32",
+          "default": 300.0
+        },
+        {
+          "name": "height",
+          "type": "f32",
+          "default": 96.0
+        },
+        {
+          "name": "disabled",
+          "type": "bool",
+          "default": false
+        },
+        {
+          "name": "invalid",
+          "type": "bool",
+          "default": false
+        }
+      ]
+    },
+    {
+      "name": "AlertDialog",
+      "tag": 70,
+      "family": "overlays",
+      "blood_fn": "poraui.alert_dialog",
+      "interactive": true,
+      "overlay": true,
+      "fields": [
+        {
+          "name": "title",
+          "type": "str",
+          "required": true
+        },
+        {
+          "name": "detail",
+          "type": "str",
+          "default": ""
+        },
+        {
+          "name": "confirm",
+          "type": "str",
+          "default": "Delete"
+        },
+        {
+          "name": "cancel",
+          "type": "str",
+          "default": "Cancel"
+        },
+        {
+          "name": "destructive",
+          "type": "bool",
+          "default": true
+        },
+        {
+          "name": "backdrop",
+          "type": "BackdropKind",
+          "default": "Opaque"
+        },
+        {
+          "name": "open",
+          "type": "bool",
+          "default": true
+        }
+      ]
+    },
+    {
+      "name": "Autocomplete",
+      "tag": 71,
+      "family": "overlays",
+      "blood_fn": "poraui.autocomplete",
+      "interactive": true,
+      "overlay": true,
+      "fields": [
+        {
+          "name": "label",
+          "type": "str",
+          "required": true
+        },
+        {
+          "name": "items",
+          "type": "vec<ItemSpec>"
+        },
+        {
+          "name": "selected_key",
+          "type": "option<str>"
+        },
+        {
+          "name": "open",
+          "type": "bool",
+          "default": false
+        },
+        {
+          "name": "width",
+          "type": "f32",
+          "default": 256.0
+        },
+        {
+          "name": "rows",
+          "type": "u32",
+          "default": 5
+        },
+        {
+          "name": "disabled",
+          "type": "bool",
+          "default": false
+        }
+      ]
+    },
+    {
+      "name": "ComboBox",
+      "tag": 72,
+      "family": "overlays",
+      "blood_fn": "poraui.combo_box",
+      "interactive": true,
+      "overlay": true,
+      "fields": [
+        {
+          "name": "label",
+          "type": "str",
+          "required": true
+        },
+        {
+          "name": "items",
+          "type": "vec<ItemSpec>"
+        },
+        {
+          "name": "selected_key",
+          "type": "option<str>"
+        },
+        {
+          "name": "open",
+          "type": "bool",
+          "default": false
+        },
+        {
+          "name": "width",
+          "type": "f32",
+          "default": 256.0
+        },
+        {
+          "name": "rows",
+          "type": "u32",
+          "default": 5
+        },
+        {
+          "name": "disabled",
+          "type": "bool",
+          "default": false
+        }
+      ]
+    },
+    {
+      "name": "CommandPalette",
+      "tag": 73,
+      "family": "overlays",
+      "blood_fn": "poraui.command_palette",
+      "interactive": true,
+      "overlay": true,
+      "fields": [
+        {
+          "name": "items",
+          "type": "vec<ItemSpec>"
+        },
+        {
+          "name": "open",
+          "type": "bool",
+          "default": true
+        },
+        {
+          "name": "width",
+          "type": "f32",
+          "default": 420.0
+        },
+        {
+          "name": "rows",
+          "type": "u32",
+          "default": 6
+        },
+        {
+          "name": "backdrop",
+          "type": "BackdropKind",
+          "default": "Opaque"
+        }
+      ]
+    },
+    {
+      "name": "Drawer",
+      "tag": 74,
+      "family": "overlays",
+      "blood_fn": "poraui.drawer",
+      "interactive": true,
+      "container": true,
+      "overlay": true,
+      "fields": [
+        {
+          "name": "title",
+          "type": "str",
+          "required": true
+        },
+        {
+          "name": "side",
+          "type": "DrawerSide",
+          "default": "Right"
+        },
+        {
+          "name": "width",
+          "type": "f32",
+          "default": 340.0
+        },
+        {
+          "name": "height",
+          "type": "f32",
+          "default": 280.0
+        },
+        {
+          "name": "backdrop",
+          "type": "BackdropKind",
+          "default": "Opaque"
+        },
+        {
+          "name": "open",
+          "type": "bool",
+          "default": true
+        }
+      ]
+    },
+    {
+      "name": "Dropdown",
+      "tag": 75,
+      "family": "overlays",
+      "blood_fn": "poraui.dropdown",
+      "interactive": true,
+      "overlay": true,
+      "fields": [
+        {
+          "name": "label",
+          "type": "str",
+          "required": true
+        },
+        {
+          "name": "items",
+          "type": "vec<ItemSpec>"
+        },
+        {
+          "name": "open",
+          "type": "bool",
+          "default": false
+        },
+        {
+          "name": "width",
+          "type": "f32",
+          "default": 220.0
+        },
+        {
+          "name": "disabled",
+          "type": "bool",
+          "default": false
+        }
+      ]
+    },
+    {
+      "name": "HoverCard",
+      "tag": 76,
+      "family": "overlays",
+      "blood_fn": "poraui.hover_card",
+      "interactive": true,
+      "container": true,
+      "overlay": true,
+      "fields": [
+        {
+          "name": "anchor",
+          "type": "RectSpec"
+        },
+        {
+          "name": "placement",
+          "type": "Placement",
+          "default": "BottomStart"
+        },
+        {
+          "name": "width",
+          "type": "f32",
+          "default": 260.0
+        },
+        {
+          "name": "height",
+          "type": "f32",
+          "default": 140.0
+        },
+        {
+          "name": "open",
+          "type": "bool",
+          "default": true
+        }
+      ]
+    },
+    {
+      "name": "Modal",
+      "tag": 77,
+      "family": "overlays",
+      "blood_fn": "poraui.modal",
+      "interactive": true,
+      "container": true,
+      "overlay": true,
+      "fields": [
+        {
+          "name": "title",
+          "type": "str",
+          "required": true
+        },
+        {
+          "name": "width",
+          "type": "f32",
+          "default": 420.0
+        },
+        {
+          "name": "height",
+          "type": "f32",
+          "default": 260.0
+        },
+        {
+          "name": "backdrop",
+          "type": "BackdropKind",
+          "default": "Opaque"
+        },
+        {
+          "name": "open",
+          "type": "bool",
+          "default": true
+        }
+      ]
+    },
+    {
+      "name": "Popover",
+      "tag": 78,
+      "family": "overlays",
+      "blood_fn": "poraui.popover",
+      "interactive": true,
+      "container": true,
+      "overlay": true,
+      "fields": [
+        {
+          "name": "anchor",
+          "type": "RectSpec"
+        },
+        {
+          "name": "placement",
+          "type": "Placement",
+          "default": "BottomStart"
+        },
+        {
+          "name": "width",
+          "type": "f32",
+          "default": 256.0
+        },
+        {
+          "name": "height",
+          "type": "f32",
+          "default": 160.0
+        },
+        {
+          "name": "open",
+          "type": "bool",
+          "default": true
+        }
+      ]
+    },
+    {
+      "name": "Select",
+      "tag": 79,
+      "family": "overlays",
+      "blood_fn": "poraui.select",
+      "interactive": true,
+      "overlay": true,
+      "fields": [
+        {
+          "name": "label",
+          "type": "str",
+          "required": true
+        },
+        {
+          "name": "items",
+          "type": "vec<ItemSpec>"
+        },
+        {
+          "name": "selected_key",
+          "type": "option<str>"
+        },
+        {
+          "name": "open",
+          "type": "bool",
+          "default": false
+        },
+        {
+          "name": "width",
+          "type": "f32",
+          "default": 256.0
+        },
+        {
+          "name": "rows",
+          "type": "u32",
+          "default": 5
+        },
+        {
+          "name": "disabled",
+          "type": "bool",
+          "default": false
+        }
+      ]
+    },
+    {
+      "name": "Toast",
+      "tag": 80,
+      "family": "overlays",
+      "blood_fn": "poraui.toast",
+      "interactive": true,
+      "overlay": false,
+      "fields": [
+        {
+          "name": "title",
+          "type": "str",
+          "required": true
+        },
+        {
+          "name": "detail",
+          "type": "str",
+          "default": ""
+        },
+        {
+          "name": "color",
+          "type": "SemanticColor",
+          "default": "Success"
+        }
+      ]
+    },
+    {
+      "name": "Tooltip",
+      "tag": 81,
+      "family": "overlays",
+      "blood_fn": "poraui.tooltip",
+      "interactive": true,
+      "overlay": true,
+      "fields": [
+        {
+          "name": "message",
+          "type": "str",
+          "required": true
+        },
+        {
+          "name": "anchor",
+          "type": "RectSpec"
+        },
+        {
+          "name": "placement",
+          "type": "Placement",
+          "default": "Top"
+        },
+        {
+          "name": "width",
+          "type": "f32",
+          "default": 220.0
+        },
+        {
+          "name": "open",
+          "type": "bool",
+          "default": true
+        }
+      ]
+    },
+    {
+      "name": "ColorArea",
+      "tag": 85,
+      "family": "colors",
+      "blood_fn": "poraui.color_area",
+      "interactive": true,
+      "fields": [
+        {
+          "name": "color",
+          "type": "ColorHsbSpec"
+        },
+        {
+          "name": "width",
+          "type": "f32",
+          "default": 224.0
+        },
+        {
+          "name": "height",
+          "type": "f32",
+          "default": 224.0
+        },
+        {
+          "name": "disabled",
+          "type": "bool",
+          "default": false
+        }
+      ]
+    },
+    {
+      "name": "ColorField",
+      "tag": 86,
+      "family": "colors",
+      "blood_fn": "poraui.color_field",
+      "interactive": true,
+      "fields": [
+        {
+          "name": "label",
+          "type": "str",
+          "default": "Color"
+        },
+        {
+          "name": "color",
+          "type": "ColorHsbSpec"
+        },
+        {
+          "name": "width",
+          "type": "f32",
+          "default": 200.0
+        },
+        {
+          "name": "disabled",
+          "type": "bool",
+          "default": false
+        }
+      ]
+    },
+    {
+      "name": "ColorPicker",
+      "tag": 87,
+      "family": "colors",
+      "blood_fn": "poraui.color_picker",
+      "interactive": true,
+      "overlay": true,
+      "fields": [
+        {
+          "name": "label",
+          "type": "str",
+          "default": "Color"
+        },
+        {
+          "name": "color",
+          "type": "ColorHsbSpec"
+        },
+        {
+          "name": "show_alpha",
+          "type": "bool",
+          "default": true
+        },
+        {
+          "name": "side",
+          "type": "f32",
+          "default": 224.0
+        },
+        {
+          "name": "open",
+          "type": "bool",
+          "default": false
+        },
+        {
+          "name": "disabled",
+          "type": "bool",
+          "default": false
+        }
+      ]
+    },
+    {
+      "name": "ColorSlider",
+      "tag": 88,
+      "family": "colors",
+      "blood_fn": "poraui.color_slider",
+      "interactive": true,
+      "fields": [
+        {
+          "name": "label",
+          "type": "str",
+          "default": "Hue"
+        },
+        {
+          "name": "color",
+          "type": "ColorHsbSpec"
+        },
+        {
+          "name": "channel",
+          "type": "ColorChannel",
+          "default": "Hue"
+        },
+        {
+          "name": "space",
+          "type": "ColorSpace",
+          "default": "Hsb"
+        },
+        {
+          "name": "width",
+          "type": "f32",
+          "default": 256.0
+        },
+        {
+          "name": "show_label",
+          "type": "bool",
+          "default": true
+        },
+        {
+          "name": "disabled",
+          "type": "bool",
+          "default": false
+        }
+      ]
+    },
+    {
+      "name": "ColorSwatch",
+      "tag": 89,
+      "family": "colors",
+      "blood_fn": "poraui.color_swatch",
+      "fields": [
+        {
+          "name": "color",
+          "type": "ColorHsbSpec"
+        },
+        {
+          "name": "size",
+          "type": "f32",
+          "default": 32.0
+        }
+      ]
+    },
+    {
+      "name": "ColorSwatchPicker",
+      "tag": 90,
+      "family": "colors",
+      "blood_fn": "poraui.color_swatch_picker",
+      "interactive": true,
+      "fields": [
+        {
+          "name": "palette",
+          "type": "vec<ColorHsbSpec>"
+        },
+        {
+          "name": "selected",
+          "type": "ColorHsbSpec"
+        }
+      ]
+    },
+    {
+      "name": "Calendar",
+      "tag": 95,
+      "family": "dates",
+      "blood_fn": "poraui.calendar",
+      "interactive": true,
+      "fields": [
+        {
+          "name": "focused",
+          "type": "DateSpec"
+        },
+        {
+          "name": "selected",
+          "type": "option<DateSpec>"
+        },
+        {
+          "name": "cell",
+          "type": "f32",
+          "default": 36.0
+        },
+        {
+          "name": "disabled",
+          "type": "bool",
+          "default": false
+        },
+        {
+          "name": "fixed_weeks",
+          "type": "bool",
+          "default": false
+        }
+      ]
+    },
+    {
+      "name": "CalendarYearPicker",
+      "tag": 96,
+      "family": "dates",
+      "blood_fn": "poraui.calendar_year_picker",
+      "interactive": true,
+      "fields": [
+        {
+          "name": "focused_year",
+          "type": "i32",
+          "default": 2026
+        },
+        {
+          "name": "selected_year",
+          "type": "option<i32>"
+        },
+        {
+          "name": "current_year",
+          "type": "option<i32>"
+        },
+        {
+          "name": "width",
+          "type": "f32",
+          "default": 252.0
+        },
+        {
+          "name": "height",
+          "type": "f32",
+          "default": 224.0
+        },
+        {
+          "name": "disabled",
+          "type": "bool",
+          "default": false
+        }
+      ]
+    },
+    {
+      "name": "DateField",
+      "tag": 97,
+      "family": "dates",
+      "blood_fn": "poraui.date_field",
+      "interactive": true,
+      "fields": [
+        {
+          "name": "date",
+          "type": "DateSpec"
+        },
+        {
+          "name": "width",
+          "type": "f32",
+          "default": 200.0
+        },
+        {
+          "name": "disabled",
+          "type": "bool",
+          "default": false
+        }
+      ]
+    },
+    {
+      "name": "DatePicker",
+      "tag": 98,
+      "family": "dates",
+      "blood_fn": "poraui.date_picker",
+      "interactive": true,
+      "overlay": true,
+      "fields": [
+        {
+          "name": "label",
+          "type": "str",
+          "default": "Date"
+        },
+        {
+          "name": "date",
+          "type": "DateSpec"
+        },
+        {
+          "name": "open",
+          "type": "bool",
+          "default": false
+        },
+        {
+          "name": "width",
+          "type": "f32",
+          "default": 220.0
+        },
+        {
+          "name": "disabled",
+          "type": "bool",
+          "default": false
+        }
+      ]
+    },
+    {
+      "name": "DateRangePicker",
+      "tag": 99,
+      "family": "dates",
+      "blood_fn": "poraui.date_range_picker",
+      "interactive": true,
+      "overlay": true,
+      "fields": [
+        {
+          "name": "label",
+          "type": "str",
+          "default": "Date range"
+        },
+        {
+          "name": "start",
+          "type": "DateSpec"
+        },
+        {
+          "name": "end",
+          "type": "DateSpec"
+        },
+        {
+          "name": "open",
+          "type": "bool",
+          "default": false
+        },
+        {
+          "name": "width",
+          "type": "f32",
+          "default": 280.0
+        },
+        {
+          "name": "disabled",
+          "type": "bool",
+          "default": false
+        }
+      ]
+    },
+    {
+      "name": "RangeCalendar",
+      "tag": 100,
+      "family": "dates",
+      "blood_fn": "poraui.range_calendar",
+      "interactive": true,
+      "fields": [
+        {
+          "name": "start",
+          "type": "DateSpec"
+        },
+        {
+          "name": "end",
+          "type": "option<DateSpec>"
+        },
+        {
+          "name": "cell",
+          "type": "f32",
+          "default": 36.0
+        },
+        {
+          "name": "disabled",
+          "type": "bool",
+          "default": false
+        }
+      ]
+    },
+    {
+      "name": "TimeField",
+      "tag": 101,
+      "family": "dates",
+      "blood_fn": "poraui.time_field",
+      "interactive": true,
+      "fields": [
+        {
+          "name": "hour",
+          "type": "u8",
+          "default": 9
+        },
+        {
+          "name": "minute",
+          "type": "u8",
+          "default": 30
+        },
+        {
+          "name": "second",
+          "type": "u8",
+          "default": 0
+        },
+        {
+          "name": "twelve_hour",
+          "type": "bool",
+          "default": false
+        },
+        {
+          "name": "seconds",
+          "type": "bool",
+          "default": false
+        },
+        {
+          "name": "width",
+          "type": "f32",
+          "default": 180.0
+        },
+        {
+          "name": "disabled",
+          "type": "bool",
+          "default": false
+        }
+      ]
+    },
+    {
+      "name": "LineChart",
+      "tag": 105,
+      "family": "charts",
+      "blood_fn": "poraui.line_chart",
+      "interactive": true,
+      "fields": [
+        {
+          "name": "title",
+          "type": "str",
+          "required": true
+        },
+        {
+          "name": "categories",
+          "type": "vec<str>"
+        },
+        {
+          "name": "series",
+          "type": "vec<ChartSeriesSpec>"
+        },
+        {
+          "name": "width",
+          "type": "f32",
+          "default": 480.0
+        },
+        {
+          "name": "height",
+          "type": "f32",
+          "default": 220.0
+        },
+        {
+          "name": "curve",
+          "type": "ChartCurve",
+          "default": "Smooth"
+        },
+        {
+          "name": "points",
+          "type": "bool",
+          "default": false
+        },
+        {
+          "name": "legend",
+          "type": "bool",
+          "default": true
+        },
+        {
+          "name": "zoom",
+          "type": "bool",
+          "default": false
+        }
+      ]
+    },
+    {
+      "name": "AreaChart",
+      "tag": 106,
+      "family": "charts",
+      "blood_fn": "poraui.area_chart",
+      "interactive": true,
+      "fields": [
+        {
+          "name": "title",
+          "type": "str",
+          "required": true
+        },
+        {
+          "name": "categories",
+          "type": "vec<str>"
+        },
+        {
+          "name": "series",
+          "type": "vec<ChartSeriesSpec>"
+        },
+        {
+          "name": "width",
+          "type": "f32",
+          "default": 480.0
+        },
+        {
+          "name": "height",
+          "type": "f32",
+          "default": 220.0
+        },
+        {
+          "name": "curve",
+          "type": "ChartCurve",
+          "default": "Smooth"
+        },
+        {
+          "name": "stack",
+          "type": "ChartStacking",
+          "default": "Off"
+        },
+        {
+          "name": "legend",
+          "type": "bool",
+          "default": true
+        }
+      ]
+    },
+    {
+      "name": "BarChart",
+      "tag": 107,
+      "family": "charts",
+      "blood_fn": "poraui.bar_chart",
+      "interactive": true,
+      "fields": [
+        {
+          "name": "title",
+          "type": "str",
+          "required": true
+        },
+        {
+          "name": "categories",
+          "type": "vec<str>"
+        },
+        {
+          "name": "series",
+          "type": "vec<ChartSeriesSpec>"
+        },
+        {
+          "name": "width",
+          "type": "f32",
+          "default": 480.0
+        },
+        {
+          "name": "height",
+          "type": "f32",
+          "default": 220.0
+        },
+        {
+          "name": "stack",
+          "type": "ChartStacking",
+          "default": "Off"
+        },
+        {
+          "name": "horizontal",
+          "type": "bool",
+          "default": false
+        },
+        {
+          "name": "values",
+          "type": "bool",
+          "default": false
+        },
+        {
+          "name": "legend",
+          "type": "bool",
+          "default": true
+        }
+      ]
+    },
+    {
+      "name": "PieChart",
+      "tag": 108,
+      "family": "charts",
+      "blood_fn": "poraui.pie_chart",
+      "interactive": true,
+      "fields": [
+        {
+          "name": "title",
+          "type": "str",
+          "required": true
+        },
+        {
+          "name": "categories",
+          "type": "vec<str>"
+        },
+        {
+          "name": "series",
+          "type": "vec<ChartSeriesSpec>"
+        },
+        {
+          "name": "size",
+          "type": "f32",
+          "default": 220.0
+        },
+        {
+          "name": "width",
+          "type": "f32",
+          "default": 260.0
+        },
+        {
+          "name": "labels",
+          "type": "bool",
+          "default": false
+        },
+        {
+          "name": "legend",
+          "type": "bool",
+          "default": true
+        }
+      ]
+    },
+    {
+      "name": "DonutChart",
+      "tag": 109,
+      "family": "charts",
+      "blood_fn": "poraui.donut_chart",
+      "interactive": true,
+      "fields": [
+        {
+          "name": "title",
+          "type": "str",
+          "required": true
+        },
+        {
+          "name": "categories",
+          "type": "vec<str>"
+        },
+        {
+          "name": "series",
+          "type": "vec<ChartSeriesSpec>"
+        },
+        {
+          "name": "size",
+          "type": "f32",
+          "default": 220.0
+        },
+        {
+          "name": "thickness",
+          "type": "f32",
+          "default": 0.36
+        },
+        {
+          "name": "width",
+          "type": "f32",
+          "default": 260.0
+        },
+        {
+          "name": "labels",
+          "type": "bool",
+          "default": false
+        },
+        {
+          "name": "legend",
+          "type": "bool",
+          "default": true
+        }
+      ]
+    },
+    {
+      "name": "RadarChart",
+      "tag": 110,
+      "family": "charts",
+      "blood_fn": "poraui.radar_chart",
+      "interactive": true,
+      "fields": [
+        {
+          "name": "title",
+          "type": "str",
+          "required": true
+        },
+        {
+          "name": "categories",
+          "type": "vec<str>"
+        },
+        {
+          "name": "series",
+          "type": "vec<ChartSeriesSpec>"
+        },
+        {
+          "name": "size",
+          "type": "f32",
+          "default": 260.0
+        },
+        {
+          "name": "width",
+          "type": "f32",
+          "default": 340.0
+        },
+        {
+          "name": "levels",
+          "type": "u8",
+          "default": 4
+        },
+        {
+          "name": "round",
+          "type": "bool",
+          "default": false
+        },
+        {
+          "name": "fill",
+          "type": "bool",
+          "default": true
+        },
+        {
+          "name": "legend",
+          "type": "bool",
+          "default": true
+        }
+      ]
+    },
+    {
+      "name": "RadialChart",
+      "tag": 111,
+      "family": "charts",
+      "blood_fn": "poraui.radial_chart",
+      "interactive": true,
+      "fields": [
+        {
+          "name": "title",
+          "type": "str",
+          "required": true
+        },
+        {
+          "name": "categories",
+          "type": "vec<str>"
+        },
+        {
+          "name": "series",
+          "type": "vec<ChartSeriesSpec>"
+        },
+        {
+          "name": "size",
+          "type": "f32",
+          "default": 220.0
+        },
+        {
+          "name": "sweep",
+          "type": "f32",
+          "default": 360.0
+        },
+        {
+          "name": "thickness",
+          "type": "f32",
+          "default": 16.0
+        },
+        {
+          "name": "width",
+          "type": "f32",
+          "default": 260.0
+        },
+        {
+          "name": "legend",
+          "type": "bool",
+          "default": true
+        }
+      ]
+    },
+    {
+      "name": "Sparkline",
+      "tag": 112,
+      "family": "charts",
+      "blood_fn": "poraui.sparkline",
+      "fields": [
+        {
+          "name": "label",
+          "type": "str",
+          "required": true
+        },
+        {
+          "name": "categories",
+          "type": "vec<str>"
+        },
+        {
+          "name": "series",
+          "type": "vec<ChartSeriesSpec>"
+        },
+        {
+          "name": "width",
+          "type": "f32",
+          "default": 120.0
+        },
+        {
+          "name": "height",
+          "type": "f32",
+          "default": 32.0
+        },
+        {
+          "name": "curve",
+          "type": "ChartCurve",
+          "default": "Smooth"
+        },
+        {
+          "name": "fill",
+          "type": "bool",
+          "default": true
+        },
+        {
+          "name": "endpoint",
+          "type": "bool",
+          "default": true
+        }
+      ]
+    }
+  ]
+}

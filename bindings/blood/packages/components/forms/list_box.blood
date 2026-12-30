@@ -36,7 +36,9 @@ priv struct RowStyles {
     title: ui.StyleId
     danger_title: ui.StyleId
     detail: ui.StyleId
+    detail_cap: ui.StyleId
     selected_detail: ui.StyleId
+    selected_detail_cap: ui.StyleId
     hint: ui.StyleId
     selected: ui.StyleId
 }
@@ -59,6 +61,7 @@ priv fn row_styles<Msg>(mut v: ui.View<Msg>, t: poraui.theme.Theme, surface: boo
     let danger_hover = for_blend(t.soft(.Danger, true), ground)
     let picked_bg = for_blend(t.soft(.Accent, false), ground)
     let picked_hover = for_blend(t.soft(.Accent, true), ground)
+    let sel_detail_color = poraui.core.mix_oklab(t.muted, t.foreground, 0.35)
     RowStyles {
         normal: v.style(base)
         danger_normal: v.style(ui.Style { hover_bg: .Some(ink(danger_bg)), pressed_bg: .Some(ink(danger_hover)), ..base })
@@ -70,7 +73,9 @@ priv fn row_styles<Msg>(mut v: ui.View<Msg>, t: poraui.theme.Theme, surface: boo
         title: v.style(cap_label_style(t.foreground, t.font_sm, ui.FACE_MEDIUM))
         danger_title: v.style(cap_label_style(t.soft_foreground(.Danger), t.font_sm, ui.FACE_MEDIUM))
         detail: v.style(label_style(t.muted, t.font_xs, ui.FACE_REGULAR))
-        selected_detail: v.style(label_style(if t.is_dark() { t.muted } else { poraui.core.mix_oklab(t.muted, t.foreground, 0.35) }, t.font_xs, ui.FACE_REGULAR))
+        detail_cap: v.style(cap_label_style(t.muted, t.font_xs, ui.FACE_REGULAR))
+        selected_detail: v.style(label_style(sel_detail_color, t.font_xs, ui.FACE_REGULAR))
+        selected_detail_cap: v.style(cap_label_style(sel_detail_color, t.font_xs, ui.FACE_REGULAR))
         hint: v.style(label_style(t.muted, t.font_xs, ui.FACE_MEDIUM))
         selected: v.style(cap_label_style(t.soft_foreground(.Accent), t.font_sm, ui.FACE_MEDIUM))
     }
@@ -142,12 +147,23 @@ priv const WRAPPED_ROW: f32 = 60.0
 
 priv fn row_content<Msg>(mut v: ui.View<Msg>, item: Item, styles: RowStyles, t: poraui.theme.Theme, picked: bool, marks: bool, stride: f32) {
     if item.icon is .Some(icon) { pora_icon(mut v, "icon", icon, 16.0, if item.danger { t.danger } else { t.muted }, "") }
-    v.col("body", ui.Box { gap: 2.0 }) { mut v =>
+    let can_compact_two = stride - 4.0 >= t.font_sm + t.font_xs + 1.0
+    let compact_two_line = !item.detail.is_empty() && stride < WRAPPED_ROW && can_compact_two
+    v.col("body", ui.Box { gap: if compact_two_line { 1.0 } else { 2.0 } }) { mut v =>
         let title_style = if item.danger { styles.danger_title } else if picked { styles.selected } else { styles.title }
-        v.text_box("label", item.label, .Fill, .Hug, title_style)
-        // Inter's own line height, so a short detail sits where it would without a fixed box.
-        let tall: ui.Sizing = if stride < WRAPPED_ROW { .Fixed(t.font_xs * 1.21) } else { .Hug }
-        if !item.detail.is_empty() { v.text_box("detail", item.detail, .Fill, tall, if picked && !item.danger { styles.selected_detail } else { styles.detail }) }
+        let title_h: ui.Sizing = if compact_two_line { .Fixed(t.font_sm) } else { .Hug }
+        v.text_box("label", item.label, .Fill, title_h, title_style)
+        if !item.detail.is_empty() {
+            let detail_h: ui.Sizing = if compact_two_line { .Fixed(t.font_xs) }
+                else if stride < WRAPPED_ROW { .Fixed(t.font_xs * 1.21) }
+                else { .Hug }
+            let detail_style = if compact_two_line {
+                if picked && !item.danger { styles.selected_detail_cap } else { styles.detail_cap }
+            } else {
+                if picked && !item.danger { styles.selected_detail } else { styles.detail }
+            }
+            v.text_box("detail", item.detail, .Fill, detail_h, detail_style)
+        }
     }
     if !item.hint.is_empty() { v.text("hint", item.hint, styles.hint) }
     if picked && marks { pora_icon(mut v, "tick", .Check, 16.0, if item.danger { t.danger } else { t.accent }, "") }
@@ -182,6 +198,9 @@ priv fn row_window<Msg>(
             gap: if is_table { t.border_width } else { 8.0 }
         }
         let row_gap = ui.Insets.xy(0.0, 2.0)
+        let clip_tiny = if !is_table && p.stride - 4.0 < t.font_sm + t.font_xs + 1.0 {
+            v.style(ui.Style { clip_children: true })
+        } else { ui.StyleId.none() }
         let focus_inset = if is_table { ui.Insets.all(4.0) } else { ui.Insets.xy(4.0, 2.0) }
         for i in p.at.first..p.at.end {
             let source = c.visible[i]
@@ -205,7 +224,7 @@ priv fn row_window<Msg>(
             let focused = !disabled && c.focus_row == .Some(source)
             if !is_table {
                 // Keep constant-height stride for virtualization while giving items PoraUI's 4pt gap (2pt top + 2pt bottom).
-                v.stack_ix(source, ui.Box { h: .Fixed(p.stride), pad: row_gap }) { mut v =>
+                v.stack_ix(source, ui.Box { h: .Fixed(p.stride), pad: row_gap, style: clip_tiny }) { mut v =>
                     v.row("line", layout) { mut v =>
                         row_content(mut v, row, styles, t, picked, spec.checkmarks, p.stride)
                     }

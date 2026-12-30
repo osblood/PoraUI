@@ -463,6 +463,14 @@ class ReleaseNotesTests(unittest.TestCase):
         self.assertNotIn("are unchanged", md)
         self.assertIn("## Public API Surface (`v0.1.0`)", md)
 
+    def test_first_release_after_flat_layout_explains_how_to_repin(self):
+        entry = {"version": "0.3.0", "summary": "First.", "breaking": [], "new": [], "changed": [], "fixed": []}
+        first = rn.render_release_notes(entry, rn.LAST_FLAT_TAG, make_manifest_diff(), make_api_diff())
+        self.assertIn('to `tag: "v0.3.0"` with `bindings/blood/…` paths', first)
+        self.assertNotIn('Update `tag:', first)
+        later = rn.render_release_notes(entry, "v0.2.9", make_manifest_diff(), make_api_diff())
+        self.assertIn('Update `tag: "v0.2.9"` → `tag: "v0.3.0"`', later)
+
     def test_draft_entry_and_commit_classification(self):
         self.assertEqual(rn.classify_commit_subject("feat(tabs)!: new tab API (#12)"), ("breaking", "tabs", "new tab API"))
         self.assertEqual(rn.classify_commit_subject("feat(alert): add action slot (#6)"), ("new", "alert", "add action slot"))

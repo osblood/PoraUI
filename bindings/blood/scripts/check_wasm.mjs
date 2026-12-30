@@ -314,15 +314,15 @@ try {
   f=show("focused:input");
   assert.equal(win.edit(now,field.id,EDIT_OP.type,0,0,"stale",oldRev),false);
   for (const [scene, label, wantAlign, wantPad, wantHidden] of [
-    ["tile:numberfield", "Width", 1, [0, 0, 0, 0], false],
-    ["focused:numberfield", "Width", 1, [0, 0, 0, 0], false],
-    ["tile:inputgroup", "Website", 0, [0, 0, 0, 0], false],
-    ["tile:input", "Enter your name", 0, [0, 12, 0, 12], false],
-    ["tile:searchfield", "Type to search", 0, [0, 32, 0, 36], false],
-    ["focused:poraicon", "Find a Lucide icon", 0, [0, 32, 0, 36], false],
-    ["tile:colorfield", "Color", 0, [0, 12, 0, 36], false],
+    ["tile:numberfield", "Width", 1, [9, 0, 9, 0], false],
+    ["focused:numberfield", "Width", 1, [9, 0, 9, 0], false],
+    ["tile:inputgroup", "Website", 0, [9, 0, 9, 0], false],
+    ["tile:input", "Enter your name", 0, [9, 12, 9, 12], false],
+    ["tile:searchfield", "Type to search", 0, [9, 32, 9, 36], false],
+    ["focused:poraicon", "Find a Lucide icon", 0, [9, 32, 9, 36], false],
+    ["tile:colorfield", "Color", 0, [9, 12, 9, 36], false],
     ["tile:inputotp", "One-time code", 0, [0, 0, 0, 0], true],
-    ["focused:combobox", "Filter options", 0, [0, 4, 0, 12], false],
+    ["focused:combobox", "Filter options", 0, [9, 4, 9, 12], false],
   ]) {
     const sf = settle(show(scene));
     const ctrl = sf.controls.find(c => c.name === label);

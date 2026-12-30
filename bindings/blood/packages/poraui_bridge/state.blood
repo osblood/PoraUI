@@ -1,0 +1,1527 @@
+/// Shared enum/record mappers, persistent widget state caches, and message
+/// dispatcher for the Mode B 82/82 Pora.UI Blood bridge (`poraui.bridge`).
+namespace poraui.bridge
+
+// ---------------------------------------------------------------------------
+// Enum & record conversions (protocol_gen -> canonical Blood Pora.UI types)
+// ---------------------------------------------------------------------------
+
+priv fn map_color(c: SemanticColor) -> poraui.core.Color {
+    match c {
+        .Default => .Default
+        .Accent => .Accent
+        .Success => .Success
+        .Warning => .Warning
+        .Danger => .Danger
+    }
+}
+
+priv fn map_variant(v: ButtonVariant) -> poraui.core.Variant {
+    match v {
+        .Primary => .Primary
+        .Secondary => .Secondary
+        .Tertiary => .Tertiary
+        .Outline => .Outline
+        .Ghost => .Ghost
+        .Danger => .Danger
+        .DangerSoft => .DangerSoft
+    }
+}
+
+priv fn map_chip_variant(v: ChipVariant) -> poraui.ChipVariant {
+    match v {
+        .Soft => .Soft
+        .Primary => .Primary
+        .Secondary => .Secondary
+        .Tertiary => .Tertiary
+    }
+}
+
+priv fn map_size(s: ControlSize) -> poraui.core.Size {
+    match s {
+        .Sm => .Sm
+        .Md => .Md
+        .Lg => .Lg
+    }
+}
+
+priv fn map_radius(r: RadiusKind) -> poraui.core.Radius {
+    match r {
+        .Full => .Full
+        .None => .None
+        .Sm => .Sm
+        .Md => .Md
+        .Lg => .Lg
+    }
+}
+
+priv fn map_orientation(o: Orientation) -> poraui.core.Orientation {
+    match o {
+        .Horizontal => .Horizontal
+        .Vertical => .Vertical
+    }
+}
+
+priv fn map_surface(s: SurfaceLevel) -> poraui.Surface {
+    match s {
+        .Default => .Default
+        .Secondary => .Secondary
+        .Tertiary => .Tertiary
+        .Transparent => .Transparent
+    }
+}
+
+priv fn map_heading(h: HeadingLevel) -> poraui.Heading {
+    match h {
+        .H1 => .H1
+        .H2 => .H2
+        .H3 => .H3
+        .H4 => .H4
+        .H5 => .H5
+        .H6 => .H6
+    }
+}
+
+priv fn map_sel_mode(m: SelectionMode) -> poraui.core.SelectionMode {
+    match m {
+        .Single => .Single
+        .Multiple => .Multiple
+        .None => .None
+    }
+}
+
+priv fn map_drawer_side(s: DrawerSide) -> poraui.DrawerSide {
+    match s {
+        .Right => .Right
+        .Left => .Left
+        .Top => .Top
+        .Bottom => .Bottom
+    }
+}
+
+priv fn map_backdrop(b: BackdropKind) -> poraui.Backdrop {
+    match b {
+        .Opaque => .Opaque
+        .Blur => .Blur
+        .Transparent => .Transparent
+    }
+}
+
+priv fn map_placement(p: Placement) -> poraui.core.Placement {
+    match p {
+        .BottomStart => .BottomStart
+        .Bottom => .Bottom
+        .BottomEnd => .BottomEnd
+        .TopStart => .TopStart
+        .Top => .Top
+        .TopEnd => .TopEnd
+        .Left => .Left
+        .Right => .Right
+    }
+}
+
+priv fn map_curve(c: ChartCurve) -> poraui.core.ChartCurve {
+    match c {
+        .Smooth => .Smooth
+        .Linear => .Linear
+        .Step => .Step
+    }
+}
+
+priv fn map_stacking(s: ChartStacking) -> poraui.Stacking {
+    match s {
+        .Off => .Off
+        .Sum => .Sum
+        .Share => .Share
+    }
+}
+
+priv fn map_color_space(s: ColorSpace) -> poraui.core.ColorSpace {
+    match s {
+        .Hsb => .Hsb
+        .Hsl => .Hsl
+        .Rgb => .Rgb
+    }
+}
+
+priv fn map_color_channel(c: ColorChannel) -> poraui.core.ColorChannel {
+    match c {
+        .Hue => .Hue
+        .Saturation => .Saturation
+        .Brightness => .Brightness
+        .Lightness => .Lightness
+        .Alpha => .Alpha
+        .Red => .Red
+        .Green => .Green
+        .Blue => .Blue
+    }
+}
+
+priv fn map_icon(name: Option<str>) -> Option<poraui.theme.IconName> {
+    match name {
+        .Some(s) => poraui.theme.IconName.parse(s)
+        .None => .None
+    }
+}
+
+priv fn map_sizing(width: f32) -> ui.Sizing {
+    if width > 0.0 { .Fixed(width) } else { .Fill }
+}
+
+priv fn map_rect(r: RectSpec) -> ui.Rect {
+    ui.Rect.new(r.x, r.y, r.width, r.height)
+}
+
+priv fn map_rgba(c: RgbaSpec) -> poraui.core.RgbaColor {
+    poraui.core.RgbaColor { r: c.r, g: c.g, b: c.b, a: c.a }
+}
+
+priv fn map_picker_color(c: ColorHsbSpec) -> poraui.core.PickerColor {
+    poraui.core.PickerColor.hsb(c.hue, c.saturation, c.brightness).with_alpha(c.alpha)
+}
+
+priv fn to_color_hsb_spec(p: poraui.core.PickerColor) -> ColorHsbSpec {
+    let c = p.coordinates()
+    ColorHsbSpec {
+        hue: c.hue
+        saturation: c.saturation
+        brightness: c.brightness
+        alpha: c.alpha
+    }
+}
+
+priv fn map_date(d: DateSpec) -> poraui.core.DateValue {
+    match poraui.core.DateValue.new(d.year, d.month, d.day) {
+        .Some(v) => v
+        .None => poraui.core.DateValue.new(2026, 1u8, 1u8) ?? poraui.core.DateValue.epoch()
+    }
+}
+
+priv fn to_date_spec(d: poraui.core.DateValue) -> DateSpec {
+    let c = d.date()
+    DateSpec {
+        year: c.year
+        month: c.month.to_u64().to_u8()
+        day: c.day.to_u64().to_u8()
+    }
+}
+
+priv fn map_items(specs: Vec<ItemSpec>) -> Vec<poraui.Item> {
+    let out = Vec.with_capacity<poraui.Item>(specs.len())
+    for i in 0..specs.len() {
+        let it = specs[i]
+        let cells = Vec.with_capacity<str>(it.cells.len())
+        for j in 0..it.cells.len() {
+            cells.push(it.cells[j].clone())
+        }
+        out.push(poraui.Item {
+            key: it.key.clone()
+            label: it.label.clone()
+            detail: it.detail.clone()
+            hint: it.hint.clone()
+            icon: map_icon(it.icon)
+            cells: move cells
+            disabled: it.disabled
+            danger: it.danger
+        })
+    }
+    move out
+}
+
+priv fn map_table_columns(specs: Vec<TableColumnSpec>) -> Vec<poraui.TableColumn> {
+    let out = Vec.with_capacity<poraui.TableColumn>(specs.len())
+    for i in 0..specs.len() {
+        let c = specs[i]
+        out.push(poraui.TableColumn {
+            title: c.title.clone()
+            width: map_sizing(c.width)
+            sortable: c.sortable
+        })
+    }
+    move out
+}
+
+priv fn map_chart_data(cats: Vec<str>, series_specs: Vec<ChartSeriesSpec>) -> poraui.ChartData {
+    let c_out = Vec.with_capacity<str>(cats.len())
+    for i in 0..cats.len() {
+        c_out.push(cats[i].clone())
+    }
+    let s_count = std.num.min(series_specs.len(), poraui.CHART_LIMIT)
+    let s_out = Vec.with_capacity<poraui.ChartSeries>(s_count)
+    for i in 0..s_count {
+        let sp = series_specs[i]
+        let vals = Vec.with_capacity<f64>(sp.values.len())
+        for j in 0..sp.values.len() {
+            vals.push(sp.values[j])
+        }
+        s_out.push(poraui.ChartSeries {
+            label: sp.label.clone()
+            values: move vals
+            line: sp.line
+            dashed: sp.dashed
+        })
+    }
+    if c_out.len() == 0u64 {
+        c_out.push("A")
+    }
+    if s_out.len() == 0u64 {
+        s_out.push(poraui.ChartSeries { label: "Series", values: [0.0] })
+    }
+    poraui.ChartData.new(move c_out, move s_out, .Decimal)
+}
+
+priv fn selected_keys_to_vec(sk: poraui.core.SelectedKeys) -> Vec<str> {
+    let items = sk.items()
+    let out = Vec.with_capacity<str>(items.len())
+    for i in 0..items.len() {
+        out.push(items[i].clone())
+    }
+    move out
+}
+
+priv fn make_theme(dark: bool, preset_id: u32) -> poraui.theme.Theme {
+    let app: poraui.theme.Appearance = if dark { .Dark } else { .Light }
+    let preset: poraui.theme.Preset = match preset_id {
+        1u32 => .Poracode
+        2u32 => .Emerald
+        3u32 => .Rose
+        4u32 => .Amber
+        5u32 => .Violet
+        6u32 => .Cyan
+        7u32 => .BloodRed
+        _ => .Default
+    }
+    poraui.theme.Theme.skin(app, preset)
+}
+
+// ---------------------------------------------------------------------------
+// Persistent per-node interactive widget state slots (keyed by stable node key)
+// ---------------------------------------------------------------------------
+
+priv struct BoolSlot {
+    key: str
+    value: bool
+    last_prop: bool
+}
+
+priv struct TextSlot {
+    key: str
+    value: str
+    last_prop: str
+}
+
+priv struct FloatSlot {
+    key: str
+    value: f32
+    last_prop: f32
+}
+
+priv struct IndexSlot {
+    key: str
+    value: u64
+    last_prop: u64
+}
+
+priv struct SelectionSlot {
+    key: str
+    keys: Vec<str>
+    selected: poraui.core.SelectedKeys
+    mode: poraui.core.SelectionMode
+    last_sig: str
+}
+
+priv struct PickerSlot {
+    key: str
+    state: poraui.PickerState
+    last_sig: str
+    last_open: bool
+}
+
+priv struct CollectionSlot {
+    key: str
+    collection: poraui.Collection
+    columns: Vec<poraui.TableColumn>
+    mode: poraui.core.SelectionMode
+    last_items_sig: str
+    last_sel_sig: str
+}
+
+priv struct ChartSlot {
+    key: str
+    data: poraui.ChartData
+    state: poraui.ChartState
+    last_sig: str
+}
+
+priv struct NumberSlot {
+    key: str
+    state: poraui.NumberFieldState
+    last_prop: f32
+}
+
+priv struct TextAreaSlot {
+    key: str
+    state: poraui.TextAreaState
+    last_prop: str
+}
+
+priv struct ColorSlot {
+    key: str
+    state: poraui.ColorPickerState
+    last_sig: str
+    last_open: bool
+}
+
+priv struct DatePickerSlot {
+    key: str
+    is_range: bool
+    state: poraui.DatePickerState
+    last_sig: str
+    last_open: bool
+}
+
+priv struct CalendarSlot {
+    key: str
+    nav: poraui.core.CalendarNavState
+    selected: Option<poraui.core.DateValue>
+    range: poraui.core.DateRangePickerState
+    last_sig: str
+}
+
+priv struct YearPickerSlot {
+    key: str
+    state: poraui.core.YearPickerState
+    selected: Option<i32>
+    last_sig: str
+}
+
+priv struct DateFieldSlot {
+    key: str
+    state: poraui.core.DateFieldState
+    last_sig: str
+}
+
+priv struct TimeFieldSlot {
+    key: str
+    state: poraui.core.TimeFieldState
+    last_sig: str
+}
+
+priv struct OverlayOpenSlot {
+    key: str
+    open: bool
+    last_prop: bool
+}
+
+/// Interactive messages routed from all 82 Blood Pora.UI widgets back into `BridgeModel`.
+priv enum BridgeMsg {
+    ButtonActivate { action_id: u32, label: str }
+    ToggleBool { key: str, action_id: u32 }
+    EditText { key: str, action_id: u32, value: str }
+    EditTextArea { key: str, action_id: u32, change: ui.FieldChange }
+    EditNumber { key: str, action_id: u32, event: poraui.NumberEvent }
+    SlideValue { key: str, action_id: u32, value: f32 }
+    PickIndex { key: str, action_id: u32, index: u64 }
+    PickNav { key: str, action_id: u32, nav: poraui.Navigation }
+    ToggleGroupIndex { key: str, action_id: u32, index: u64 }
+    DisclosureGroupEv { key: str, action_id: u32, event: poraui.DisclosureGroupEvent }
+    ToggleButtonGroupEv { key: str, action_id: u32, event: poraui.ToggleGroupEvent }
+    PickerEv { key: str, action_id: u32, event: poraui.PickerEvent }
+    CollectionEv { key: str, action_id: u32, event: poraui.ListEvent }
+    ChartEv { key: str, action_id: u32, event: poraui.ChartEvent }
+    ColorEv { key: str, action_id: u32, event: poraui.ColorEvent }
+    ColorDirect { key: str, action_id: u32, value: poraui.core.PickerColor }
+    DatePickerEv { key: str, action_id: u32, event: poraui.DateEvent }
+    CalendarEv { key: str, action_id: u32, is_range: bool, event: poraui.CalendarEvent }
+    YearPickerEv { key: str, action_id: u32, event: poraui.YearPickerEvent }
+    DateFieldEv { key: str, action_id: u32, event: poraui.SegmentEvent }
+    TimeFieldEv { key: str, action_id: u32, event: poraui.SegmentEvent }
+    DismissOverlay { key: str, action_id: u32, reason: str }
+    ConfirmOverlay { key: str, action_id: u32, label: str }
+}
+
+/// Precomputed parent -> children adjacency lists for O(N) tree traversal.
+priv struct ChildLinks {
+    first_child: Vec<u32> = []
+    next_sibling: Vec<u32> = []
+    roots: Vec<u32> = []
+}
+
+priv fn build_child_links(tree: blood_bridge.DecodedTree) -> ChildLinks {
+    let n = tree.nodes.len()
+    let first = Vec.with_capacity<u32>(n)
+    let last = Vec.with_capacity<u32>(n)
+    let next = Vec.with_capacity<u32>(n)
+    let roots: Vec<u32> = []
+    for _ in 0..n {
+        first.push(blood_bridge.ROOT_PARENT)
+        last.push(blood_bridge.ROOT_PARENT)
+        next.push(blood_bridge.ROOT_PARENT)
+    }
+    for i in 0..n {
+        let p = tree.nodes[i].parent
+        let idx = i.to_u32()
+        if p == blood_bridge.ROOT_PARENT {
+            roots.push(idx)
+        } else if p.to_u64() < n {
+            let pu = p.to_u64()
+            if first[pu] == blood_bridge.ROOT_PARENT {
+                first[pu] = idx
+                last[pu] = idx
+            } else {
+                next[last[pu].to_u64()] = idx
+                last[pu] = idx
+            }
+        }
+    }
+    ChildLinks {
+        first_child: move first
+        next_sibling: move next
+        roots: move roots
+    }
+}
+
+/// Retained model backing a `poraui.bridge` Mode B session.
+priv struct BridgeModel {
+    theme: poraui.theme.Theme
+    preset_id: u32 = 0u32
+    tree: blood_bridge.DecodedTree = blood_bridge.DecodedTree {}
+    links: ChildLinks = ChildLinks {}
+    bools: Vec<BoolSlot> = []
+    texts: Vec<TextSlot> = []
+    floats: Vec<FloatSlot> = []
+    indices: Vec<IndexSlot> = []
+    selections: Vec<SelectionSlot> = []
+    pickers: Vec<PickerSlot> = []
+    collections: Vec<CollectionSlot> = []
+    charts: Vec<ChartSlot> = []
+    numbers: Vec<NumberSlot> = []
+    text_areas: Vec<TextAreaSlot> = []
+    colors: Vec<ColorSlot> = []
+    date_pickers: Vec<DatePickerSlot> = []
+    calendars: Vec<CalendarSlot> = []
+    year_pickers: Vec<YearPickerSlot> = []
+    date_fields: Vec<DateFieldSlot> = []
+    time_fields: Vec<TimeFieldSlot> = []
+    overlays: Vec<OverlayOpenSlot> = []
+}
+
+// ---------------------------------------------------------------------------
+// Lookup helpers (read-only during `draw`, mutating during `sync_tree_state`)
+// ---------------------------------------------------------------------------
+
+priv fn find_bool(m: BridgeModel, key: str, fallback: bool) -> bool {
+    for i in 0..m.bools.len() {
+        if m.bools[i].key == key { return m.bools[i].value }
+    }
+    fallback
+}
+
+priv fn find_text(m: BridgeModel, key: str, fallback: str) -> str {
+    for i in 0..m.texts.len() {
+        if m.texts[i].key == key { return m.texts[i].value.clone() }
+    }
+    fallback.clone()
+}
+
+priv fn find_float(m: BridgeModel, key: str, fallback: f32) -> f32 {
+    for i in 0..m.floats.len() {
+        if m.floats[i].key == key { return m.floats[i].value }
+    }
+    fallback
+}
+
+priv fn find_index(m: BridgeModel, key: str, fallback: u64) -> u64 {
+    for i in 0..m.indices.len() {
+        if m.indices[i].key == key { return m.indices[i].value }
+    }
+    fallback
+}
+
+priv fn find_overlay_open(m: BridgeModel, key: str, fallback: bool) -> bool {
+    for i in 0..m.overlays.len() {
+        if m.overlays[i].key == key { return m.overlays[i].open }
+    }
+    fallback
+}
+
+priv fn find_selection_idx(m: BridgeModel, key: str) -> Option<u64> {
+    for i in 0..m.selections.len() {
+        if m.selections[i].key == key { return .Some(i) }
+    }
+    .None
+}
+
+priv fn find_picker_idx(m: BridgeModel, key: str) -> Option<u64> {
+    for i in 0..m.pickers.len() {
+        if m.pickers[i].key == key { return .Some(i) }
+    }
+    .None
+}
+
+priv fn find_collection_idx(m: BridgeModel, key: str) -> Option<u64> {
+    for i in 0..m.collections.len() {
+        if m.collections[i].key == key { return .Some(i) }
+    }
+    .None
+}
+
+priv fn find_chart_idx(m: BridgeModel, key: str) -> Option<u64> {
+    for i in 0..m.charts.len() {
+        if m.charts[i].key == key { return .Some(i) }
+    }
+    .None
+}
+
+priv fn find_number_idx(m: BridgeModel, key: str) -> Option<u64> {
+    for i in 0..m.numbers.len() {
+        if m.numbers[i].key == key { return .Some(i) }
+    }
+    .None
+}
+
+priv fn find_textarea_idx(m: BridgeModel, key: str) -> Option<u64> {
+    for i in 0..m.text_areas.len() {
+        if m.text_areas[i].key == key { return .Some(i) }
+    }
+    .None
+}
+
+priv fn find_color_idx(m: BridgeModel, key: str) -> Option<u64> {
+    for i in 0..m.colors.len() {
+        if m.colors[i].key == key { return .Some(i) }
+    }
+    .None
+}
+
+priv fn find_datepicker_idx(m: BridgeModel, key: str) -> Option<u64> {
+    for i in 0..m.date_pickers.len() {
+        if m.date_pickers[i].key == key { return .Some(i) }
+    }
+    .None
+}
+
+priv fn find_calendar_idx(m: BridgeModel, key: str) -> Option<u64> {
+    for i in 0..m.calendars.len() {
+        if m.calendars[i].key == key { return .Some(i) }
+    }
+    .None
+}
+
+priv fn find_yearpicker_idx(m: BridgeModel, key: str) -> Option<u64> {
+    for i in 0..m.year_pickers.len() {
+        if m.year_pickers[i].key == key { return .Some(i) }
+    }
+    .None
+}
+
+priv fn find_datefield_idx(m: BridgeModel, key: str) -> Option<u64> {
+    for i in 0..m.date_fields.len() {
+        if m.date_fields[i].key == key { return .Some(i) }
+    }
+    .None
+}
+
+priv fn find_timefield_idx(m: BridgeModel, key: str) -> Option<u64> {
+    for i in 0..m.time_fields.len() {
+        if m.time_fields[i].key == key { return .Some(i) }
+    }
+    .None
+}
+
+// ---------------------------------------------------------------------------
+// Unmounted widget pruning (prevents unbounded slot growth & stale resurrection)
+// ---------------------------------------------------------------------------
+
+priv fn key_is_active(active: Vec<str>, key: str) -> bool {
+    for i in 0..active.len() {
+        if active[i] == key { return true }
+    }
+    false
+}
+
+priv fn prune_unmounted_slots(mut m: BridgeModel, active: Vec<str>) {
+    let nb: Vec<BoolSlot> = []
+    for i in 0..m.bools.len() {
+        if key_is_active(active, m.bools[i].key) { nb.push(m.bools[i].clone()) }
+    }
+    m.bools = move nb
+
+    let nt: Vec<TextSlot> = []
+    for i in 0..m.texts.len() {
+        if key_is_active(active, m.texts[i].key) { nt.push(m.texts[i].clone()) }
+    }
+    m.texts = move nt
+
+    let nf: Vec<FloatSlot> = []
+    for i in 0..m.floats.len() {
+        if key_is_active(active, m.floats[i].key) { nf.push(m.floats[i].clone()) }
+    }
+    m.floats = move nf
+
+    let ni: Vec<IndexSlot> = []
+    for i in 0..m.indices.len() {
+        if key_is_active(active, m.indices[i].key) { ni.push(m.indices[i].clone()) }
+    }
+    m.indices = move ni
+
+    let ns: Vec<SelectionSlot> = []
+    for i in 0..m.selections.len() {
+        if key_is_active(active, m.selections[i].key) { ns.push(m.selections[i].clone()) }
+    }
+    m.selections = move ns
+
+    let np: Vec<PickerSlot> = []
+    for i in 0..m.pickers.len() {
+        if key_is_active(active, m.pickers[i].key) { np.push(m.pickers[i].clone()) }
+    }
+    m.pickers = move np
+
+    let nc: Vec<CollectionSlot> = []
+    for i in 0..m.collections.len() {
+        if key_is_active(active, m.collections[i].key) { nc.push(m.collections[i].clone()) }
+    }
+    m.collections = move nc
+
+    let nch: Vec<ChartSlot> = []
+    for i in 0..m.charts.len() {
+        if key_is_active(active, m.charts[i].key) { nch.push(m.charts[i].clone()) }
+    }
+    m.charts = move nch
+
+    let nn: Vec<NumberSlot> = []
+    for i in 0..m.numbers.len() {
+        if key_is_active(active, m.numbers[i].key) { nn.push(m.numbers[i].clone()) }
+    }
+    m.numbers = move nn
+
+    let nta: Vec<TextAreaSlot> = []
+    for i in 0..m.text_areas.len() {
+        if key_is_active(active, m.text_areas[i].key) { nta.push(m.text_areas[i].clone()) }
+    }
+    m.text_areas = move nta
+
+    let ncol: Vec<ColorSlot> = []
+    for i in 0..m.colors.len() {
+        if key_is_active(active, m.colors[i].key) { ncol.push(m.colors[i].clone()) }
+    }
+    m.colors = move ncol
+
+    let ndp: Vec<DatePickerSlot> = []
+    for i in 0..m.date_pickers.len() {
+        if key_is_active(active, m.date_pickers[i].key) { ndp.push(m.date_pickers[i].clone()) }
+    }
+    m.date_pickers = move ndp
+
+    let ncal: Vec<CalendarSlot> = []
+    for i in 0..m.calendars.len() {
+        if key_is_active(active, m.calendars[i].key) { ncal.push(m.calendars[i].clone()) }
+    }
+    m.calendars = move ncal
+
+    let nyp: Vec<YearPickerSlot> = []
+    for i in 0..m.year_pickers.len() {
+        if key_is_active(active, m.year_pickers[i].key) { nyp.push(m.year_pickers[i].clone()) }
+    }
+    m.year_pickers = move nyp
+
+    let ndf: Vec<DateFieldSlot> = []
+    for i in 0..m.date_fields.len() {
+        if key_is_active(active, m.date_fields[i].key) { ndf.push(m.date_fields[i].clone()) }
+    }
+    m.date_fields = move ndf
+
+    let ntf: Vec<TimeFieldSlot> = []
+    for i in 0..m.time_fields.len() {
+        if key_is_active(active, m.time_fields[i].key) { ntf.push(m.time_fields[i].clone()) }
+    }
+    m.time_fields = move ntf
+
+    let nov: Vec<OverlayOpenSlot> = []
+    for i in 0..m.overlays.len() {
+        if key_is_active(active, m.overlays[i].key) { nov.push(m.overlays[i].clone()) }
+    }
+    m.overlays = move nov
+}
+
+// ---------------------------------------------------------------------------
+// State upsert helpers called on `OP_COMMIT_TREE`
+// ---------------------------------------------------------------------------
+
+priv fn lp(s: str) -> str { "${s.len()}:${s};" }
+
+priv fn sel_mode_tag(mode: poraui.core.SelectionMode) -> u8 {
+    match mode {
+        .Single => 0u8
+        .Multiple => 1u8
+        .None => 2u8
+    }
+}
+
+priv fn items_only_sig(items: Vec<ItemSpec>, mode: poraui.core.SelectionMode) -> str {
+    let s = "m${sel_mode_tag(mode)}n${items.len()};"
+    for i in 0..items.len() {
+        let it = items[i]
+        let ic = match it.icon {
+            .Some(v) => "1:${lp(v)}"
+            .None => "0;"
+        }
+        s = "${s}${lp(it.key)}${lp(it.label)}${lp(it.detail)}${lp(it.hint)}${ic}d${if it.disabled { 1u8 } else { 0u8 }}x${if it.danger { 1u8 } else { 0u8 }}c${it.cells.len()};"
+        for j in 0..it.cells.len() {
+            s = "${s}${lp(it.cells[j])}"
+        }
+    }
+    s
+}
+
+priv fn keys_sig(sel: Vec<str>) -> str {
+    let s = "k${sel.len()};"
+    for j in 0..sel.len() {
+        s = "${s}${lp(sel[j])}"
+    }
+    s
+}
+
+priv fn sync_bool(mut m: BridgeModel, key: str, prop: bool, force: bool) {
+    for i in 0..m.bools.len() {
+        if m.bools[i].key == key {
+            if force || m.bools[i].last_prop != prop {
+                m.bools[i].value = prop
+                m.bools[i].last_prop = prop
+            }
+            return
+        }
+    }
+    m.bools.push(BoolSlot { key: key.clone(), value: prop, last_prop: prop })
+}
+
+priv fn sync_text(mut m: BridgeModel, key: str, prop: str, force: bool) {
+    for i in 0..m.texts.len() {
+        if m.texts[i].key == key {
+            if force || m.texts[i].last_prop != prop {
+                m.texts[i].value = prop.clone()
+                m.texts[i].last_prop = prop.clone()
+            }
+            return
+        }
+    }
+    m.texts.push(TextSlot { key: key.clone(), value: prop.clone(), last_prop: prop.clone() })
+}
+
+priv fn sync_float(mut m: BridgeModel, key: str, prop: f32, force: bool) {
+    for i in 0..m.floats.len() {
+        if m.floats[i].key == key {
+            if force || m.floats[i].last_prop != prop {
+                m.floats[i].value = prop
+                m.floats[i].last_prop = prop
+            }
+            return
+        }
+    }
+    m.floats.push(FloatSlot { key: key.clone(), value: prop, last_prop: prop })
+}
+
+priv fn sync_index(mut m: BridgeModel, key: str, prop: u64, force: bool) {
+    for i in 0..m.indices.len() {
+        if m.indices[i].key == key {
+            if force || m.indices[i].last_prop != prop {
+                m.indices[i].value = prop
+                m.indices[i].last_prop = prop
+            }
+            return
+        }
+    }
+    m.indices.push(IndexSlot { key: key.clone(), value: prop, last_prop: prop })
+}
+
+priv fn sync_overlay(mut m: BridgeModel, key: str, prop: bool, force: bool) {
+    for i in 0..m.overlays.len() {
+        if m.overlays[i].key == key {
+            if force || m.overlays[i].last_prop != prop {
+                m.overlays[i].open = prop
+                m.overlays[i].last_prop = prop
+            }
+            return
+        }
+    }
+    m.overlays.push(OverlayOpenSlot { key: key.clone(), open: prop, last_prop: prop })
+}
+
+priv fn sync_selection(
+    mut m: BridgeModel,
+    key: str,
+    items: Vec<ItemSpec>,
+    sel_keys: Vec<str>,
+    mode: poraui.core.SelectionMode,
+    force: bool,
+) {
+    let keys = Vec.with_capacity<str>(items.len())
+    for i in 0..items.len() {
+        keys.push(items[i].key.clone())
+    }
+    let sig = "${items_only_sig(items, mode)}|${keys_sig(sel_keys)}"
+    let sk = poraui.core.SelectedKeys.from_keys(sel_keys.view_of(), mode)
+    for i in 0..m.selections.len() {
+        if m.selections[i].key == key {
+            m.selections[i].keys = move keys
+            m.selections[i].mode = mode
+            if force || m.selections[i].last_sig != sig {
+                m.selections[i].selected = move sk
+                m.selections[i].last_sig = move sig
+            }
+            return
+        }
+    }
+    m.selections.push(SelectionSlot {
+        key: key.clone()
+        keys: move keys
+        selected: move sk
+        mode
+        last_sig: move sig
+    })
+}
+
+priv fn sync_picker(
+    mut m: BridgeModel,
+    key: str,
+    items: Vec<ItemSpec>,
+    sel_key: Option<str>,
+    open: bool,
+    force: bool,
+) {
+    let sel_vec: Vec<str> = match sel_key {
+        .Some(k) => [k.clone()]
+        .None => []
+    }
+    let sig = "${items_only_sig(items, .Single)}|${keys_sig(sel_vec)}"
+    let mapped = map_items(items)
+    for i in 0..m.pickers.len() {
+        if m.pickers[i].key == key {
+            if force || m.pickers[i].last_sig != sig {
+                m.pickers[i].state.data.replace(move mapped)
+                m.pickers[i].state.data.selected = poraui.core.SelectedKeys.from_keys(sel_vec.view_of(), .Single)
+                m.pickers[i].last_sig = move sig
+            }
+            if force || m.pickers[i].last_open != open {
+                m.pickers[i].state.overlay.open = open
+                m.pickers[i].last_open = open
+            }
+            return
+        }
+    }
+    let st = poraui.PickerState.new(move mapped)
+    st.data.selected = poraui.core.SelectedKeys.from_keys(sel_vec.view_of(), .Single)
+    st.overlay.open = open
+    m.pickers.push(PickerSlot { key: key.clone(), state: move st, last_sig: move sig, last_open: open })
+}
+
+priv fn sync_collection(
+    mut m: BridgeModel,
+    key: str,
+    items: Vec<ItemSpec>,
+    sel_keys: Vec<str>,
+    mode: poraui.core.SelectionMode,
+    cols: Vec<TableColumnSpec>,
+    force: bool,
+) {
+    let i_sig = items_only_sig(items, mode)
+    let s_sig = keys_sig(sel_keys)
+    let mapped_items = map_items(items)
+    let mapped_cols = map_table_columns(cols)
+    for i in 0..m.collections.len() {
+        if m.collections[i].key == key {
+            m.collections[i].columns = move mapped_cols
+            if force || m.collections[i].last_items_sig != i_sig {
+                if sel_mode_tag(m.collections[i].mode) != sel_mode_tag(mode) {
+                    let col = poraui.Collection.new(move mapped_items, mode)
+                    col.selected = poraui.core.SelectedKeys.from_keys(sel_keys.view_of(), mode)
+                    m.collections[i].collection = move col
+                    m.collections[i].mode = mode
+                } else {
+                    m.collections[i].collection.replace(move mapped_items)
+                }
+                m.collections[i].last_items_sig = move i_sig
+            }
+            if force || m.collections[i].last_sel_sig != s_sig {
+                m.collections[i].collection.selected = poraui.core.SelectedKeys.from_keys(sel_keys.view_of(), mode)
+                m.collections[i].last_sel_sig = move s_sig
+            }
+            return
+        }
+    }
+    let col = poraui.Collection.new(move mapped_items, mode)
+    col.selected = poraui.core.SelectedKeys.from_keys(sel_keys.view_of(), mode)
+    m.collections.push(CollectionSlot {
+        key: key.clone()
+        collection: move col
+        columns: move mapped_cols
+        mode
+        last_items_sig: move i_sig
+        last_sel_sig: move s_sig
+    })
+}
+
+priv fn sync_chart(mut m: BridgeModel, key: str, cats: Vec<str>, series: Vec<ChartSeriesSpec>, force: bool) {
+    let sig = "c${cats.len()};"
+    for i in 0..cats.len() {
+        sig = "${sig}${lp(cats[i])}"
+    }
+    sig = "${sig}s${series.len()};"
+    for i in 0..series.len() {
+        let sp = series[i]
+        sig = "${sig}${lp(sp.label)}l${if sp.line { 1u8 } else { 0u8 }}d${if sp.dashed { 1u8 } else { 0u8 }}v${sp.values.len()};"
+        for j in 0..sp.values.len() {
+            sig = "${sig}${sp.values[j]},"
+        }
+    }
+    let data = map_chart_data(cats, series)
+    for i in 0..m.charts.len() {
+        if m.charts[i].key == key {
+            if force || m.charts[i].last_sig != sig {
+                m.charts[i].data = move data
+                m.charts[i].last_sig = move sig
+            }
+            return
+        }
+    }
+    m.charts.push(ChartSlot {
+        key: key.clone()
+        data: move data
+        state: poraui.ChartState.new()
+        last_sig: move sig
+    })
+}
+
+priv fn sync_number(mut m: BridgeModel, key: str, value: f32, lo: f32, hi: f32, step: f32, force: bool) {
+    for i in 0..m.numbers.len() {
+        if m.numbers[i].key == key {
+            m.numbers[i].state.min = lo
+            m.numbers[i].state.max = hi
+            m.numbers[i].state.step = step
+            if force || m.numbers[i].last_prop != value {
+                m.numbers[i].state.value = value
+                m.numbers[i].state.draft = .None
+                m.numbers[i].last_prop = value
+            }
+            return
+        }
+    }
+    m.numbers.push(NumberSlot {
+        key: key.clone()
+        state: poraui.NumberFieldState { value, min: lo, max: hi, step }
+        last_prop: value
+    })
+}
+
+priv fn sync_textarea(mut m: BridgeModel, key: str, value: str, force: bool) {
+    for i in 0..m.text_areas.len() {
+        if m.text_areas[i].key == key {
+            if force || m.text_areas[i].last_prop != value {
+                m.text_areas[i].state = poraui.TextAreaState.new(value.clone())
+                m.text_areas[i].last_prop = value.clone()
+            }
+            return
+        }
+    }
+    m.text_areas.push(TextAreaSlot {
+        key: key.clone()
+        state: poraui.TextAreaState.new(value.clone())
+        last_prop: value.clone()
+    })
+}
+
+priv fn color_coords_sig(p: poraui.core.PickerColor) -> str {
+    let c = p.coordinates()
+    "${std.f32.to_bits(c.hue)}:${std.f32.to_bits(c.saturation)}:${std.f32.to_bits(c.brightness)}:${std.f32.to_bits(c.alpha)}"
+}
+
+priv fn sync_color(mut m: BridgeModel, key: str, spec: ColorHsbSpec, open: bool, force: bool) {
+    let pc = map_picker_color(spec)
+    let sig = color_coords_sig(pc)
+    for i in 0..m.colors.len() {
+        if m.colors[i].key == key {
+            if force || m.colors[i].last_sig != sig {
+                m.colors[i].state.value = pc
+                m.colors[i].state.draft = .None
+                m.colors[i].last_sig = move sig
+            }
+            if force || m.colors[i].last_open != open {
+                m.colors[i].state.overlay.open = open
+                m.colors[i].last_open = open
+            }
+            return
+        }
+    }
+    let st = poraui.ColorPickerState { value: pc }
+    st.overlay.open = open
+    m.colors.push(ColorSlot { key: key.clone(), state: move st, last_sig: move sig, last_open: open })
+}
+
+priv fn sync_date_picker(
+    mut m: BridgeModel,
+    key: str,
+    is_range: bool,
+    start: DateSpec,
+    end: DateSpec,
+    open: bool,
+    force: bool,
+) {
+    let sd = map_date(start)
+    let ed = map_date(end)
+    let sig = if is_range { "R:${sd.format()}..${ed.format()}" } else { "S:${sd.format()}" }
+    for i in 0..m.date_pickers.len() {
+        if m.date_pickers[i].key == key {
+            let was_open = m.date_pickers[i].state.overlay.open
+            m.date_pickers[i].is_range = is_range
+            if force || m.date_pickers[i].last_sig != sig {
+                let next_st = if is_range {
+                    poraui.DatePickerState.between(poraui.core.DateRange.between(sd, ed))
+                } else {
+                    poraui.DatePickerState.single(sd)
+                }
+                next_st.overlay.open = was_open
+                m.date_pickers[i].state = move next_st
+                m.date_pickers[i].last_sig = move sig
+            }
+            if force || m.date_pickers[i].last_open != open {
+                m.date_pickers[i].state.overlay.open = open
+                m.date_pickers[i].last_open = open
+            }
+            return
+        }
+    }
+    let st = if is_range {
+        poraui.DatePickerState.between(poraui.core.DateRange.between(sd, ed))
+    } else {
+        poraui.DatePickerState.single(sd)
+    }
+    st.overlay.open = open
+    m.date_pickers.push(DatePickerSlot { key: key.clone(), is_range, state: move st, last_sig: move sig, last_open: open })
+}
+
+priv fn sync_calendar(
+    mut m: BridgeModel,
+    key: str,
+    is_range: bool,
+    focused: DateSpec,
+    selected: Option<DateSpec>,
+    range_end: Option<DateSpec>,
+    force: bool,
+) {
+    let fd = map_date(focused)
+    let sel_val: Option<poraui.core.DateValue> = match selected {
+        .Some(s) => .Some(map_date(s))
+        .None => .None
+    }
+    let rng_val = match range_end {
+        .Some(e) => poraui.core.DateRangePickerState { value: .Some(poraui.core.DateRange.between(fd, map_date(e))) }
+        .None => if is_range {
+            poraui.core.DateRangePickerState { anchor: .Some(fd) }
+        } else {
+            poraui.core.DateRangePickerState {}
+        }
+    }
+    let sig = "${if is_range { "R" } else { "S" }}:${fd.format()}|${if selected is .Some(s) { map_date(s).format() } else { "" }}|${if range_end is .Some(e) { map_date(e).format() } else { "" }}"
+    for i in 0..m.calendars.len() {
+        if m.calendars[i].key == key {
+            if force || m.calendars[i].last_sig != sig {
+                m.calendars[i].nav = poraui.core.CalendarNavState { focused: fd }
+                m.calendars[i].selected = sel_val
+                m.calendars[i].range = rng_val
+                m.calendars[i].last_sig = move sig
+            }
+            return
+        }
+    }
+    m.calendars.push(CalendarSlot {
+        key: key.clone()
+        nav: poraui.core.CalendarNavState { focused: fd }
+        selected: sel_val
+        range: rng_val
+        last_sig: move sig
+    })
+}
+
+priv fn sync_year_picker(mut m: BridgeModel, key: str, focused_year: i32, selected_year: Option<i32>, force: bool) {
+    let sig = "${focused_year}|${match selected_year { .Some(y) => "${y}", .None => "" }}"
+    for i in 0..m.year_pickers.len() {
+        if m.year_pickers[i].key == key {
+            if force || m.year_pickers[i].last_sig != sig {
+                m.year_pickers[i].state.focused = focused_year
+                m.year_pickers[i].selected = selected_year
+                m.year_pickers[i].last_sig = move sig
+            }
+            return
+        }
+    }
+    let st = poraui.core.YearPickerState { open: true, focused: focused_year }
+    m.year_pickers.push(YearPickerSlot { key: key.clone(), state: st, selected: selected_year, last_sig: move sig })
+}
+
+priv fn sync_date_field(mut m: BridgeModel, key: str, d: DateSpec, force: bool) {
+    let dv = map_date(d)
+    let sig = dv.format()
+    for i in 0..m.date_fields.len() {
+        if m.date_fields[i].key == key {
+            if force || m.date_fields[i].last_sig != sig {
+                m.date_fields[i].state = poraui.core.DateFieldState { value: dv }
+                m.date_fields[i].last_sig = move sig
+            }
+            return
+        }
+    }
+    m.date_fields.push(DateFieldSlot {
+        key: key.clone()
+        state: poraui.core.DateFieldState { value: dv }
+        last_sig: move sig
+    })
+}
+
+priv fn sync_time_field(mut m: BridgeModel, key: str, hour: u8, minute: u8, second: u8, force: bool) {
+    let tv = poraui.core.TimeValue.new(hour, minute, second) ?? poraui.core.TimeValue {}
+    let sig = "${hour}:${minute}:${second}"
+    for i in 0..m.time_fields.len() {
+        if m.time_fields[i].key == key {
+            if force || m.time_fields[i].last_sig != sig {
+                m.time_fields[i].state = poraui.core.TimeFieldState { value: tv }
+                m.time_fields[i].last_sig = move sig
+            }
+            return
+        }
+    }
+    m.time_fields.push(TimeFieldSlot {
+        key: key.clone()
+        state: poraui.core.TimeFieldState { value: tv }
+        last_sig: move sig
+    })
+}
+
+// ---------------------------------------------------------------------------
+// Message handler: updates persistent widget state and emits typed binary events
+// ---------------------------------------------------------------------------
+
+priv fn on_bridge_msg(
+    mut m: BridgeModel,
+    mut outbox: blood_bridge.EventOutbox,
+    move msg: BridgeMsg,
+    move cmds: ui.Cmds<BridgeMsg>,
+) -> ui.Cmds<BridgeMsg> {
+    match msg {
+        .ButtonActivate { action_id, label } => {
+            emit_button_press(mut outbox, action_id, ButtonPressEvent { label })
+        }
+        .ToggleBool { key, action_id } => {
+            for i in 0..m.bools.len() {
+                if m.bools[i].key == key {
+                    m.bools[i].value = !m.bools[i].value
+                    emit_toggle_change(mut outbox, action_id, ToggleChangeEvent { checked: m.bools[i].value })
+                    break
+                }
+            }
+        }
+        .EditText { key, action_id, value } => {
+            for i in 0..m.texts.len() {
+                if m.texts[i].key == key {
+                    m.texts[i].value = value.clone()
+                    break
+                }
+            }
+            emit_text_change(mut outbox, action_id, TextChangeEvent { value })
+        }
+        .EditTextArea { key, action_id, change } => {
+            if find_textarea_idx(m, key) is .Some(idx) {
+                let prev_rev = m.text_areas[idx].state.revision()
+                let _ = m.text_areas[idx].state.apply(change)
+                if m.text_areas[idx].state.revision() != prev_rev {
+                    emit_text_change(mut outbox, action_id, TextChangeEvent {
+                        value: m.text_areas[idx].state.value().to_owned()
+                    })
+                }
+            }
+        }
+        .EditNumber { key, action_id, event } => {
+            if find_number_idx(m, key) is .Some(idx) {
+                let prev = m.numbers[idx].state.value
+                m.numbers[idx].state.apply(event)
+                if m.numbers[idx].state.value != prev {
+                    emit_value_change(mut outbox, action_id, ValueChangeEvent { value: m.numbers[idx].state.value })
+                }
+            }
+        }
+        .SlideValue { key, action_id, value } => {
+            for i in 0..m.floats.len() {
+                if m.floats[i].key == key {
+                    m.floats[i].value = value
+                    break
+                }
+            }
+            emit_value_change(mut outbox, action_id, ValueChangeEvent { value })
+        }
+        .PickIndex { key, action_id, index } => {
+            for i in 0..m.indices.len() {
+                if m.indices[i].key == key {
+                    m.indices[i].value = index
+                    break
+                }
+            }
+            emit_index_change(mut outbox, action_id, IndexChangeEvent { index: index.to_u32() })
+        }
+        .PickNav { key, action_id, nav } => {
+            if nav.from_key && !nav.target.is_none() { cmds.focus(nav.target) }
+            for i in 0..m.indices.len() {
+                if m.indices[i].key == key {
+                    m.indices[i].value = nav.index
+                    break
+                }
+            }
+            emit_index_change(mut outbox, action_id, IndexChangeEvent { index: nav.index.to_u32() })
+        }
+        .ToggleGroupIndex { key, action_id, index } => {
+            if find_selection_idx(m, key) is .Some(idx) {
+                if index < m.selections[idx].keys.len() {
+                    let k = m.selections[idx].keys[index].clone()
+                    let mode = m.selections[idx].mode
+                    if m.selections[idx].selected.activate(k, mode, .Toggle, false) {
+                        emit_select_change(mut outbox, action_id, SelectChangeEvent {
+                            selected_keys: selected_keys_to_vec(m.selections[idx].selected)
+                            active_index: .Some(index.to_u32())
+                        })
+                    }
+                }
+            }
+        }
+        .DisclosureGroupEv { key, action_id, event } => {
+            match event {
+                .Toggle { index } => {
+                    if find_selection_idx(m, key) is .Some(idx) && index < m.selections[idx].keys.len() {
+                        let k = m.selections[idx].keys[index].clone()
+                        let mode = m.selections[idx].mode
+                        let changed = if mode == .Single && m.selections[idx].selected.len() > 1u64 {
+                            let was_open = m.selections[idx].selected.contains(k)
+                            m.selections[idx].selected.clear()
+                            if !was_open {
+                                let _ = m.selections[idx].selected.activate(k, mode, .Toggle, false)
+                            }
+                            true
+                        } else {
+                            m.selections[idx].selected.activate(k, mode, .Toggle, false)
+                        }
+                        if changed {
+                            emit_select_change(mut outbox, action_id, SelectChangeEvent {
+                                selected_keys: selected_keys_to_vec(m.selections[idx].selected)
+                                active_index: .Some(index.to_u32())
+                            })
+                        }
+                    }
+                }
+                .Focus { nav } => {
+                    if nav.from_key && !nav.target.is_none() { cmds.focus(nav.target) }
+                }
+            }
+        }
+        .ToggleButtonGroupEv { key, action_id, event } => {
+            match event {
+                .Toggle { index } => {
+                    if find_selection_idx(m, key) is .Some(idx) && index < m.selections[idx].keys.len() {
+                        let k = m.selections[idx].keys[index].clone()
+                        let mode = m.selections[idx].mode
+                        if m.selections[idx].selected.activate(k, mode, .Toggle, false) {
+                            emit_select_change(mut outbox, action_id, SelectChangeEvent {
+                                selected_keys: selected_keys_to_vec(m.selections[idx].selected)
+                                active_index: .Some(index.to_u32())
+                            })
+                        }
+                    }
+                }
+                .Focus { nav } => {
+                    if nav.from_key && !nav.target.is_none() { cmds.focus(nav.target) }
+                }
+            }
+        }
+        .PickerEv { key, action_id, event } => {
+            if find_picker_idx(m, key) is .Some(idx) {
+                if m.pickers[idx].state.apply(event, mut cmds) is .Some(source_idx) {
+                    emit_select_change(mut outbox, action_id, SelectChangeEvent {
+                        selected_keys: selected_keys_to_vec(m.pickers[idx].state.data.selected)
+                        active_index: .Some(source_idx.to_u32())
+                    })
+                }
+            }
+        }
+        .CollectionEv { key, action_id, event } => {
+            if find_collection_idx(m, key) is .Some(idx) {
+                let is_sort = event is .Sort
+                let changed = m.collections[idx].collection.apply(event, mut cmds)
+                if is_sort {
+                    if m.collections[idx].collection.sort() is .Some(st) {
+                        emit_table_sort(mut outbox, action_id, TableSortEvent {
+                            column: st.column.to_u32()
+                            descending: st.descending
+                        })
+                    }
+                } else if changed {
+                    let act: Option<u32> = match m.collections[idx].collection.active() {
+                        .Some(a) => .Some(a.to_u32())
+                        .None => .None
+                    }
+                    emit_select_change(mut outbox, action_id, SelectChangeEvent {
+                        selected_keys: selected_keys_to_vec(m.collections[idx].collection.selected)
+                        active_index: act
+                    })
+                }
+            }
+        }
+        .ChartEv { key, action_id, event } => {
+            if find_chart_idx(m, key) is .Some(idx) {
+                m.charts[idx].state.apply(event)
+                match event {
+                    .Inspect { index } => {
+                        emit_chart_inspect(mut outbox, action_id, ChartInspectEvent {
+                            index: index.to_u32()
+                            toggled: false
+                        })
+                    }
+                    .Toggle { index } => {
+                        emit_chart_inspect(mut outbox, action_id, ChartInspectEvent {
+                            index: index.to_u32()
+                            toggled: true
+                        })
+                    }
+                    _ => {}
+                }
+            }
+        }
+        .ColorEv { key, action_id, event } => {
+            if find_color_idx(m, key) is .Some(idx) {
+                let prev_sig = color_coords_sig(m.colors[idx].state.value)
+                m.colors[idx].state.apply(event, mut cmds)
+                let val = m.colors[idx].state.value
+                if color_coords_sig(val) != prev_sig {
+                    emit_color_change(mut outbox, action_id, ColorChangeEvent {
+                        color: to_color_hsb_spec(val)
+                        hex: val.to_hex()
+                    })
+                }
+            }
+        }
+        .ColorDirect { key, action_id, value } => {
+            let changed = true
+            if find_color_idx(m, key) is .Some(idx) {
+                changed = color_coords_sig(m.colors[idx].state.value) != color_coords_sig(value)
+                m.colors[idx].state.value = value
+            }
+            if changed {
+                emit_color_change(mut outbox, action_id, ColorChangeEvent {
+                    color: to_color_hsb_spec(value)
+                    hex: value.to_hex()
+                })
+            }
+        }
+        .DatePickerEv { key, action_id, event } => {
+            if find_datepicker_idx(m, key) is .Some(idx) {
+                let prev_start = m.date_pickers[idx].state.start.value
+                let prev_end: Option<poraui.core.DateValue> = match m.date_pickers[idx].state.end {
+                    .Some(ef) => .Some(ef.value)
+                    .None => .None
+                }
+                m.date_pickers[idx].state.apply(event, mut cmds)
+                let next_start = m.date_pickers[idx].state.start.value
+                let next_end: Option<poraui.core.DateValue> = match m.date_pickers[idx].state.end {
+                    .Some(ef) => .Some(ef.value)
+                    .None => .None
+                }
+                if next_start != prev_start || next_end != prev_end {
+                    if m.date_pickers[idx].is_range {
+                        let en: Option<DateSpec> = match next_end {
+                            .Some(d) => .Some(to_date_spec(d))
+                            .None => .None
+                        }
+                        emit_date_range_change(mut outbox, action_id, DateRangeChangeEvent {
+                            start: to_date_spec(next_start)
+                            end: en
+                        })
+                    } else {
+                        emit_date_change(mut outbox, action_id, DateChangeEvent {
+                            date: to_date_spec(next_start)
+                        })
+                    }
+                }
+            }
+        }
+        .CalendarEv { key, action_id, is_range, event } => {
+            if find_calendar_idx(m, key) is .Some(idx) {
+                if poraui.calendar_change(mut m.calendars[idx].nav, event, mut cmds) is .Some(day) {
+                    if is_range {
+                        let completed = m.calendars[idx].range.pick(day)
+                        if completed && m.calendars[idx].range.value is .Some(rng) {
+                            emit_date_range_change(mut outbox, action_id, DateRangeChangeEvent {
+                                start: to_date_spec(rng.start())
+                                end: .Some(to_date_spec(rng.end()))
+                            })
+                        } else {
+                            emit_date_range_change(mut outbox, action_id, DateRangeChangeEvent {
+                                start: to_date_spec(day)
+                                end: .None
+                            })
+                        }
+                    } else {
+                        m.calendars[idx].selected = .Some(day)
+                        emit_date_change(mut outbox, action_id, DateChangeEvent { date: to_date_spec(day) })
+                    }
+                }
+            }
+        }
+        .YearPickerEv { key, action_id, event } => {
+            if find_yearpicker_idx(m, key) is .Some(idx) {
+                if poraui.year_picker_change(mut m.year_pickers[idx].state, event, mut cmds) is .Some(yr) {
+                    m.year_pickers[idx].selected = .Some(yr)
+                    emit_year_change(mut outbox, action_id, YearChangeEvent { year: yr })
+                }
+            }
+        }
+        .DateFieldEv { key, action_id, event } => {
+            if find_datefield_idx(m, key) is .Some(idx) {
+                let prev = m.date_fields[idx].state.value
+                poraui.edit_date(mut m.date_fields[idx].state, event, mut cmds)
+                if m.date_fields[idx].state.value != prev {
+                    emit_date_change(mut outbox, action_id, DateChangeEvent {
+                        date: to_date_spec(m.date_fields[idx].state.value)
+                    })
+                }
+            }
+        }
+        .TimeFieldEv { key, action_id, event } => {
+            if find_timefield_idx(m, key) is .Some(idx) {
+                let prev = m.time_fields[idx].state.value
+                poraui.edit_time(mut m.time_fields[idx].state, event, mut cmds)
+                let tv = m.time_fields[idx].state.value
+                if tv.hour != prev.hour || tv.minute != prev.minute || tv.second != prev.second {
+                    emit_time_change(mut outbox, action_id, TimeChangeEvent {
+                        hour: tv.hour
+                        minute: tv.minute
+                        second: tv.second
+                    })
+                }
+            }
+        }
+        .DismissOverlay { key, action_id, reason } => {
+            for i in 0..m.overlays.len() {
+                if m.overlays[i].key == key {
+                    m.overlays[i].open = false
+                    break
+                }
+            }
+            emit_overlay_dismiss(mut outbox, action_id, OverlayDismissEvent { reason })
+        }
+        .ConfirmOverlay { key, action_id, label } => {
+            for i in 0..m.overlays.len() {
+                if m.overlays[i].key == key {
+                    m.overlays[i].open = false
+                    break
+                }
+            }
+            emit_overlay_confirm(mut outbox, action_id, OverlayConfirmEvent { label })
+        }
+    }
+    move cmds
+}

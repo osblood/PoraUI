@@ -1,0 +1,112 @@
+{
+  "schema_version": 1,
+  "package": "poraui_studio_demo",
+  "blood_namespace": "poraui.studio_demo",
+  "rust_module_doc": "Generated Mode A typed RPC and semantic event protocol for the Pora.UI Telemetry Studio.",
+  "records": [
+    {
+      "name": "StudioStats",
+      "doc": "Aggregated telemetry metrics computed in Blood over all service rows.",
+      "fields": [
+        { "name": "total", "type": "u32", "default": 0, "doc": "Total service row count." },
+        { "name": "filtered", "type": "u32", "default": 0, "doc": "Rows matching the active query and region filter." },
+        { "name": "avg_latency_ms", "type": "u32", "default": 0, "doc": "Mean latency across filtered rows in milliseconds." },
+        { "name": "p95_latency_ms", "type": "u32", "default": 0, "doc": "95th-percentile latency across filtered rows in milliseconds." },
+        { "name": "unhealthy", "type": "u32", "default": 0, "doc": "Count of unhealthy rows in the filtered set." }
+      ]
+    }
+  ],
+  "rpcs": [
+    {
+      "name": "SetQuery",
+      "op": 1,
+      "doc": "Update the service search query and recompute telemetry aggregates.",
+      "request": [
+        { "name": "query", "type": "str", "default": "", "doc": "Substring filter applied to service names." }
+      ],
+      "reply": [
+        { "name": "stats", "type": "StudioStats", "doc": "Updated telemetry metrics." }
+      ]
+    },
+    {
+      "name": "SetRegion",
+      "op": 2,
+      "doc": "Update the region filter (`all`, `us-east`, `eu-west`, `ap-south`) and sync the picker.",
+      "request": [
+        { "name": "zone", "type": "str", "default": "all", "doc": "Target region key." }
+      ],
+      "reply": [
+        { "name": "stats", "type": "StudioStats", "doc": "Updated telemetry metrics." }
+      ]
+    },
+    {
+      "name": "AddRecord",
+      "op": 3,
+      "doc": "Append a new telemetry service record and recompute aggregates.",
+      "request": [
+        { "name": "name", "type": "str", "default": "", "doc": "Service name." },
+        { "name": "zone", "type": "str", "default": "us-east", "doc": "Deployment region key." },
+        { "name": "latency_ms", "type": "u32", "default": 10, "doc": "Measured latency in milliseconds." },
+        { "name": "healthy", "type": "bool", "default": true, "doc": "Whether the service instance is healthy." }
+      ],
+      "reply": [
+        { "name": "stats", "type": "StudioStats", "doc": "Updated telemetry metrics." }
+      ]
+    },
+    {
+      "name": "QueryStats",
+      "op": 4,
+      "doc": "Read the current telemetry summary without mutating state.",
+      "request": [],
+      "reply": [
+        { "name": "stats", "type": "StudioStats", "doc": "Current telemetry metrics." }
+      ]
+    },
+    {
+      "name": "ToggleModal",
+      "op": 5,
+      "doc": "Open or close the Pora.UI inspector modal overlay.",
+      "request": [
+        { "name": "open", "type": "bool", "default": false, "doc": "Desired modal visibility." }
+      ],
+      "reply": [
+        { "name": "stats", "type": "StudioStats", "doc": "Current telemetry metrics." }
+      ]
+    }
+  ],
+  "events": [
+    {
+      "name": "FilterChanged",
+      "tag": 1,
+      "doc": "Emitted when search query, region filter, or health toggle changes.",
+      "fields": [
+        { "name": "summary", "type": "str", "default": "", "doc": "Human-readable filter state summary." },
+        { "name": "filtered", "type": "u32", "default": 0, "doc": "Current filtered row count." }
+      ]
+    },
+    {
+      "name": "ActionClicked",
+      "tag": 2,
+      "doc": "Emitted when an interactive studio action button is triggered.",
+      "fields": [
+        { "name": "action_name", "type": "str", "default": "", "doc": "Semantic action identifier." }
+      ]
+    },
+    {
+      "name": "RecordAdded",
+      "tag": 3,
+      "doc": "Emitted when a new service record is added to the backend table.",
+      "fields": [
+        { "name": "stats", "type": "StudioStats", "doc": "Telemetry metrics immediately after insertion." }
+      ]
+    },
+    {
+      "name": "ModalDismissed",
+      "tag": 4,
+      "doc": "Emitted when the user dismisses the inspector modal overlay.",
+      "fields": [
+        { "name": "reason", "type": "str", "default": "", "doc": "Dismissal trigger." }
+      ]
+    }
+  ]
+}

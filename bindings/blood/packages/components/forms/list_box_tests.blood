@@ -315,6 +315,17 @@ test "light-mode selected list and table rows strengthen secondary copy contrast
     let .Some(r1) = lh.find("list/rows/#1/line") else { assert false
         return }
     assert ((r1.y - (r0.y + r0.h)) - 4.0).abs() < 0.5
+    // Compact 2-line rows trim both lines to cap-height boxes so outer vertical margins beat line-to-line gap.
+    let .Some(l0) = lh.find("list/rows/#0/line/body/label") else { assert false
+        return }
+    let .Some(d0) = lh.find("list/rows/#0/line/body/detail") else { assert false
+        return }
+    assert (l0.h - t.font_sm).abs() < 0.5
+    assert (d0.h - t.font_xs).abs() < 0.5
+    let top_margin = l0.y - r0.y
+    let bot_margin = (r0.y + r0.h) - (d0.y + d0.h)
+    let line_gap = d0.y - (l0.y + l0.h)
+    assert top_margin >= 4.0 && bot_margin >= 4.0 && line_gap >= 0.5 && top_margin > line_gap && bot_margin > line_gap
 
     let trows: Vec<Item> = [
         Item { key: "tony", label: "Tony Reichert", cells: ["CEO", "Active"], status: .Some(.Success) }
@@ -340,4 +351,52 @@ test "light-mode selected list and table rows strengthen secondary copy contrast
         let bg = th.scene.slab.shown.style[i].bg ?? ui.Color.clear()
         assert (bg.a - 1.0).abs() < 0.001
     } else { assert false }
+}
+
+test "dark-mode selected list rows lift secondary detail contrast to WCAG AA over tinted selection fill" {
+    let dt = poraui.theme.Theme.skin(.Dark, .BloodRed)
+    let want_detail = poraui.core.mix_oklab(dt.muted, dt.foreground, 0.35)
+    let drows: Vec<Item> = [
+        Item { key: "alpha", label: "Alpha", detail: "Primary item" }
+        Item { key: "beta", label: "Beta", detail: "Secondary item" }
+    ]
+    let dh = poraui.scene.Harness.open<ListTest, ListEvent>(
+        ListTest { data: Collection.new(move drows, .Single), theme: dt.clone(), columns: [] },
+        320.0, 200.0, true
+    )
+    dh.redraw()
+    assert dh.click("list/rows/#0")
+    dh.redraw()
+    if dh.scene.slab.shown.find(poraui.scene.id("list/rows/#0/line/body/detail")) is .Some(i) {
+        assert dh.scene.slab.shown.style[i].color == .Some(ink(want_detail))
+    } else { assert false }
+    let soft = dt.soft(.Accent, false)
+    let bg_lin = ink(dt.surface).over_srgb(ink(soft), soft.a)
+    let bg = poraui.core.RgbaColor { r: bg_lin.r, g: bg_lin.g, b: bg_lin.b, a: 1.0 }
+    assert poraui.core.contrast(want_detail, bg) >= 4.5
+}
+
+test "small custom row_height skips compact two-line fixed sizing and clips cleanly" {
+    let t = poraui.theme.Theme.light()
+    for height in [24.0f32, 28.0f32] {
+        let rows: Vec<Item> = [
+            Item { key: "a", label: "Alpha", detail: "Primary item" }
+            Item { key: "b", label: "Beta", detail: "Secondary item" }
+        ]
+        let h = poraui.scene.Harness.open<RowHeightTest, ListEvent>(
+            RowHeightTest { data: Collection.new(move rows, .Single), theme: t.clone(), height },
+            240.0, 200.0, false
+        )
+        h.redraw()
+        let .Some(row_ix) = h.scene.slab.shown.find(poraui.scene.id("list/rows/#0")) else { assert false
+            return }
+        assert h.scene.slab.shown.style[row_ix].clip_children
+        let .Some(row) = h.find("list/rows/#0") else { assert false
+            return }
+        let .Some(d0) = h.find("list/rows/#0/line/body/detail") else { assert false
+            return }
+        assert (row.h - height).abs() < 0.5
+        // Falls back to non-compact detail sizing (1.21 * font_xs) rather than compact cap height (font_xs).
+        assert (d0.h - t.font_xs * 1.21).abs() < 0.5
+    }
 }

@@ -153,6 +153,38 @@ def main():
         raise RuntimeError("Refusing to publish an artifact for a different CPU")
     binary = release / f"poraui-blood-gallery-{VERSION}-{triple}"
     ext = ".exe" if os.name == "nt" else ""
+    bridge_exts = {
+        "macos": ".dylib",
+        "windows": ".dll",
+        "linux": ".so",
+        "linux-arm": ".so",
+    }
+    bridge_triple = triple.removesuffix(".exe")
+    bridge_lib = release / f"poraui-bridge-{VERSION}-{bridge_triple}{bridge_exts[args.target]}"
+    bridge_cmd = [
+        "blood",
+        "build",
+        "poraui.bridge",
+        "--emit",
+        "cdylib",
+        "--release",
+        "--rt-prefix",
+        "blood_bridge",
+        "-o",
+        str(bridge_lib),
+    ]
+    if args.target == "linux":
+        bridge_cmd.extend(["--emit-header", str(release / "poraui_bridge.h")])
+    run(*bridge_cmd)
+    if not bridge_lib.is_file() or bridge_lib.stat().st_size == 0:
+        raise RuntimeError(f"Empty poraui_bridge cdylib artifact: {bridge_lib}")
+    if args.target == "windows":
+        data = bridge_lib.read_bytes()
+        pe = int.from_bytes(data[0x3C:0x40], "little")
+        if data[pe : pe + 6] != b"PE\0\0\x64\x86":
+            raise RuntimeError(f"Expected Windows x86-64 PE cdylib: {bridge_lib}")
+        for sidecar in (".lib", ".exp", ".pdb"):
+            bridge_lib.with_suffix(sidecar).unlink(missing_ok=True)
     icons = base / ("icons" + ext)
     if args.target == "macos":
         script(

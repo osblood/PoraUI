@@ -194,7 +194,9 @@ impl ui.App<FormMsg> for ParityForm {
     fn draw(s: ParityForm, mut v: ui.View<FormMsg>) {
         let t = s.theme
         v.col("root", ui.Box { gap: 8.0 }) { mut v =>
+            input(mut v, "primary_sm", "Small", "", t, Input { size: .Sm }) { move value => .Name(move value) }
             input(mut v, "primary", "Primary", "", t, Input {}) { move value => .Name(move value) }
+            input(mut v, "primary_lg", "Large", "", t, Input { size: .Lg }) { move value => .Name(move value) }
             input(mut v, "secondary", "Secondary", "hi", t, Input { secondary: true }) { move value => .Name(move value) }
             input(mut v, "disabled", "Disabled", "", t, Input { disabled: true }) { move value => .Name(move value) }
             search_field(mut v, "search", "Search", "q", t, Input {}) { move value => .Search(move value) }
@@ -255,7 +257,7 @@ test "form focus ownership, secondary fields, clear button, OTP slots, switch ge
     } else { assert false }
     if node_style(h, "root/group/edit") is .Some(ge) {
         assert ge.focus_for == ui.Id.none()
-        assert ge.pad == ui.Insets.all(0.0)
+        assert ge.pad.left == 0.0 && ge.pad.right == 0.0 && ge.pad.top == 9.0 && ge.pad.bottom == 9.0
     } else { assert false }
     if node_style(h, "root/num") is .Some(ns) {
         assert ns.focus_for == ui.Id.none()
@@ -263,7 +265,7 @@ test "form focus ownership, secondary fields, clear button, OTP slots, switch ge
     if node_style(h, "root/num/edit") is .Some(ne) {
         assert ne.focus_for == ui.Id.none()
         assert ne.text_align == .Some(.Center)
-        assert ne.pad == ui.Insets.all(0.0)
+        assert ne.pad.left == 0.0 && ne.pad.right == 0.0 && ne.pad.top == 9.0 && ne.pad.bottom == 9.0
     } else { assert false }
     assert ((h.flags("root/num/decrement/action") ?? 0) & ui.DISABLED) != 0
     assert ((h.flags("root/num/increment/action") ?? 0) & ui.DISABLED) == 0
@@ -276,6 +278,21 @@ test "form focus ownership, secondary fields, clear button, OTP slots, switch ge
     if h.find("root/sw_lg/indicator/track") is .Some(r) { assert r.w == 48.0 && r.h == 28.0 } else { assert false }
     if h.find("root/sw_md/indicator/track/thumb") is .Some(r) { assert r.w == 22.0 && r.h == 16.0 } else { assert false }
     if h.find("root/cb/indicator/track") is .Some(r) { assert r.w == 16.0 && r.h == 16.0 } else { assert false }
+    // Single-line fields inset vertical padding so caret height stays ~16/18/20pt while outer box stays 32/36/40pt.
+    for (path, want_h, want_pad_y) in [
+        ("root/primary_sm/edit", 32.0f32, 8.0f32)
+        ("root/primary/edit", 36.0f32, 9.0f32)
+        ("root/primary_lg/edit", 40.0f32, 10.0f32)
+    ] {
+        if node_style(h, path) is .Some(ps_pad) {
+            assert ps_pad.pad.specified
+            assert ps_pad.pad.left == 12.0 && ps_pad.pad.right == 12.0
+            assert ps_pad.pad.top == want_pad_y && ps_pad.pad.bottom == want_pad_y
+        } else { assert false }
+        if h.find(path) is .Some(pr) {
+            assert pr.h == want_h
+        } else { assert false }
+    }
     if node_style(h, "root/bar/track/fill") is .Some(fs) {
         assert fs.bg == .Some(ink(t.default_foreground))
     } else { assert false }
@@ -381,7 +398,8 @@ test "time field default seconds=false, 12-hour auto-advance, number bounds/RTL/
     } else { assert false }
     if h.scene.slab.shown.find(poraui.scene.id("root/num/edit")) is .Some(i) {
         assert h.scene.slab.shown.style[i].text_align == .Some(.Center)
-        assert h.scene.slab.shown.style[i].pad == ui.Insets.all(0.0)
+        let ep = h.scene.slab.shown.style[i].pad
+        assert ep.left == 0.0 && ep.right == 0.0 && ep.top == 9.0 && ep.bottom == 9.0
     } else { assert false }
 
     // input_style disables focus ring when disabled and preserves focus border on hover.
@@ -533,7 +551,7 @@ test "input_otp separators, RTL order, focus/hover ring, number stepper width, d
     if h.find("stage/root/num_sm/decrement") is .Some(d) { assert d.w == 36.0 } else { assert false }
     if group_display_style(h, "stage/root/num_md/edit") is .Some(ne) {
         assert ne.text_align == .Some(.Center)
-        assert ne.pad == ui.Insets.all(0.0)
+        assert ne.pad.left == 0.0 && ne.pad.right == 0.0 && ne.pad.top == 9.0 && ne.pad.bottom == 9.0
     } else { assert false }
 
     // Disabled progress_bar, meter, progress_circle apply disabled opacity and flag.

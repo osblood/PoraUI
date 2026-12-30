@@ -1,0 +1,426 @@
+/// Colors (6 catalog), Dates (7 catalog), and Charts (8 catalog) binary widget
+/// lowering for `poraui.bridge`.
+namespace poraui.bridge
+
+priv fn sync_colors_dates_charts_node(
+    mut m: BridgeModel,
+    kind: u16,
+    key: str,
+    payload: [u8],
+    force: bool,
+) -> bool {
+    if kind == KIND_COLOR_AREA {
+        if decode_color_area_props(payload) is .Some(p) { sync_color(mut m, key, p.color, false, force) }
+        return true
+    }
+    if kind == KIND_COLOR_FIELD {
+        if decode_color_field_props(payload) is .Some(p) { sync_color(mut m, key, p.color, false, force) }
+        return true
+    }
+    if kind == KIND_COLOR_PICKER {
+        if decode_color_picker_props(payload) is .Some(p) { sync_color(mut m, key, p.color, p.open, force) }
+        return true
+    }
+    if kind == KIND_COLOR_SLIDER {
+        if decode_color_slider_props(payload) is .Some(p) { sync_color(mut m, key, p.color, false, force) }
+        return true
+    }
+    if kind == KIND_COLOR_SWATCH_PICKER {
+        if decode_color_swatch_picker_props(payload) is .Some(p) { sync_color(mut m, key, p.selected, false, force) }
+        return true
+    }
+    if kind == KIND_CALENDAR {
+        if decode_calendar_props(payload) is .Some(p) {
+            sync_calendar(mut m, key, false, p.focused, p.selected, .None, force)
+        }
+        return true
+    }
+    if kind == KIND_CALENDAR_YEAR_PICKER {
+        if decode_calendar_year_picker_props(payload) is .Some(p) {
+            sync_year_picker(mut m, key, p.focused_year, p.selected_year, force)
+        }
+        return true
+    }
+    if kind == KIND_DATE_FIELD {
+        if decode_date_field_props(payload) is .Some(p) { sync_date_field(mut m, key, p.date, force) }
+        return true
+    }
+    if kind == KIND_DATE_PICKER {
+        if decode_date_picker_props(payload) is .Some(p) {
+            sync_date_picker(mut m, key, false, p.date, p.date, p.open, force)
+        }
+        return true
+    }
+    if kind == KIND_DATE_RANGE_PICKER {
+        if decode_date_range_picker_props(payload) is .Some(p) {
+            sync_date_picker(mut m, key, true, p.start, p.end, p.open, force)
+        }
+        return true
+    }
+    if kind == KIND_RANGE_CALENDAR {
+        if decode_range_calendar_props(payload) is .Some(p) {
+            sync_calendar(mut m, key, true, p.start, .None, p.end, force)
+        }
+        return true
+    }
+    if kind == KIND_TIME_FIELD {
+        if decode_time_field_props(payload) is .Some(p) {
+            sync_time_field(mut m, key, p.hour, p.minute, p.second, force)
+        }
+        return true
+    }
+    if kind == KIND_LINE_CHART {
+        if decode_line_chart_props(payload) is .Some(p) { sync_chart(mut m, key, p.categories, p.series, force) }
+        return true
+    }
+    if kind == KIND_AREA_CHART {
+        if decode_area_chart_props(payload) is .Some(p) { sync_chart(mut m, key, p.categories, p.series, force) }
+        return true
+    }
+    if kind == KIND_BAR_CHART {
+        if decode_bar_chart_props(payload) is .Some(p) { sync_chart(mut m, key, p.categories, p.series, force) }
+        return true
+    }
+    if kind == KIND_PIE_CHART {
+        if decode_pie_chart_props(payload) is .Some(p) { sync_chart(mut m, key, p.categories, p.series, force) }
+        return true
+    }
+    if kind == KIND_DONUT_CHART {
+        if decode_donut_chart_props(payload) is .Some(p) { sync_chart(mut m, key, p.categories, p.series, force) }
+        return true
+    }
+    if kind == KIND_RADAR_CHART {
+        if decode_radar_chart_props(payload) is .Some(p) { sync_chart(mut m, key, p.categories, p.series, force) }
+        return true
+    }
+    if kind == KIND_RADIAL_CHART {
+        if decode_radial_chart_props(payload) is .Some(p) { sync_chart(mut m, key, p.categories, p.series, force) }
+        return true
+    }
+    if kind == KIND_SPARKLINE {
+        if decode_sparkline_props(payload) is .Some(p) { sync_chart(mut m, key, p.categories, p.series, force) }
+        return true
+    }
+    false
+}
+
+priv fn draw_colors_dates_charts_node(
+    m: BridgeModel,
+    node: blood_bridge.TreeNode,
+    key: str,
+    payload: [u8],
+    mut v: ui.View<BridgeMsg>,
+) -> bool {
+    let t = m.theme
+    let kind = node.kind
+    let aid = node.action_id
+
+    // --- Colors family (6) ---
+    if kind == KIND_COLOR_AREA {
+        if decode_color_area_props(payload) is .Some(p) {
+            let cur = match find_color_idx(m, key) {
+                .Some(ci) => m.colors[ci].state.value
+                .None => map_picker_color(p.color)
+            }
+            let k = key.clone()
+            poraui.color_area(mut v, key, cur, t, poraui.ColorArea {
+                width: p.width
+                height: p.height
+                disabled: p.disabled
+            }) { next => BridgeMsg.ColorDirect { key: k.clone(), action_id: aid, value: next } }
+        }
+        return true
+    }
+    if kind == KIND_COLOR_FIELD {
+        if decode_color_field_props(payload) is .Some(p) {
+            if find_color_idx(m, key) is .Some(ci) {
+                let k = key.clone()
+                poraui.color_field(mut v, key, p.label, m.colors[ci].state, t, poraui.Input {
+                    width: map_sizing(p.width)
+                    disabled: p.disabled
+                }) { move ev => BridgeMsg.ColorEv { key: k.clone(), action_id: aid, event: move ev } }
+            }
+        }
+        return true
+    }
+    if kind == KIND_COLOR_PICKER {
+        if decode_color_picker_props(payload) is .Some(p) {
+            if find_color_idx(m, key) is .Some(ci) {
+                let k = key.clone()
+                poraui.color_picker(mut v, key, p.label, m.colors[ci].state, t, poraui.ColorPicker {
+                    show_alpha: p.show_alpha
+                    side: p.side
+                    field: poraui.Input { disabled: p.disabled }
+                }) { move ev => BridgeMsg.ColorEv { key: k.clone(), action_id: aid, event: move ev } }
+            }
+        }
+        return true
+    }
+    if kind == KIND_COLOR_SLIDER {
+        if decode_color_slider_props(payload) is .Some(p) {
+            let cur = match find_color_idx(m, key) {
+                .Some(ci) => m.colors[ci].state.value
+                .None => map_picker_color(p.color)
+            }
+            let k = key.clone()
+            poraui.color_slider(mut v, key, p.label, cur, t, poraui.ColorSlider {
+                channel: map_color_channel(p.channel)
+                space: map_color_space(p.space)
+                width: p.width
+                show_label: p.show_label
+                disabled: p.disabled
+            }) { next => BridgeMsg.ColorDirect { key: k.clone(), action_id: aid, value: next } }
+        }
+        return true
+    }
+    if kind == KIND_COLOR_SWATCH {
+        if decode_color_swatch_props(payload) is .Some(p) {
+            poraui.color_swatch(mut v, key, map_picker_color(p.color), p.size, t)
+        }
+        return true
+    }
+    if kind == KIND_COLOR_SWATCH_PICKER {
+        if decode_color_swatch_picker_props(payload) is .Some(p) {
+            let pal = Vec.with_capacity<poraui.core.PickerColor>(p.palette.len())
+            for i in 0..p.palette.len() {
+                pal.push(map_picker_color(p.palette[i]))
+            }
+            if pal.len() == 0u64 {
+                pal.push(map_picker_color(p.selected))
+            }
+            let sel = match find_color_idx(m, key) {
+                .Some(ci) => m.colors[ci].state.value
+                .None => map_picker_color(p.selected)
+            }
+            let k = key.clone()
+            poraui.color_swatch_picker(mut v, key, pal.view_of(), sel, t) { move ev =>
+                BridgeMsg.ColorEv { key: k.clone(), action_id: aid, event: move ev }
+            }
+        }
+        return true
+    }
+
+    // --- Dates family (7) ---
+    if kind == KIND_CALENDAR {
+        if decode_calendar_props(payload) is .Some(p) {
+            if find_calendar_idx(m, key) is .Some(ci) {
+                let k = key.clone()
+                poraui.calendar(mut v, key, m.calendars[ci].nav, m.calendars[ci].selected, t, poraui.Calendar {
+                    cell: p.cell
+                    disabled: p.disabled
+                    fixed_weeks: p.fixed_weeks
+                }) { ev => BridgeMsg.CalendarEv { key: k.clone(), action_id: aid, is_range: false, event: ev } }
+            }
+        }
+        return true
+    }
+    if kind == KIND_CALENDAR_YEAR_PICKER {
+        if decode_calendar_year_picker_props(payload) is .Some(p) {
+            if find_yearpicker_idx(m, key) is .Some(yi) {
+                let k = key.clone()
+                poraui.calendar_year_picker(mut v, key, m.year_pickers[yi].state, m.year_pickers[yi].selected, t, poraui.CalendarYearPicker {
+                    current_year: p.current_year
+                    width: p.width
+                    height: p.height
+                    disabled: p.disabled
+                }) { ev => BridgeMsg.YearPickerEv { key: k.clone(), action_id: aid, event: ev } }
+            }
+        }
+        return true
+    }
+    if kind == KIND_DATE_FIELD {
+        if decode_date_field_props(payload) is .Some(p) {
+            if find_datefield_idx(m, key) is .Some(di) {
+                let k = key.clone()
+                poraui.date_field(mut v, key, m.date_fields[di].state, t, poraui.Input {
+                    width: map_sizing(p.width)
+                    disabled: p.disabled
+                }) { move ev => BridgeMsg.DateFieldEv { key: k.clone(), action_id: aid, event: move ev } }
+            }
+        }
+        return true
+    }
+    if kind == KIND_DATE_PICKER {
+        if decode_date_picker_props(payload) is .Some(p) {
+            if find_datepicker_idx(m, key) is .Some(di) {
+                let k = key.clone()
+                poraui.date_picker(mut v, key, m.date_pickers[di].state, t, poraui.DatePicker {
+                    label: p.label
+                    field: poraui.Input { width: map_sizing(p.width), disabled: p.disabled }
+                }) { move ev => BridgeMsg.DatePickerEv { key: k.clone(), action_id: aid, event: move ev } }
+            }
+        }
+        return true
+    }
+    if kind == KIND_DATE_RANGE_PICKER {
+        if decode_date_range_picker_props(payload) is .Some(p) {
+            if find_datepicker_idx(m, key) is .Some(di) {
+                let k = key.clone()
+                poraui.date_range_picker(mut v, key, m.date_pickers[di].state, t, poraui.DatePicker {
+                    label: p.label
+                    field: poraui.Input { width: map_sizing(p.width), disabled: p.disabled }
+                }) { move ev => BridgeMsg.DatePickerEv { key: k.clone(), action_id: aid, event: move ev } }
+            }
+        }
+        return true
+    }
+    if kind == KIND_RANGE_CALENDAR {
+        if decode_range_calendar_props(payload) is .Some(p) {
+            if find_calendar_idx(m, key) is .Some(ci) {
+                let k = key.clone()
+                poraui.range_calendar(mut v, key, m.calendars[ci].nav, m.calendars[ci].range, t, poraui.Calendar {
+                    cell: p.cell
+                    disabled: p.disabled
+                }) { ev => BridgeMsg.CalendarEv { key: k.clone(), action_id: aid, is_range: true, event: ev } }
+            }
+        }
+        return true
+    }
+    if kind == KIND_TIME_FIELD {
+        if decode_time_field_props(payload) is .Some(p) {
+            if find_timefield_idx(m, key) is .Some(ti) {
+                let k = key.clone()
+                poraui.time_field(mut v, key, m.time_fields[ti].state, poraui.TimeField {
+                    twelve_hour: p.twelve_hour
+                    seconds: p.seconds
+                }, t, poraui.Input {
+                    width: map_sizing(p.width)
+                    disabled: p.disabled
+                }) { move ev => BridgeMsg.TimeFieldEv { key: k.clone(), action_id: aid, event: move ev } }
+            }
+        }
+        return true
+    }
+
+    // --- Charts family (8) ---
+    if kind == KIND_LINE_CHART {
+        if decode_line_chart_props(payload) is .Some(p) {
+            if find_chart_idx(m, key) is .Some(ci) {
+                let k = key.clone()
+                poraui.line_chart(mut v, key, p.title, m.charts[ci].data, m.charts[ci].state, t, poraui.Chart {
+                    width: p.width
+                    height: p.height
+                    curve: map_curve(p.curve)
+                    points: p.points
+                    legend: p.legend
+                    zoom: p.zoom
+                    ground: .Some(t.background)
+                }) { ev => BridgeMsg.ChartEv { key: k.clone(), action_id: aid, event: ev } }
+            }
+        }
+        return true
+    }
+    if kind == KIND_AREA_CHART {
+        if decode_area_chart_props(payload) is .Some(p) {
+            if find_chart_idx(m, key) is .Some(ci) {
+                let k = key.clone()
+                poraui.area_chart(mut v, key, p.title, m.charts[ci].data, m.charts[ci].state, t, poraui.Chart {
+                    width: p.width
+                    height: p.height
+                    curve: map_curve(p.curve)
+                    stack: map_stacking(p.stack)
+                    legend: p.legend
+                    ground: .Some(t.background)
+                }) { ev => BridgeMsg.ChartEv { key: k.clone(), action_id: aid, event: ev } }
+            }
+        }
+        return true
+    }
+    if kind == KIND_BAR_CHART {
+        if decode_bar_chart_props(payload) is .Some(p) {
+            if find_chart_idx(m, key) is .Some(ci) {
+                let k = key.clone()
+                poraui.bar_chart(mut v, key, p.title, m.charts[ci].data, m.charts[ci].state, t, poraui.Chart {
+                    width: p.width
+                    height: p.height
+                    stack: map_stacking(p.stack)
+                    horizontal: p.horizontal
+                    values: p.values
+                    legend: p.legend
+                    ground: .Some(t.background)
+                }) { ev => BridgeMsg.ChartEv { key: k.clone(), action_id: aid, event: ev } }
+            }
+        }
+        return true
+    }
+    if kind == KIND_PIE_CHART {
+        if decode_pie_chart_props(payload) is .Some(p) {
+            if find_chart_idx(m, key) is .Some(ci) {
+                let k = key.clone()
+                poraui.pie_chart(mut v, key, p.title, m.charts[ci].data, m.charts[ci].state, t, poraui.Pie {
+                    size: p.size
+                    width: p.width
+                    labels: p.labels
+                    legend: p.legend
+                    ground: .Some(t.background)
+                }) { ev => BridgeMsg.ChartEv { key: k.clone(), action_id: aid, event: ev } }
+            }
+        }
+        return true
+    }
+    if kind == KIND_DONUT_CHART {
+        if decode_donut_chart_props(payload) is .Some(p) {
+            if find_chart_idx(m, key) is .Some(ci) {
+                let k = key.clone()
+                poraui.donut_chart(mut v, key, p.title, m.charts[ci].data, m.charts[ci].state, t, poraui.Pie {
+                    size: p.size
+                    thickness: p.thickness
+                    width: p.width
+                    labels: p.labels
+                    legend: p.legend
+                    ground: .Some(t.background)
+                }) { ev => BridgeMsg.ChartEv { key: k.clone(), action_id: aid, event: ev } }
+            }
+        }
+        return true
+    }
+    if kind == KIND_RADAR_CHART {
+        if decode_radar_chart_props(payload) is .Some(p) {
+            if find_chart_idx(m, key) is .Some(ci) {
+                let k = key.clone()
+                poraui.radar_chart(mut v, key, p.title, m.charts[ci].data, m.charts[ci].state, t, poraui.Radar {
+                    size: p.size
+                    width: p.width
+                    levels: p.levels
+                    round: p.round
+                    fill: p.fill
+                    legend: p.legend
+                    ground: .Some(t.background)
+                }) { ev => BridgeMsg.ChartEv { key: k.clone(), action_id: aid, event: ev } }
+            }
+        }
+        return true
+    }
+    if kind == KIND_RADIAL_CHART {
+        if decode_radial_chart_props(payload) is .Some(p) {
+            if find_chart_idx(m, key) is .Some(ci) {
+                let k = key.clone()
+                poraui.radial_chart(mut v, key, p.title, m.charts[ci].data, m.charts[ci].state, t, poraui.Radial {
+                    size: p.size
+                    sweep: p.sweep
+                    thickness: p.thickness
+                    width: p.width
+                    legend: p.legend
+                    ground: .Some(t.background)
+                }) { ev => BridgeMsg.ChartEv { key: k.clone(), action_id: aid, event: ev } }
+            }
+        }
+        return true
+    }
+    if kind == KIND_SPARKLINE {
+        if decode_sparkline_props(payload) is .Some(p) {
+            if find_chart_idx(m, key) is .Some(ci) {
+                poraui.sparkline(mut v, key, p.label, m.charts[ci].data, t, poraui.Sparkline {
+                    width: p.width
+                    height: p.height
+                    curve: map_curve(p.curve)
+                    fill: p.fill
+                    endpoint: p.endpoint
+                    ground: .Some(t.background)
+                })
+            }
+        }
+        return true
+    }
+    false
+}

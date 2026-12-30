@@ -54,9 +54,47 @@ def package_manifest_paths(root: Path = ROOT) -> list[Path]:
     found = []
     for path in sorted(root.glob("**/package.blood")):
         rel = path.relative_to(root)
-        if rel.parts[0] in PACKAGE_ROOTS:
+        # Generic `blood.bridge` is an extract-ready runtime with its own semver.
+        if rel.parts[0] in PACKAGE_ROOTS and rel.parts[:2] != ("packages", "bridge"):
             found.append(path)
     return found
+
+
+def install_docs(root: Path = ROOT) -> list[Path]:
+    """List the READMEs whose install steps pin one PoraUI revision."""
+    docs = [root / "README.md"]
+    repo = root.parent.parent
+    if root == repo / "bindings/blood":
+        docs += [repo / "README.md", *(repo / f"bindings/{b}/README.md" for b in ("rune", "gpui"))]
+    return [path for path in docs if path.is_file()]
+
+
+def repin_install_docs(tag: str, root: Path = ROOT) -> list[str]:
+    """Move every install snippet from the current commit or tag to a release tag."""
+    source = root / "scripts/installations.py"
+    found = re.search(r'^REF = "([^"]+)"$', source.read_text(encoding="utf-8"), re.MULTILINE)
+    if not found:
+        raise RuntimeError("Missing REF in scripts/installations.py")
+    ref = re.escape(found[1])
+    _replace_exact(source, rf'^REF = "{ref}"$', f'REF = "{tag}"')
+    touched = ["scripts/installations.py"]
+    for path in install_docs(root):
+        text = path.read_text(encoding="utf-8").replace("\r\n", "\n")
+        # Blood writes `rev: "…"`, Cargo writes `rev = "…"`.
+        text, count = re.subn(rf'\b(?:rev|tag)(: | = )"{ref}"', rf'tag\1"{tag}"', text)
+        name = Path(os.path.relpath(path, root)).as_posix()
+        if not count:
+            raise RuntimeError(f"No install snippet pins the current revision in {name}")
+        text = re.sub(rf"^git checkout {ref}$", f"git checkout {tag}", text, flags=re.MULTILINE)
+        old_ref = found[1]
+        if old_ref.startswith("v"):
+            old_ver = re.escape(old_ref.removeprefix("v"))
+            new_ver = tag.removeprefix("v")
+            text = re.sub(rf"(fetch_runtime\.py --version ){old_ver}", rf"\g<1>{new_ver}", text)
+            text = re.sub(rf"(?<![\w.]){ref}(?![\w.])", tag, text)
+        path.write_text(text, encoding="utf-8", newline="\n")
+        touched.append(name)
+    return touched
 
 
 def bump_version_files(old_version: str, new_version: str, root: Path = ROOT) -> list[str]:
@@ -78,27 +116,7 @@ def bump_version_files(old_version: str, new_version: str, root: Path = ROOT) ->
         )
         touched.append(manifest.relative_to(root).as_posix())
 
-    readme = root / "README.md"
-    if not readme.is_file():
-        readme = root.parent.parent / "README.md"
-    if readme.is_file():
-        readme_text = readme.read_text(encoding="utf-8").replace("\r\n", "\n")
-        if "```blood\n" in readme_text:
-            parts = readme_text.split("```blood\n", 1)
-            if len(parts) == 2 and "\n```" in parts[1]:
-                block, tail = parts[1].split("\n```", 1)
-                updated_block, count = re.subn(
-                    rf'tag: "v{re.escape(old_version)}"',
-                    f'tag: "v{new_version}"',
-                    block,
-                )
-                if count > 0:
-                    readme.write_text(
-                        parts[0] + "```blood\n" + updated_block + "\n```" + tail,
-                        encoding="utf-8",
-                        newline="\n",
-                    )
-                    touched.append(readme.name)
+    touched += repin_install_docs(f"v{new_version}", root)
 
     overview = root / "gallery/overview.blood"
     _replace_exact(
@@ -115,6 +133,15 @@ def bump_version_files(old_version: str, new_version: str, root: Path = ROOT) ->
         rf"\1v{new_version}\2",
     )
     touched.append("gallery/shell.blood")
+
+    bridge_host = root / "packages/poraui_bridge/host.blood"
+    if bridge_host.is_file():
+        _replace_exact(
+            bridge_host,
+            rf'^(pub const BRIDGE_PROTOCOL_VERSION: str = )"{re.escape(old_version)}"$',
+            rf'\1"{new_version}"',
+        )
+        touched.append("packages/poraui_bridge/host.blood")
 
     return touched
 

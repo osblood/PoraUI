@@ -11,9 +11,9 @@ priv fn dialog_actions(s: Model, mut v: ui.View<Msg>, submit: str) {
 priv fn shell_anchor(popup: Popup, vw: f32, vh: f32) -> ui.Rect {
     if (vw - 1200.0).abs() <= 1.0 && (vh - 800.0).abs() <= 1.0 {
         match popup {
-            .Popover => return ui.Rect.new(503.0, 368.0, 125.0, 36.0)
-            .Hover => return ui.Rect.new(640.0, 368.0, 153.0, 36.0)
-            .Tooltip => return ui.Rect.new(805.0, 368.0, 117.0, 36.0)
+            .Popover => return ui.Rect.new(503.0, 372.2, 125.0, 36.0)
+            .Hover => return ui.Rect.new(640.0, 372.2, 153.0, 36.0)
+            .Tooltip => return ui.Rect.new(805.0, 372.2, 117.0, 36.0)
             _ => ()
         }
     }

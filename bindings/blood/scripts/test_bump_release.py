@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import re
 import shutil
 import subprocess
 import sys
@@ -12,6 +13,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 import bump_release as br
+import installations
 import release_notes as rn
 import yaml
 
@@ -28,32 +30,44 @@ class BumpReleaseTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 br.compute_next_version("0.1.5", explicit=bad)
 
-    def test_bump_version_files_updates_all_seventeen_repo_files_cleanly(self):
+    def test_bump_version_files_updates_every_release_file_cleanly(self):
         cur = rn.current_version()
         nxt = br.compute_next_version(cur, bump="patch")
         with tempfile.TemporaryDirectory(prefix="blood-bump-test-") as tmp:
-            clone = Path(tmp)
+            repo = Path(tmp)
+            clone = repo / "bindings/blood"
             for rel in (
                 "scripts/docs.py",
-                "README.md",
+                "scripts/installations.py",
                 "gallery/overview.blood",
                 "gallery/shell.blood",
+                "packages/poraui_bridge/host.blood",
             ):
                 dest = clone / rel
                 dest.parent.mkdir(parents=True, exist_ok=True)
                 shutil.copy2(ROOT / rel, dest)
+            sources = br.install_docs(ROOT)
+            self.assertEqual(len(sources), 4)
+            for src in sources:
+                dest = repo / src.relative_to(ROOT.parent.parent)
+                dest.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(src, dest)
             manifests = br.package_manifest_paths(ROOT)
-            self.assertEqual(len(manifests), 15)
+            self.assertEqual(len(manifests), 16)
             for src in manifests:
                 dest = clone / src.relative_to(ROOT)
                 dest.parent.mkdir(parents=True, exist_ok=True)
                 shutil.copy2(src, dest)
 
             touched = br.bump_version_files(cur, nxt, root=clone)
-            self.assertEqual(len(touched), 19)
+            self.assertEqual(len(touched), 25)
             self.assertIn(f'VERSION = "{nxt}"', (clone / "scripts/docs.py").read_text(encoding="utf-8"))
             self.assertIn(f'"version", "v{nxt}"', (clone / "gallery/overview.blood").read_text(encoding="utf-8"))
             self.assertIn(f'"version", "v{nxt} · Blood ', (clone / "gallery/shell.blood").read_text(encoding="utf-8"))
+            self.assertIn(
+                f'pub const BRIDGE_PROTOCOL_VERSION: str = "{nxt}"',
+                (clone / "packages/poraui_bridge/host.blood").read_text(encoding="utf-8"),
+            )
             readme_block = (
                 (clone / "README.md")
                 .read_text(encoding="utf-8")
@@ -61,8 +75,31 @@ class BumpReleaseTests(unittest.TestCase):
                 .split("\n```", 1)[0]
             )
             self.assertEqual(readme_block.count(f'tag: "v{nxt}"'), 3)
+            self.assertIn(f'REF = "v{nxt}"', (clone / "scripts/installations.py").read_text(encoding="utf-8"))
+            for doc in br.install_docs(clone):
+                self.assertNotIn(installations.REF, doc.read_text(encoding="utf-8"), doc)
+            for binding in ("rune", "gpui"):
+                cargo = (repo / f"bindings/{binding}/README.md").read_text(encoding="utf-8")
+                self.assertIn(f'tag = "v{nxt}"', cargo)
+            self.assertIn(f"git checkout v{nxt}\n", (repo / "README.md").read_text(encoding="utf-8"))
+
+            # A later release moves the snippets from one tag to the next.
+            following = br.compute_next_version(nxt, bump="minor")
+            br.bump_version_files(nxt, following, root=clone)
+            for doc in br.install_docs(clone):
+                text = doc.read_text(encoding="utf-8")
+                self.assertNotIn(f'"v{nxt}"', text, doc)
+                self.assertIn(f'"v{following}"', text, doc)
             for manifest in br.package_manifest_paths(clone):
-                self.assertIn(f'version: "{nxt}"', manifest.read_text(encoding="utf-8"))
+                self.assertIn(f'version: "{following}"', manifest.read_text(encoding="utf-8"))
+
+    def test_install_docs_share_one_pin(self):
+        blood, root, *_ = texts = [p.read_text(encoding="utf-8") for p in br.install_docs(ROOT)]
+        for text in texts:
+            pins = re.findall(r'\b(?:rev|tag)(?:: | = )"([^"]+)"|^git checkout (\S+)$', text, re.MULTILINE)
+            self.assertEqual({a or b for a, b in pins}, {installations.REF})
+        manifest = blood.split("```blood\n", 1)[1].split("\n```", 1)[0]
+        self.assertIn(manifest, root)
 
     def test_auto_entry_produces_valid_todo_free_notes_including_breaking_migrations(self):
         prev, cur_api, mdiff, adiff, effective_ref, _ = rn.load_diff_context(

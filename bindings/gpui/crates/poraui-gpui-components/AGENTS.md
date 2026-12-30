@@ -1,25 +1,3 @@
-# Component crate instructions
+# `poraui-gpui-components` Agent Notes
 
-These rules apply under `crates/poraui-gpui-components` in addition to the root
-guide.
-
-Before editing, read [component implementation](../../docs/agents/components.md)
-and the focused test binary that owns the behavior. For PoraUI API, anatomy,
-design, state, or behavior claims, also read
-[parity and audits](../../docs/agents/parity.md).
-
-- Keep component fixes in the owning module and reuse existing `util` helpers.
-  Add a shared helper only when multiple real call sites require the same
-  contract.
-- Verify GPUI APIs against the `gpui` 0.3.0 registry sources locked in
-  `Cargo.lock`; `bash .shots/gpui-src.sh` prints their directory.
-- Preserve controlled/uncontrolled semantics, per-instance keyed state, unique
-  ids, disabled tab behavior, and topmost-overlay arbitration.
-- Add or update a focused headless test for logic changes. An audit mapping or
-  screenshot is not a substitute for exercised interaction.
-- Run the relevant parity audits when a builder, part, token, metric, state,
-  motion, or behavior surface changes.
-
-Iterate with `cargo test -p poraui-gpui-components --test <binary>` and finish with
-the broader gates justified by the change. After a visual or composition change,
-follow the root gallery rebuild/drive workflow.
+Thin GPUI component facade re-exporting all 85 generated Blood-backed PoraUI widgets (`poraui_protocol::widgets::facade::*`) and `PoraGpuiView` over `blood-bridge-gpui`. All component rendering, layout, and interaction logic lives in `bindings/blood/packages/components/`.

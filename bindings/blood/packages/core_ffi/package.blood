@@ -1,6 +1,6 @@
 Package {
     name: "poraui.core_ffi"
-    version: "0.2.0"
+    version: "0.3.0"
     entry: "poraui.core_ffi.main"
     ffi: Ffi {
         symbols: ["poraui_core_*"]

@@ -1,0 +1,462 @@
+/// Display (13 catalog + Text/Heading/Code = 16) and Buttons (17 catalog)
+/// binary widget lowering for `poraui.bridge`.
+namespace poraui.bridge
+
+priv fn sync_display_buttons_node(
+    mut m: BridgeModel,
+    kind: u16,
+    key: str,
+    payload: [u8],
+    force: bool,
+) -> bool {
+    if kind == KIND_TABLE {
+        if decode_table_props(payload) is .Some(p) {
+            sync_collection(mut m, key, p.rows, p.selected_keys, map_sel_mode(p.selection_mode), p.columns, force)
+        }
+        return true
+    }
+    if kind == KIND_ACCORDION {
+        if decode_accordion_props(payload) is .Some(p) {
+            sync_selection(mut m, key, p.items, p.expanded_keys, .Multiple, force)
+        }
+        return true
+    }
+    if kind == KIND_DISCLOSURE {
+        if decode_disclosure_props(payload) is .Some(p) {
+            sync_bool(mut m, key, p.expanded, force)
+        }
+        return true
+    }
+    if kind == KIND_DISCLOSURE_GROUP {
+        if decode_disclosure_group_props(payload) is .Some(p) {
+            let mode: poraui.core.SelectionMode = if p.allows_multiple_expanded { .Multiple } else { .Single }
+            sync_selection(mut m, key, p.items, p.expanded_keys, mode, force)
+        }
+        return true
+    }
+    if kind == KIND_PAGINATION {
+        if decode_pagination_props(payload) is .Some(p) {
+            sync_index(mut m, key, p.page.to_u64(), force)
+        }
+        return true
+    }
+    if kind == KIND_TABS {
+        if decode_tabs_props(payload) is .Some(p) {
+            sync_index(mut m, key, p.active.to_u64(), force)
+        }
+        return true
+    }
+    if kind == KIND_TAG_GROUP {
+        if decode_tag_group_props(payload) is .Some(p) {
+            sync_selection(mut m, key, p.items, p.selected_keys, map_sel_mode(p.selection_mode), force)
+        }
+        return true
+    }
+    if kind == KIND_TOGGLE_BUTTON {
+        if decode_toggle_button_props(payload) is .Some(p) {
+            sync_bool(mut m, key, p.selected, force)
+        }
+        return true
+    }
+    if kind == KIND_TOGGLE_BUTTON_GROUP {
+        if decode_toggle_button_group_props(payload) is .Some(p) {
+            sync_selection(mut m, key, p.items, p.selected_keys, map_sel_mode(p.selection_mode), force)
+        }
+        return true
+    }
+    false
+}
+
+priv fn draw_display_buttons_node(
+    m: BridgeModel,
+    idx: u64,
+    node: blood_bridge.TreeNode,
+    key: str,
+    payload: [u8],
+    mut v: ui.View<BridgeMsg>,
+    depth: u32,
+) -> bool {
+    let t = m.theme
+    let kind = node.kind
+    let aid = node.action_id
+
+    // --- Display family (16) ---
+    if kind == KIND_ALERT {
+        if decode_alert_props(payload) is .Some(p) {
+            let dismiss: Option<BridgeMsg> = if p.dismissible {
+                .Some(BridgeMsg.DismissOverlay { key: key.clone(), action_id: aid, reason: "alert" })
+            } else {
+                .None
+            }
+            poraui.alert(mut v, key, t, poraui.Alert {
+                title: p.title
+                description: p.description
+                color: map_color(p.color)
+                icon: map_icon(p.icon)
+            }, move dismiss)
+        }
+        return true
+    }
+    if kind == KIND_AVATAR {
+        if decode_avatar_props(payload) is .Some(p) {
+            poraui.avatar(mut v, key, p.name, t, poraui.Avatar {
+                size: p.size
+                color: map_color(p.color)
+                ring: p.ring
+                soft: p.soft
+            })
+        }
+        return true
+    }
+    if kind == KIND_CARD {
+        if decode_card_props(payload) is .Some(p) {
+            poraui.card(mut v, key, t, poraui.Card {
+                level: map_surface(p.level)
+                width: map_sizing(p.width)
+                padding: p.padding
+                gap: p.gap
+                bordered: p.bordered
+                clip: p.clip
+            }) { mut v => draw_children(m, idx, mut v, depth + 1u32) }
+        }
+        return true
+    }
+    if kind == KIND_EMPTY_STATE {
+        if decode_empty_state_props(payload) is .Some(p) {
+            poraui.empty_state(mut v, key, t, poraui.EmptyState {
+                title: p.title
+                description: p.description
+                icon: map_icon(p.icon)
+                surface: map_surface(p.surface)
+                width: map_sizing(p.width)
+                padding: p.padding
+            }) { mut v => draw_children(m, idx, mut v, depth + 1u32) }
+        }
+        return true
+    }
+    if kind == KIND_PORA_ICON {
+        if decode_pora_icon_props(payload) is .Some(p) {
+            let icon = poraui.theme.IconName.parse(p.icon) ?? poraui.theme.IconName.Sparkles
+            let tint = match p.tint {
+                .Some(c) => map_rgba(c)
+                .None => t.foreground
+            }
+            poraui.pora_icon(mut v, key, icon, p.size, tint, p.label)
+        }
+        return true
+    }
+    if kind == KIND_PROGRESS_CIRCLE {
+        if decode_progress_circle_props(payload) is .Some(p) {
+            poraui.progress_circle(mut v, key, p.label, p.value, t, poraui.ProgressCircle {
+                size: p.size
+                color: map_color(p.color)
+                thickness: p.thickness
+                show_value: p.show_value
+                indeterminate: p.indeterminate
+                disabled: p.disabled
+            })
+        }
+        return true
+    }
+    if kind == KIND_SCROLL_SHADOW {
+        if decode_scroll_shadow_props(payload) is .Some(p) {
+            poraui.scroll_shadow(mut v, key, t, ui.Size { w: p.width, h: p.height }, p.fade) { mut v =>
+                draw_children(m, idx, mut v, depth + 1u32)
+            }
+        }
+        return true
+    }
+    if kind == KIND_SEPARATOR {
+        if decode_separator_props(payload) is .Some(p) {
+            poraui.separator(mut v, key, map_orientation(p.orientation), t)
+        }
+        return true
+    }
+    if kind == KIND_SKELETON {
+        if decode_skeleton_props(payload) is .Some(p) {
+            poraui.skeleton(mut v, key, t, p.width, p.height)
+        }
+        return true
+    }
+    if kind == KIND_SPINNER {
+        if decode_spinner_props(payload) is .Some(p) {
+            poraui.spinner(mut v, key, p.label, t, map_color(p.color), p.size)
+        }
+        return true
+    }
+    if kind == KIND_SURFACE {
+        if decode_surface_props(payload) is .Some(p) {
+            let layout = ui.Box {
+                w: map_sizing(p.width)
+                h: .Hug
+                pad: ui.Insets.all(p.padding)
+                gap: p.gap
+            }
+            poraui.surface(mut v, key, t, map_surface(p.level), layout) { mut v =>
+                draw_children(m, idx, mut v, depth + 1u32)
+            }
+        }
+        return true
+    }
+    if kind == KIND_TABLE {
+        if decode_table_props(payload) is .Some(p) {
+            if find_collection_idx(m, key) is .Some(ci) {
+                let k = key.clone()
+                poraui.table(mut v, key, m.collections[ci].collection, m.collections[ci].columns.view_of(), t, poraui.ListBox {
+                    width: map_sizing(p.width)
+                    row_height: p.row_height
+                    rows: p.visible_rows.to_u64()
+                    checkmarks: p.checkmarks
+                    disabled: p.disabled
+                }) { ev => BridgeMsg.CollectionEv { key: k.clone(), action_id: aid, event: ev } }
+            }
+        }
+        return true
+    }
+    if kind == KIND_TYPOGRAPHY {
+        if decode_typography_props(payload) is .Some(p) {
+            poraui.typography(mut v, key, t, poraui.Typography {
+                title: p.title
+                level: map_heading(p.level)
+                body: p.body
+                detail: p.detail
+                expression: p.expression
+            })
+        }
+        return true
+    }
+    if kind == KIND_TEXT {
+        if decode_text_props(payload) is .Some(p) {
+            let col: Option<poraui.core.RgbaColor> = match p.color {
+                .Some(c) => .Some(map_rgba(c))
+                .None => .None
+            }
+            poraui.text(mut v, key, p.value, t, poraui.Text {
+                size: p.size
+                muted: p.muted
+                color: col
+            })
+        }
+        return true
+    }
+    if kind == KIND_HEADING {
+        if decode_heading_props(payload) is .Some(p) {
+            poraui.heading(mut v, key, p.value, t, map_heading(p.level))
+        }
+        return true
+    }
+    if kind == KIND_CODE {
+        if decode_code_props(payload) is .Some(p) {
+            poraui.code(mut v, key, p.value, t)
+        }
+        return true
+    }
+
+    // --- Buttons family (17) ---
+    if kind == KIND_ACCORDION {
+        if decode_accordion_props(payload) is .Some(p) {
+            let items = map_items(p.items)
+            let exp = match find_selection_idx(m, key) {
+                .Some(si) => m.selections[si].selected
+                .None => poraui.core.SelectedKeys.new()
+            }
+            let k = key.clone()
+            poraui.accordion(mut v, key, items.view_of(), exp, t, poraui.Disclosure {
+                plain: p.plain
+                disabled: p.disabled
+                width: p.width
+            }) { i => BridgeMsg.ToggleGroupIndex { key: k.clone(), action_id: aid, index: i } }
+        }
+        return true
+    }
+    if kind == KIND_BADGE {
+        if decode_badge_props(payload) is .Some(p) {
+            poraui.badge(mut v, key, p.value, t, map_color(p.color)) { mut v =>
+                draw_children(m, idx, mut v, depth + 1u32)
+            }
+        }
+        return true
+    }
+    if kind == KIND_BREADCRUMBS {
+        if decode_breadcrumbs_props(payload) is .Some(p) {
+            let items = map_items(p.items)
+            let k = key.clone()
+            poraui.breadcrumbs(mut v, key, items.view_of(), t) { i =>
+                BridgeMsg.PickIndex { key: k.clone(), action_id: aid, index: i }
+            }
+        }
+        return true
+    }
+    if kind == KIND_BUTTON {
+        if decode_button_props(payload) is .Some(p) {
+            let lbl = p.label.clone()
+            poraui.button(mut v, key, p.label, t, poraui.Button {
+                variant: map_variant(p.variant)
+                color: map_color(p.color)
+                size: map_size(p.size)
+                radius: map_radius(p.radius)
+                icon: map_icon(p.icon)
+                trailing: p.trailing
+                icon_only: p.icon_only
+                disabled: p.disabled
+                pending: p.pending
+                full_width: p.full_width
+            }, BridgeMsg.ButtonActivate { action_id: aid, label: lbl })
+        }
+        return true
+    }
+    if kind == KIND_BUTTON_GROUP {
+        if decode_button_group_props(payload) is .Some(p) {
+            poraui.button_group(mut v, key, map_orientation(p.orientation)) { mut v =>
+                draw_children(m, idx, mut v, depth + 1u32)
+            }
+        }
+        return true
+    }
+    if kind == KIND_CHIP {
+        if decode_chip_props(payload) is .Some(p) {
+            poraui.chip(mut v, key, p.label, t, poraui.Chip {
+                color: map_color(p.color)
+                variant: map_chip_variant(p.variant)
+                size: map_size(p.size)
+                icon: map_icon(p.icon)
+                disabled: p.disabled
+            })
+        }
+        return true
+    }
+    if kind == KIND_CLOSE_BUTTON {
+        if decode_close_button_props(payload) is .Some(p) {
+            let lbl = p.label.clone()
+            poraui.close_button(mut v, key, p.label, t, BridgeMsg.ButtonActivate { action_id: aid, label: lbl })
+        }
+        return true
+    }
+    if kind == KIND_DISCLOSURE {
+        if decode_disclosure_props(payload) is .Some(p) {
+            let expanded = find_bool(m, key, p.expanded)
+            let k = key.clone()
+            poraui.disclosure(mut v, key, p.title, expanded, t, poraui.Disclosure {
+                plain: p.plain
+                disabled: p.disabled
+                width: p.width
+            }, BridgeMsg.ToggleBool { key: k, action_id: aid }) { mut v =>
+                draw_children(m, idx, mut v, depth + 1u32)
+            }
+        }
+        return true
+    }
+    if kind == KIND_DISCLOSURE_GROUP {
+        if decode_disclosure_group_props(payload) is .Some(p) {
+            let items = map_items(p.items)
+            let exp = match find_selection_idx(m, key) {
+                .Some(si) => m.selections[si].selected
+                .None => poraui.core.SelectedKeys.new()
+            }
+            let k = key.clone()
+            poraui.disclosure_group(mut v, key, items.view_of(), exp, t, poraui.DisclosureGroup {
+                allows_multiple_expanded: p.allows_multiple_expanded
+                disabled: p.disabled
+                separators: p.separators
+                plain: p.plain
+                width: p.width
+            }) { ev => BridgeMsg.DisclosureGroupEv { key: k.clone(), action_id: aid, event: ev } }
+        }
+        return true
+    }
+    if kind == KIND_KBD {
+        if decode_kbd_props(payload) is .Some(p) {
+            poraui.kbd(mut v, key, p.chord, t)
+        }
+        return true
+    }
+    if kind == KIND_LINK {
+        if decode_link_props(payload) is .Some(p) {
+            let lbl = p.label.clone()
+            poraui.link(mut v, key, p.label, map_color(p.color), p.disabled, t, BridgeMsg.ButtonActivate { action_id: aid, label: lbl })
+        }
+        return true
+    }
+    if kind == KIND_PAGINATION {
+        if decode_pagination_props(payload) is .Some(p) {
+            let page = find_index(m, key, p.page.to_u64())
+            let total = if p.total == 0u32 { 1u64 } else { p.total.to_u64() }
+            let k = key.clone()
+            poraui.pagination(mut v, key, page, total, t) { next =>
+                BridgeMsg.PickIndex { key: k.clone(), action_id: aid, index: next }
+            }
+        }
+        return true
+    }
+    if kind == KIND_TABS {
+        if decode_tabs_props(payload) is .Some(p) {
+            let items = map_items(p.items)
+            let active = find_index(m, key, p.active.to_u64())
+            let k = key.clone()
+            poraui.tabs(mut v, key, items.view_of(), active, t, poraui.Tabs {
+                orientation: map_orientation(p.orientation)
+                secondary: p.secondary
+                size: map_size(p.size)
+                disabled: p.disabled
+            }) { nav => BridgeMsg.PickNav { key: k.clone(), action_id: aid, nav } }
+        }
+        return true
+    }
+    if kind == KIND_TAG_GROUP {
+        if decode_tag_group_props(payload) is .Some(p) {
+            let items = map_items(p.items)
+            let sel = match find_selection_idx(m, key) {
+                .Some(si) => m.selections[si].selected
+                .None => poraui.core.SelectedKeys.new()
+            }
+            let k = key.clone()
+            poraui.tag_group(mut v, key, items.view_of(), sel, t) { i =>
+                BridgeMsg.ToggleGroupIndex { key: k.clone(), action_id: aid, index: i }
+            }
+        }
+        return true
+    }
+    if kind == KIND_TOGGLE_BUTTON {
+        if decode_toggle_button_props(payload) is .Some(p) {
+            let sel = find_bool(m, key, p.selected)
+            let k = key.clone()
+            poraui.toggle_button(mut v, key, p.label, sel, t, poraui.Button {
+                variant: map_variant(p.variant)
+                color: map_color(p.color)
+                size: map_size(p.size)
+                icon: map_icon(p.icon)
+                disabled: p.disabled
+            }, BridgeMsg.ToggleBool { key: k, action_id: aid })
+        }
+        return true
+    }
+    if kind == KIND_TOGGLE_BUTTON_GROUP {
+        if decode_toggle_button_group_props(payload) is .Some(p) {
+            let items = map_items(p.items)
+            let sel = match find_selection_idx(m, key) {
+                .Some(si) => m.selections[si].selected
+                .None => poraui.core.SelectedKeys.new()
+            }
+            let k = key.clone()
+            poraui.toggle_button_group(mut v, key, items.view_of(), sel, t, poraui.ToggleButtonGroup {
+                selection_mode: map_sel_mode(p.selection_mode)
+                orientation: map_orientation(p.orientation)
+                detached: p.detached
+                separators: p.separators
+                variant: map_variant(p.variant)
+                size: map_size(p.size)
+                disabled: p.disabled
+            }) { ev => BridgeMsg.ToggleButtonGroupEv { key: k.clone(), action_id: aid, event: ev } }
+        }
+        return true
+    }
+    if kind == KIND_TOOLBAR {
+        if decode_toolbar_props(payload) is .Some(p) {
+            poraui.toolbar(mut v, key, p.name, t) { mut v =>
+                draw_children(m, idx, mut v, depth + 1u32)
+            }
+        }
+        return true
+    }
+    false
+}

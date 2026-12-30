@@ -1,0 +1,557 @@
+/// Forms (19 catalog) and Overlays (12 catalog) binary widget lowering for `poraui.bridge`.
+namespace poraui.bridge
+
+priv fn sync_forms_overlays_node(
+    mut m: BridgeModel,
+    kind: u16,
+    key: str,
+    payload: [u8],
+    force: bool,
+) -> bool {
+    if kind == KIND_CHECKBOX {
+        if decode_checkbox_props(payload) is .Some(p) { sync_bool(mut m, key, p.checked, force) }
+        return true
+    }
+    if kind == KIND_CHECKBOX_GROUP {
+        if decode_checkbox_group_props(payload) is .Some(p) {
+            sync_selection(mut m, key, p.items, p.selected_keys, .Multiple, force)
+        }
+        return true
+    }
+    if kind == KIND_INPUT {
+        if decode_input_props(payload) is .Some(p) { sync_text(mut m, key, p.value, force) }
+        return true
+    }
+    if kind == KIND_INPUT_GROUP {
+        if decode_input_group_props(payload) is .Some(p) { sync_text(mut m, key, p.value, force) }
+        return true
+    }
+    if kind == KIND_INPUT_OTP {
+        if decode_input_otp_props(payload) is .Some(p) { sync_text(mut m, key, p.value, force) }
+        return true
+    }
+    if kind == KIND_LIST_BOX {
+        if decode_list_box_props(payload) is .Some(p) {
+            let empty_cols: Vec<TableColumnSpec> = []
+            sync_collection(mut m, key, p.items, p.selected_keys, map_sel_mode(p.selection_mode), empty_cols, force)
+        }
+        return true
+    }
+    if kind == KIND_NUMBER_FIELD {
+        if decode_number_field_props(payload) is .Some(p) {
+            sync_number(mut m, key, p.value, p.min, p.max, p.step, force)
+        }
+        return true
+    }
+    if kind == KIND_RADIO_GROUP {
+        if decode_radio_group_props(payload) is .Some(p) { sync_index(mut m, key, p.selected.to_u64(), force) }
+        return true
+    }
+    if kind == KIND_SEARCH_FIELD {
+        if decode_search_field_props(payload) is .Some(p) { sync_text(mut m, key, p.value, force) }
+        return true
+    }
+    if kind == KIND_SLIDER {
+        if decode_slider_props(payload) is .Some(p) { sync_float(mut m, key, p.value, force) }
+        return true
+    }
+    if kind == KIND_SWITCH {
+        if decode_switch_props(payload) is .Some(p) { sync_bool(mut m, key, p.checked, force) }
+        return true
+    }
+    if kind == KIND_SWITCH_GROUP {
+        if decode_switch_group_props(payload) is .Some(p) {
+            sync_selection(mut m, key, p.items, p.selected_keys, .Multiple, force)
+        }
+        return true
+    }
+    if kind == KIND_TEXT_AREA {
+        if decode_text_area_props(payload) is .Some(p) { sync_textarea(mut m, key, p.value, force) }
+        return true
+    }
+    if kind == KIND_ALERT_DIALOG {
+        if decode_alert_dialog_props(payload) is .Some(p) { sync_overlay(mut m, key, p.open, force) }
+        return true
+    }
+    if kind == KIND_AUTOCOMPLETE {
+        if decode_autocomplete_props(payload) is .Some(p) {
+            sync_picker(mut m, key, p.items, p.selected_key, p.open, force)
+        }
+        return true
+    }
+    if kind == KIND_COMBO_BOX {
+        if decode_combo_box_props(payload) is .Some(p) {
+            sync_picker(mut m, key, p.items, p.selected_key, p.open, force)
+        }
+        return true
+    }
+    if kind == KIND_COMMAND_PALETTE {
+        if decode_command_palette_props(payload) is .Some(p) {
+            sync_picker(mut m, key, p.items, .None, p.open, force)
+        }
+        return true
+    }
+    if kind == KIND_DRAWER {
+        if decode_drawer_props(payload) is .Some(p) { sync_overlay(mut m, key, p.open, force) }
+        return true
+    }
+    if kind == KIND_DROPDOWN {
+        if decode_dropdown_props(payload) is .Some(p) {
+            sync_picker(mut m, key, p.items, .None, p.open, force)
+        }
+        return true
+    }
+    if kind == KIND_HOVER_CARD {
+        if decode_hover_card_props(payload) is .Some(p) { sync_overlay(mut m, key, p.open, force) }
+        return true
+    }
+    if kind == KIND_MODAL {
+        if decode_modal_props(payload) is .Some(p) { sync_overlay(mut m, key, p.open, force) }
+        return true
+    }
+    if kind == KIND_POPOVER {
+        if decode_popover_props(payload) is .Some(p) { sync_overlay(mut m, key, p.open, force) }
+        return true
+    }
+    if kind == KIND_SELECT {
+        if decode_select_props(payload) is .Some(p) {
+            sync_picker(mut m, key, p.items, p.selected_key, p.open, force)
+        }
+        return true
+    }
+    if kind == KIND_TOOLTIP {
+        if decode_tooltip_props(payload) is .Some(p) { sync_overlay(mut m, key, p.open, force) }
+        return true
+    }
+    false
+}
+
+priv fn draw_forms_overlays_node(
+    m: BridgeModel,
+    idx: u64,
+    node: blood_bridge.TreeNode,
+    key: str,
+    payload: [u8],
+    mut v: ui.View<BridgeMsg>,
+    depth: u32,
+) -> bool {
+    let t = m.theme
+    let kind = node.kind
+    let aid = node.action_id
+
+    // --- Forms family (19) ---
+    if kind == KIND_CHECKBOX {
+        if decode_checkbox_props(payload) is .Some(p) {
+            let checked = find_bool(m, key, p.checked)
+            let k = key.clone()
+            poraui.checkbox(mut v, key, p.label, checked, t, poraui.Choice {
+                color: map_color(p.color)
+                size: map_size(p.size)
+                disabled: p.disabled
+                invalid: p.invalid
+                mixed: p.mixed
+            }, BridgeMsg.ToggleBool { key: k, action_id: aid })
+        }
+        return true
+    }
+    if kind == KIND_CHECKBOX_GROUP {
+        if decode_checkbox_group_props(payload) is .Some(p) {
+            let items = map_items(p.items)
+            let sel = match find_selection_idx(m, key) {
+                .Some(si) => m.selections[si].selected
+                .None => poraui.core.SelectedKeys.new()
+            }
+            let k = key.clone()
+            poraui.checkbox_group(mut v, key, items.view_of(), sel, t, poraui.Choice {
+                color: map_color(p.color)
+                size: map_size(p.size)
+                disabled: p.disabled
+                invalid: p.invalid
+            }) { i => BridgeMsg.ToggleGroupIndex { key: k.clone(), action_id: aid, index: i } }
+        }
+        return true
+    }
+    if kind == KIND_FIELD {
+        if decode_field_props(payload) is .Some(p) {
+            poraui.field(mut v, key, p.title, p.required_mark, t) { mut v =>
+                draw_children(m, idx, mut v, depth + 1u32)
+            }
+        }
+        return true
+    }
+    if kind == KIND_FIELDSET {
+        if decode_fieldset_props(payload) is .Some(p) {
+            poraui.fieldset(mut v, key, p.legend, t) { mut v =>
+                draw_children(m, idx, mut v, depth + 1u32)
+            }
+        }
+        return true
+    }
+    if kind == KIND_FORM {
+        if decode_form_props(payload) is .Some(p) {
+            let nm = p.name.clone()
+            poraui.form(mut v, key, p.name, t, BridgeMsg.ButtonActivate { action_id: aid, label: nm }) { mut v =>
+                draw_children(m, idx, mut v, depth + 1u32)
+            }
+        }
+        return true
+    }
+    if kind == KIND_INPUT {
+        if decode_input_props(payload) is .Some(p) {
+            let val = find_text(m, key, p.value)
+            let k = key.clone()
+            poraui.input(mut v, key, p.hint, val, t, poraui.Input {
+                width: map_sizing(p.width)
+                size: map_size(p.size)
+                disabled: p.disabled
+                invalid: p.invalid
+                secondary: p.secondary
+                icon: map_icon(p.icon)
+                clearable: p.clearable
+            }) { move next => BridgeMsg.EditText { key: k.clone(), action_id: aid, value: move next } }
+        }
+        return true
+    }
+    if kind == KIND_INPUT_GROUP {
+        if decode_input_group_props(payload) is .Some(p) {
+            let val = find_text(m, key, p.value)
+            let k = key.clone()
+            poraui.input_group(mut v, key, p.hint, val, poraui.Affixes {
+                prefix: p.prefix
+                suffix: p.suffix
+            }, t, poraui.Input {
+                width: map_sizing(p.width)
+                size: map_size(p.size)
+                disabled: p.disabled
+                invalid: p.invalid
+            }) { move next => BridgeMsg.EditText { key: k.clone(), action_id: aid, value: move next } }
+        }
+        return true
+    }
+    if kind == KIND_INPUT_OTP {
+        if decode_input_otp_props(payload) is .Some(p) {
+            let val = find_text(m, key, p.value)
+            let digits = if p.digits == 0u32 { 6u64 } else { p.digits.to_u64() }
+            let k = key.clone()
+            poraui.input_otp(mut v, key, val, digits, t, poraui.Input {
+                disabled: p.disabled
+                invalid: p.invalid
+            }) { move next => BridgeMsg.EditText { key: k.clone(), action_id: aid, value: move next } }
+        }
+        return true
+    }
+    if kind == KIND_LABEL {
+        if decode_label_props(payload) is .Some(p) {
+            poraui.label(mut v, key, p.value, p.required_mark, t)
+        }
+        return true
+    }
+    if kind == KIND_LIST_BOX {
+        if decode_list_box_props(payload) is .Some(p) {
+            if find_collection_idx(m, key) is .Some(ci) {
+                let k = key.clone()
+                poraui.list_box(mut v, key, m.collections[ci].collection, t, poraui.ListBox {
+                    width: map_sizing(p.width)
+                    row_height: p.row_height
+                    rows: p.visible_rows.to_u64()
+                    checkmarks: p.checkmarks
+                    disabled: p.disabled
+                }) { ev => BridgeMsg.CollectionEv { key: k.clone(), action_id: aid, event: ev } }
+            }
+        }
+        return true
+    }
+    if kind == KIND_METER {
+        if decode_meter_props(payload) is .Some(p) {
+            poraui.meter(mut v, key, p.label, p.value, t, poraui.Progress {
+                width: p.width
+                color: map_color(p.color)
+                show_value: p.show_value
+            })
+        }
+        return true
+    }
+    if kind == KIND_NUMBER_FIELD {
+        if decode_number_field_props(payload) is .Some(p) {
+            if find_number_idx(m, key) is .Some(ni) {
+                let k = key.clone()
+                poraui.number_field(mut v, key, p.name, m.numbers[ni].state, t, poraui.Input {
+                    width: map_sizing(p.width)
+                    disabled: p.disabled
+                    invalid: p.invalid
+                }) { move ev => BridgeMsg.EditNumber { key: k.clone(), action_id: aid, event: move ev } }
+            }
+        }
+        return true
+    }
+    if kind == KIND_PROGRESS_BAR {
+        if decode_progress_bar_props(payload) is .Some(p) {
+            poraui.progress_bar(mut v, key, p.label, p.value, t, poraui.Progress {
+                width: p.width
+                color: map_color(p.color)
+                show_value: p.show_value
+                disabled: p.disabled
+            })
+        }
+        return true
+    }
+    if kind == KIND_RADIO_GROUP {
+        if decode_radio_group_props(payload) is .Some(p) {
+            let items = map_items(p.items)
+            let sel = find_index(m, key, p.selected.to_u64())
+            let k = key.clone()
+            poraui.radio_group(mut v, key, items.view_of(), sel, t, poraui.Choice {
+                color: map_color(p.color)
+                size: map_size(p.size)
+                disabled: p.disabled
+                invalid: p.invalid
+            }) { nav => BridgeMsg.PickNav { key: k.clone(), action_id: aid, nav } }
+        }
+        return true
+    }
+    if kind == KIND_SEARCH_FIELD {
+        if decode_search_field_props(payload) is .Some(p) {
+            let val = find_text(m, key, p.value)
+            let k = key.clone()
+            poraui.search_field(mut v, key, p.hint, val, t, poraui.Input {
+                width: map_sizing(p.width)
+                size: map_size(p.size)
+                disabled: p.disabled
+            }) { move next => BridgeMsg.EditText { key: k.clone(), action_id: aid, value: move next } }
+        }
+        return true
+    }
+    if kind == KIND_SLIDER {
+        if decode_slider_props(payload) is .Some(p) {
+            let val = find_float(m, key, p.value)
+            let k = key.clone()
+            poraui.slider(mut v, key, p.label, val, t, poraui.Slider {
+                min: p.min
+                max: p.max
+                step: p.step
+                width: p.width
+                color: map_color(p.color)
+                disabled: p.disabled
+                show_label: p.show_label
+            }) { next => BridgeMsg.SlideValue { key: k.clone(), action_id: aid, value: next } }
+        }
+        return true
+    }
+    if kind == KIND_SWITCH {
+        if decode_switch_props(payload) is .Some(p) {
+            let checked = find_bool(m, key, p.checked)
+            let k = key.clone()
+            poraui.switch(mut v, key, p.label, checked, t, poraui.Choice {
+                color: map_color(p.color)
+                size: map_size(p.size)
+                disabled: p.disabled
+            }, BridgeMsg.ToggleBool { key: k, action_id: aid })
+        }
+        return true
+    }
+    if kind == KIND_SWITCH_GROUP {
+        if decode_switch_group_props(payload) is .Some(p) {
+            let items = map_items(p.items)
+            let sel = match find_selection_idx(m, key) {
+                .Some(si) => m.selections[si].selected
+                .None => poraui.core.SelectedKeys.new()
+            }
+            let k = key.clone()
+            poraui.switch_group(mut v, key, items.view_of(), sel, t, poraui.SwitchGroup {
+                label: p.label
+                description: p.description
+                error: p.error
+                orientation: map_orientation(p.orientation)
+                choice: poraui.Choice {
+                    color: map_color(p.color)
+                    disabled: p.disabled
+                }
+            }) { i => BridgeMsg.ToggleGroupIndex { key: k.clone(), action_id: aid, index: i } }
+        }
+        return true
+    }
+    if kind == KIND_TEXT_AREA {
+        if decode_text_area_props(payload) is .Some(p) {
+            if find_textarea_idx(m, key) is .Some(ti) {
+                let k = key.clone()
+                poraui.text_area(mut v, key, p.name, m.text_areas[ti].state, p.height, t, poraui.Input {
+                    width: map_sizing(p.width)
+                    disabled: p.disabled
+                    invalid: p.invalid
+                }) { move ch => BridgeMsg.EditTextArea { key: k.clone(), action_id: aid, change: move ch } }
+            }
+        }
+        return true
+    }
+
+    // --- Overlays family (12) ---
+    if kind == KIND_ALERT_DIALOG {
+        if decode_alert_dialog_props(payload) is .Some(p) {
+            if find_overlay_open(m, key, p.open) {
+                let k = key.clone()
+                let cf = p.confirm.clone()
+                poraui.alert_dialog(mut v, key, t, poraui.AlertDialog {
+                    backdrop: map_backdrop(p.backdrop)
+                    title: p.title
+                    detail: p.detail
+                    confirm: p.confirm
+                    cancel: p.cancel
+                    destructive: p.destructive
+                }, BridgeMsg.DismissOverlay { key: k.clone(), action_id: aid, reason: "cancel" }, BridgeMsg.ConfirmOverlay { key: k, action_id: aid, label: cf })
+            }
+        }
+        return true
+    }
+    if kind == KIND_AUTOCOMPLETE {
+        if decode_autocomplete_props(payload) is .Some(p) {
+            if find_picker_idx(m, key) is .Some(pi) {
+                let k = key.clone()
+                poraui.autocomplete(mut v, key, p.label, m.pickers[pi].state, t, poraui.Picker {
+                    width: p.width
+                    rows: p.rows.to_u64()
+                    disabled: p.disabled
+                }) { move ev => BridgeMsg.PickerEv { key: k.clone(), action_id: aid, event: move ev } }
+            }
+        }
+        return true
+    }
+    if kind == KIND_COMBO_BOX {
+        if decode_combo_box_props(payload) is .Some(p) {
+            if find_picker_idx(m, key) is .Some(pi) {
+                let k = key.clone()
+                poraui.combo_box(mut v, key, p.label, m.pickers[pi].state, t, poraui.Picker {
+                    width: p.width
+                    rows: p.rows.to_u64()
+                    disabled: p.disabled
+                }) { move ev => BridgeMsg.PickerEv { key: k.clone(), action_id: aid, event: move ev } }
+            }
+        }
+        return true
+    }
+    if kind == KIND_COMMAND_PALETTE {
+        if decode_command_palette_props(payload) is .Some(p) {
+            if find_picker_idx(m, key) is .Some(pi) {
+                let k = key.clone()
+                poraui.command_palette(mut v, key, m.pickers[pi].state, t, poraui.Picker {
+                    backdrop: map_backdrop(p.backdrop)
+                    width: p.width
+                    rows: p.rows.to_u64()
+                }) { move ev => BridgeMsg.PickerEv { key: k.clone(), action_id: aid, event: move ev } }
+            }
+        }
+        return true
+    }
+    if kind == KIND_DRAWER {
+        if decode_drawer_props(payload) is .Some(p) {
+            if find_overlay_open(m, key, p.open) {
+                let k = key.clone()
+                poraui.drawer(mut v, key, p.title, map_drawer_side(p.side), t, poraui.Panel {
+                    backdrop: map_backdrop(p.backdrop)
+                    width: p.width
+                    height: p.height
+                }, BridgeMsg.DismissOverlay { key: k, action_id: aid, reason: "drawer" }) { mut v =>
+                    draw_children(m, idx, mut v, depth + 1u32)
+                }
+            }
+        }
+        return true
+    }
+    if kind == KIND_DROPDOWN {
+        if decode_dropdown_props(payload) is .Some(p) {
+            if find_picker_idx(m, key) is .Some(pi) {
+                let k = key.clone()
+                poraui.dropdown(mut v, key, p.label, m.pickers[pi].state, t, poraui.Picker {
+                    width: p.width
+                    disabled: p.disabled
+                }) { move ev => BridgeMsg.PickerEv { key: k.clone(), action_id: aid, event: move ev } }
+            }
+        }
+        return true
+    }
+    if kind == KIND_HOVER_CARD {
+        if decode_hover_card_props(payload) is .Some(p) {
+            if find_overlay_open(m, key, p.open) {
+                let k = key.clone()
+                poraui.hover_card(mut v, key, t, poraui.Popover {
+                    anchor: map_rect(p.anchor)
+                    placement: map_placement(p.placement)
+                    width: p.width
+                    height: p.height
+                }, BridgeMsg.DismissOverlay { key: k, action_id: aid, reason: "hover_card" }) { mut v =>
+                    draw_children(m, idx, mut v, depth + 1u32)
+                }
+            }
+        }
+        return true
+    }
+    if kind == KIND_MODAL {
+        if decode_modal_props(payload) is .Some(p) {
+            if find_overlay_open(m, key, p.open) {
+                let k = key.clone()
+                poraui.modal(mut v, key, p.title, t, poraui.Panel {
+                    backdrop: map_backdrop(p.backdrop)
+                    width: p.width
+                    height: p.height
+                }, BridgeMsg.DismissOverlay { key: k, action_id: aid, reason: "modal" }) { mut v =>
+                    draw_children(m, idx, mut v, depth + 1u32)
+                }
+            }
+        }
+        return true
+    }
+    if kind == KIND_POPOVER {
+        if decode_popover_props(payload) is .Some(p) {
+            if find_overlay_open(m, key, p.open) {
+                let k = key.clone()
+                poraui.popover(mut v, key, t, poraui.Popover {
+                    anchor: map_rect(p.anchor)
+                    placement: map_placement(p.placement)
+                    width: p.width
+                    height: p.height
+                }, BridgeMsg.DismissOverlay { key: k, action_id: aid, reason: "popover" }) { mut v =>
+                    draw_children(m, idx, mut v, depth + 1u32)
+                }
+            }
+        }
+        return true
+    }
+    if kind == KIND_SELECT {
+        if decode_select_props(payload) is .Some(p) {
+            if find_picker_idx(m, key) is .Some(pi) {
+                let k = key.clone()
+                poraui.select(mut v, key, p.label, m.pickers[pi].state, t, poraui.Picker {
+                    width: p.width
+                    rows: p.rows.to_u64()
+                    disabled: p.disabled
+                }) { move ev => BridgeMsg.PickerEv { key: k.clone(), action_id: aid, event: move ev } }
+            }
+        }
+        return true
+    }
+    if kind == KIND_TOAST {
+        if decode_toast_props(payload) is .Some(p) {
+            let k = key.clone()
+            poraui.toast(mut v, poraui.Toast {
+                key: key.clone()
+                title: p.title
+                detail: p.detail
+                color: map_color(p.color)
+            }, t, BridgeMsg.DismissOverlay { key: k, action_id: aid, reason: "toast" })
+        }
+        return true
+    }
+    if kind == KIND_TOOLTIP {
+        if decode_tooltip_props(payload) is .Some(p) {
+            if find_overlay_open(m, key, p.open) {
+                let k = key.clone()
+                poraui.tooltip(mut v, key, p.message, t, poraui.Popover {
+                    anchor: map_rect(p.anchor)
+                    placement: map_placement(p.placement)
+                    width: p.width
+                }, BridgeMsg.DismissOverlay { key: k, action_id: aid, reason: "tooltip" })
+            }
+        }
+        return true
+    }
+    false
+}

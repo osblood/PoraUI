@@ -20,15 +20,25 @@ def stage(folder):
     if os.environ.get("GITHUB_REF_NAME") != "v" + VERSION:
         raise SystemExit("Tag and documented library version must match")
     verify_current(VERSION)
-    expected = {
-        f"poraui-blood-gallery-{VERSION}-{triple}"
-        for triple in (
-            "aarch64-apple-darwin",
-            "x86_64-pc-windows-msvc.exe",
-            "x86_64-unknown-linux-gnu",
-            "aarch64-unknown-linux-gnu",
-        )
-    } | {"wasm32-web.tar.gz"}
+    bridge_triples = (
+        ("aarch64-apple-darwin", ".dylib"),
+        ("x86_64-pc-windows-msvc", ".dll"),
+        ("x86_64-unknown-linux-gnu", ".so"),
+        ("aarch64-unknown-linux-gnu", ".so"),
+    )
+    expected = (
+        {
+            f"poraui-blood-gallery-{VERSION}-{triple}"
+            for triple in (
+                "aarch64-apple-darwin",
+                "x86_64-pc-windows-msvc.exe",
+                "x86_64-unknown-linux-gnu",
+                "aarch64-unknown-linux-gnu",
+            )
+        }
+        | {f"poraui-bridge-{VERSION}-{triple}{ext}" for triple, ext in bridge_triples}
+        | {"poraui_bridge.h", "wasm32-web.tar.gz"}
+    )
     found = {f.name for f in folder.iterdir()}
     if expected != found:
         raise SystemExit(f"Unexpected or missing artifacts {sorted(expected ^ found)}")

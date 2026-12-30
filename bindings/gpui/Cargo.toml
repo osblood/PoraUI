@@ -5,20 +5,12 @@ members = [
     "crates/poraui-gpui-theme",
     "crates/poraui-gpui-components",
     "crates/poraui-gpui",
-    "crates/poraui-gpui-web",
-    "gallery",
-    "examples/hello-button",
-    "examples/form",
-    "examples/theme-switch",
-    "examples/desktop-workbench",
+    "examples/mode-a-studio",
+    "examples/mode-b-widgets",
 ]
 
-# No `exclude` table: the workspace has no generated source trees. (An earlier
-# revision materialized patched GPUI sources into a gitignored `.vendor/`
-# root; that mechanism is retired -- see `docs/upstream/retired-patches/`.)
-
 [workspace.package]
-version = "0.17.1"
+version = "0.3.0"
 edition = "2024"
 rust-version = "1.101"
 license = "Apache-2.0"
@@ -28,77 +20,13 @@ keywords = ["gpui", "gui", "components", "poraui", "desktop"]
 categories = ["gui"]
 
 [workspace.dependencies]
-# GPUI comes from the official published `gpui` and `gpui_platform` crates;
-# `0.3.0` snapshots `zed@d68056d`. A git dependency can never be published to
-# crates.io, so a Zed git rev would make `poraui-gpui` structurally unpublishable.
-#
-# The pin is exact (`=`): GPUI is a 0.x crate whose point releases can change
-# renderer or API behavior, so a caret would let a downstream build resolve
-# GPUI code this workspace never tested. `.shots/package_audit.py` rejects a
-# non-`=` requirement. Deliberately no patched renderer, accessibility, or
-# web-platform forks -- see `docs/upstream/retired-patches/` for what was
-# carried before and why it moved into component-level workarounds plus
-# upstream PRs instead. An ordinary downstream application using PoraUI
-# components and `poraui-gpui::actions!` therefore needs nothing but `poraui-gpui`
-# itself (crates invoking GPUI proc-macros like `#[gpui::test]` or
-# `#[derive(IntoElement)]` also list `gpui = "=0.3.0"`): no materialization
-# step, no hooks.
-#
-# `gpui_platform_web` is deliberately absent. It still reaches the graph only as
-# `gpui_platform`'s wasm32 dependency, and `gpui_platform` forwards
-# `gpui_platform_web`'s `multithreaded` default instead of forcing it
-# (zed#65289). This workspace turns `gpui_platform`'s defaults off, so the
-# wasm32 build has no `wasm_thread` (`#![feature]`) and builds on the pinned
-# stable toolchain; the multi-threaded web platform is the facade's opt-in
-# `multithreaded` feature. See `docs/upstream/gpui-web-scroll-and-ime.md`
-# for the known limitations the single-threaded platform accepts.
 gpui = { version = "=0.3.0" }
 gpui_platform = { version = "=0.3.0", default-features = false, features = ["font-kit", "x11", "wayland", "runtime_shaders"] }
-# GPUI already uses image 0.25. Build raw colour planes without enabling codecs.
-image = { version = "0.25.10", default-features = false }
-icu_calendar = { version = "=2.4.0", default-features = false, features = ["compiled_data"] }
-icu_datetime = { version = "=2.4.0", default-features = false, features = ["compiled_data"] }
-icu_locale_core = "=2.4.0"
-icu_locale = "=2.4.0"
-# "js" is required on wasm32-unknown-unknown: without it, any current-time
-# lookup (`jiff::Zoned::now()` and friends, used by Calendar, DatePicker and
-# TimeField) panics at runtime with "getting the current time in
-# wasm32-unknown-unknown is not possible with just the standard library". That
-# is a runtime panic in the browser, not a compile error, so nothing else in
-# the build catches its absence. The feature only adds `wasm-bindgen`/`js-sys`
-# as optional dependencies that jiff itself gates to wasm targets internally,
-# so it is a no-op on native.
-jiff = { version = "0.2", features = ["js"] }
-# The platform's date/time locale (`poraui-gpui-components/src/system_locale.rs`),
-# which replaced `locale_config` and its `objc`/`objc-foundation` -> `block`
-# 0.1.6 chain. All three are already in the GPUI graph at these versions:
-# objc2-foundation (macOS region, `NSLocale`), windows-registry (Windows
-# regional format) and sys-locale (the preferred-language fallbacks).
-objc2-foundation = { version = "0.3.2", default-features = false, features = ["std", "NSLocale", "NSString"] }
-sys-locale = "0.3.2"
-windows-registry = "0.6.1"
-web-time = "=1.1.0"
-# Extended grapheme cluster boundaries for caret motion and deletion in the
-# text fields, so Backspace never splits an emoji or a combining sequence.
-# Already in the graph through GPUI; MIT OR Apache-2.0.
-unicode-segmentation = "1.13"
-# Property tests for the pure list-navigation and selection cores
-# (`poraui-gpui-components/src/{list_nav,selection}.rs`). Dev-only. Default
-# features (`std`, `fork`, `timeout`, `bit-set`) are off except `std`: the
-# cores are pure functions, so neither process forking nor a timeout thread
-# is needed, and the rusty-fork/tempfile chain stays out of the graph.
-proptest = { version = "1", default-features = false, features = ["std"] }
-prettyplease = "0.3.0"
-syn = { version = "3.0.9", features = ["full", "parsing"] }
-poraui-gpui-core = { version = "0.17.1", path = "crates/poraui-gpui-core" }
-poraui-gpui-theme = { version = "0.17.1", path = "crates/poraui-gpui-theme" }
-poraui-gpui-components = { version = "0.17.1", path = "crates/poraui-gpui-components" }
-poraui-gpui = { version = "0.17.1", path = "crates/poraui-gpui" }
-poraui-gpui-gallery = { version = "0.17.1", path = "gallery" }
+poraui-gpui-core = { version = "0.3.0", path = "crates/poraui-gpui-core" }
+poraui-gpui-theme = { version = "0.3.0", path = "crates/poraui-gpui-theme" }
+poraui-gpui-components = { version = "0.3.0", path = "crates/poraui-gpui-components" }
+poraui-gpui = { version = "0.3.0", path = "crates/poraui-gpui" }
 
-# Lint policy lives here so every crate gets the same one via
-# `lints.workspace = true`; a crate that forgets that line is the only way to
-# drift. `.shots/lint.sh` is the gate that enforces it.
 [workspace.lints.rust]
 unsafe_code = "deny"
 rust_2018_idioms = { level = "warn", priority = -1 }
@@ -106,38 +34,16 @@ unused_qualifications = "warn"
 
 [workspace.lints.clippy]
 all = { level = "warn", priority = -1 }
-
-# Every prop builder is named after its v3 prop and consumes `self`, so
-# `isDisabled` ports to `fn is_disabled(mut self, ..) -> Self`. `extra_audit.py`
-# checks those names against v3's tables; renaming them to satisfy the lint
-# would fail the parity audit instead.
 wrong_self_convention = "allow"
-
-# Would rewrite `.when_some(top, |b, t| b.top(t))` into
-# `.when_some(top, gpui::Styled::top)`, naming a trait path that appears
-# nowhere else in the codebase. The fluent closure is the house style.
 redundant_closure_for_method_calls = "allow"
-
-# Rust 2024 makes let chains available, so `collapsible_if` asks to rewrite
-# established nested control flow across the component tree. That mechanical
-# churn does not improve the v3 port and obscures behavioural diffs.
 collapsible_if = "allow"
 
-# Left in the tree by accident, never on purpose.
 dbg_macro = "deny"
 todo = "warn"
-
-# An `#[allow]` never reports when it stops being needed; `#[expect]` does.
-# Every suppression is an expectation with a reason a reader can check.
 allow_attributes = "warn"
 allow_attributes_without_reason = "warn"
-
-# Colour math is f32 all the way down; `==` on a float is a real bug here.
 float_cmp = "warn"
 
-# Selected pedantic/nursery lints. The whole `pedantic` group is too noisy for
-# a builder-heavy UI library (every `pub fn size(mut self, ..)` trips
-# `must_use_candidate`), so the useful members are named individually.
 cloned_instead_of_copied = "warn"
 explicit_iter_loop = "warn"
 implicit_clone = "warn"
@@ -153,17 +59,7 @@ unnested_or_patterns = "warn"
 
 [profile.dev]
 opt-level = 1
-# Line tables instead of full debug info: enough for a backtrace with file and
-# line, without the multi-gigabyte PDBs. Full `debug = true` filled the disk on
-# a build with ten test binaries -- the link failed with a bare
-# `link.exe: exit code 1318`, which reads as a toolchain fault rather than as
-# "no space left". Linking goes through `rust-lld` (see .cargo/config.toml),
-# which also sidesteps the old MSVC linker's PDB quirks.
 debug = "line-tables-only"
-# Rebuilds after a one-file edit take a fraction of the time. This was off while
-# finalizing a session directory failed with "os error 5" on every run; repeated
-# builds in a private folder (.cargo/config.toml) no longer show it. If it comes
-# back, set CARGO_INCREMENTAL=0. CI keeps this off (.github/actions/rust-env).
 incremental = true
 
 [profile.dev.package."*"]
@@ -175,10 +71,3 @@ opt-level = "z"
 lto = "fat"
 codegen-units = 1
 strip = "symbols"
-
-# No `[patch.crates-io]` table: PoraUI builds on the published `gpui` and
-# `gpui_platform` crates as-is, so an ordinary downstream app needs only
-# `poraui-gpui` and `cargo` works in a fresh clone with no setup step. The retired
-# renderer, accessibility, and web-platform deviations live under
-# `docs/upstream/retired-patches/` for the upstream-PR effort only; they are
-# not wired into any build.

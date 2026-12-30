@@ -1,6 +1,6 @@
 Package {
     name: "poraui.core"
-    version: "0.2.0"
+    version: "0.3.0"
     caps: []
     deps: [
         Dep { name: "color", source: .Blood }

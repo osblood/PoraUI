@@ -1,4 +1,4 @@
-# Pora.UI (Blood)
+# PoraUI (Blood)
 
 Use Blood 0.0.25 and qualified names in the poraui namespace.
 Blood has no import statement. Desktop main provides ui.WindowHost.
@@ -25,9 +25,9 @@ Package {
     deps: [
         Dep { name: "ui", source: .Blood, allow_ffi: true, allow_callbacks: ["blood_ui_live_relayout_cb"] }
         Dep { name: "ui.app", source: .Blood, allow_ffi: true }
-        Dep { name: "poraui.core", source: .Git { url: "https://github.com/Porabuild/PoraUI.git", tag: "v0.2.0", path: "bindings/blood/packages/core" } }
-        Dep { name: "poraui.theme", source: .Git { url: "https://github.com/Porabuild/PoraUI.git", tag: "v0.2.0", path: "bindings/blood/packages/theme" } }
-        Dep { name: "poraui", source: .Git { url: "https://github.com/Porabuild/PoraUI.git", tag: "v0.2.0", path: "bindings/blood/packages/components" } }
+        Dep { name: "poraui.core", source: .Git { url: "https://github.com/Porabuild/PoraUI.git", tag: "v0.3.0", path: "bindings/blood/packages/core" } }
+        Dep { name: "poraui.theme", source: .Git { url: "https://github.com/Porabuild/PoraUI.git", tag: "v0.3.0", path: "bindings/blood/packages/theme" } }
+        Dep { name: "poraui", source: .Git { url: "https://github.com/Porabuild/PoraUI.git", tag: "v0.3.0", path: "bindings/blood/packages/components" } }
     ]
 }
 ```
@@ -7115,7 +7115,7 @@ pub fn main() -> u8
 
 ### poraui.core_ffi.poraui_core_abi_version
 
-Monotonic ABI version for the Pora.UI Blood canonical core bridge.
+Monotonic ABI version for the PoraUI Blood canonical core bridge.
 
 ```text
 pub fn poraui_core_abi_version() -> u32

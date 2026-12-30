@@ -3,8 +3,8 @@ name: poraui-gpui
 description: "PoraUI — native Rust/GPUI port of PoraUI. Use when building GPUI UIs with PoraUI: ThemeProvider, ThemeBuilder::components, named recipes, Buttons, forms, overlays, or reading crate docs. Keywords: PoraUI, poraui-gpui, GPUI, PoraUI, ThemeBuilder, recipe."
 metadata:
   author: poraui-gpui
-  source: https://github.com/Porabuild/PoraUI/blob/master/skills/poraui/SKILL.md
-  version: "0.17.1"
+  source: https://github.com/Porabuild/PoraUI/blob/main/bindings/gpui/skills/poraui-gpui/SKILL.md
+  version: "0.3.0"
 ---
 
 # PoraUI Development Guide
@@ -45,7 +45,13 @@ when consuming the published crate. The facade re-exports official `gpui` and
 `gpui_platform` at `=0.3.0`.
 
 ```toml
-poraui-gpui = "0.17"
+poraui-gpui = { git = "https://github.com/Porabuild/PoraUI.git", tag = "v0.3.0" }
+```
+
+Fetch the matching prebuilt `poraui_bridge` runtime cdylib for Mode B widgets:
+
+```sh
+python3 scripts/fetch_runtime.py --version 0.3.0
 ```
 
 Use `poraui_gpui::actions!` for unit actions. Direct GPUI proc-macros such as

@@ -9,6 +9,17 @@ Lock {
       path: "pkg/abi"
     }
     LockedDep {
+      name: "blood_bridge"
+      url: "https://github.com/Porabuild/blood-bridge.git"
+      version: "0.1.2"
+      ref: "refs/tags/v0.1.2"
+      commit: "f2e461e3a19466a313f49d868c061a3c39cba068"
+      hash: "blake3:18869ed7be652195c907ba4f9d716456e4601ef16ef31c2614c7ba5b5b5cb9f3"
+      path: "blood/bridge"
+      deps: ["ui", "ui.web"]
+      allow_ffi: true
+    }
+    LockedDep {
       name: "color"
       url: "https://github.com/anomalyco/blood.git"
       version: "0.1.0"

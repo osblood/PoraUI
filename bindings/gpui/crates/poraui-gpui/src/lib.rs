@@ -1,211 +1,91 @@
-//! # PoraUI
+//! # Pora.UI for GPUI (`poraui-gpui`)
 //!
-//! Beautiful, fast and modern cross-platform Rust UI library — the GPUI
-//! compatibility binding of [Pora.UI](https://github.com/Porabuild/PoraUI) for
-//! [GPUI](https://gpui.rs).
+//! Thin GPUI (`=0.3.0`) binding powered by Pora.UI's single canonical Blood
+//! component library (`bindings/blood/packages/components`) via `blood-bridge`,
+//! `blood-bridge-gpui`, and `tools/blood-bindgen`.
 //!
-//! This crate is the single dependency an application needs. GPUI itself ships
-//! as a family of crates that move together (`gpui`, `gpui_platform`, and
-//! their per-platform backends, `=0.3.0`); this
-//! crate depends on the matching set and re-exports it, so `Cargo.toml` names
-//! `poraui-gpui` alone and nothing else for ordinary apps using PoraUI
-//! components and [`actions!`]. Downstream crates that directly invoke GPUI
-//! proc-macros (`#[gpui::test]`, `#[derive(IntoElement)]`, `#[derive(Action)]`,
-//! etc.) must also list `gpui = "=0.3.0"` in `[dev-dependencies]` or
-//! `[dependencies]` because `gpui-macros 0.3.0` expands to `::gpui::...`.
-//! `use poraui_gpui::*;` **is** GPUI, and each layer is reachable by name:
+//! Two first-class execution modes run over one versioned `blood_bridge_*` C-ABI:
+//! - **Mode A (Whole-Module Embed)**: Mount any Blood `ui.App<Msg>` cdylib as a
+//!   fast compiled backend + UI driver via [`PoraGpuiView`], typed binary RPCs,
+//!   semantic events, and native GPUI `NativeSlot` portals.
+//! - **Mode B (82/82 Individual Widgets)**: Compose all 82/82 catalog Pora.UI
+//!   components (plus `Text`, `Heading`, `Code`) via generated builders
+//!   (`Button`, `Select`, `Switch`, `BarChart`, `Modal`, `Table`, `Calendar`, ...)
+//!   with intrinsic measurement (`Window::request_keyed_measured_layout`) and
+//!   window-root `gpui::deferred` overlay portals.
 //!
-//! | Path                        | Crate                 | Feature                    |
-//! | --------------------------- | --------------------- | -------------------------- |
-//! | `poraui_gpui::*`, [`gpui`]     | `gpui`                | always                     |
-//! | [`platform`], [`application`] | `gpui_platform`     | always                     |
-//! | `web`                       | `gpui_platform`       | always, `cfg(wasm)` only   |
-//! | [`core`]                    | `poraui-gpui-core`       | `core` (via `theme`)       |
-//! | [`theme`]                   | `poraui-gpui-theme`      | `theme` (via `components`) |
-//! | [`components`], `poraui_gpui::*` | `poraui-gpui-components` | `components` (**on**)    |
-//! | [`anim`], [`extend`]        | `poraui-gpui-components` | `components` (**on**)      |
-//!
-//! The remaining features carry no layer of their own and only forward:
-//!
-//! | Feature        | Forwards to                                          |
-//! | -------------- | ---------------------------------------------------- |
-//! | `test-support` | `gpui/test-support`, `gpui_platform/test-support`; adds `poraui_gpui::test` |
-//! | `profiler`     | `gpui/profiler`                                      |
-//! | `serde`        | `poraui-gpui-theme/serde` (`ThemeDocument`, theme files) |
-//! | `watch`        | `poraui-gpui-theme/watch` (`watch_themes_dir`, theme hot reload; implies `serde`) |
-//! | `multithreaded` | `gpui_platform/multithreaded` (GPUI's multi-threaded web platform; wasm32 only, needs nightly + cross-origin isolation) |
-//!
-//! There is no separate assets or icons feature: the SVG icons PoraUI's own
-//! component chrome draws (the [`components::icons`] paths) and the public
-//! Lucide set ([`IconName`], drawn with [`Icon`]) are embedded in
-//! `poraui-gpui-components` (see [`components::assets`]), not a separable crate,
-//! so they arrive with the `components` feature and cost nothing to a build
-//! that leaves that feature off.
-//!
-//! ## A whole application, one dependency
-//!
-//! [`application`] opens the platform, [`init`] initializes the enabled
-//! layers, and [`PoraUiGpuiAssets`] supplies the icons. Ordinary applications
-//! need no `gpui` or `gpui_platform` dependency (only crates invoking GPUI
-//! proc-macros such as `#[gpui::test]` or `#[derive(IntoElement)]` directly
-//! add `gpui = "=0.3.0"`):
+//! ## Example (Mode B — Typed Blood-Backed Widget Tree)
 //!
 //! ```
-//! use poraui_gpui::*;
+//! # #[cfg(feature = "components")]
+//! # {
+//! use poraui_gpui::{
+//!     BarChart, Button, ButtonVariant, ChartSeriesSpec, ContainerProps, ItemSpec,
+//!     NodeId, Select, Switch, WidgetTree,
+//! };
 //!
-//! actions!(demo, [Quit]);
+//! let mut tree = WidgetTree::new();
+//! let root = tree.stack(NodeId::ROOT, ContainerProps::default());
+//! let _ = Select::new(1, "Region")
+//!     .items(vec![
+//!         ItemSpec { key: "us".into(), label: "US-East".into(), ..ItemSpec::default() },
+//!         ItemSpec { key: "eu".into(), label: "EU-West".into(), ..ItemSpec::default() },
+//!     ])
+//!     .push(&mut tree, root);
+//! let _ = Switch::new(2, "Notifications").checked(true).push(&mut tree, root);
+//! let _ = BarChart::new(3, "Latency")
+//!     .categories(vec!["P50".into(), "P95".into()])
+//!     .series(vec![ChartSeriesSpec {
+//!         label: "ms".into(),
+//!         values: vec![12.0, 48.0],
+//!         ..ChartSeriesSpec::default()
+//!     }])
+//!     .push(&mut tree, root);
+//! let _ = Button::new(4, "Deploy")
+//!     .variant(ButtonVariant::Primary)
+//!     .push(&mut tree, root);
 //!
-//! struct Hello;
-//!
-//! impl Render for Hello {
-//!     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-//!         app_focus_root(
-//!             div()
-//!                 .size_full()
-//!                 .bg(cx.colors().background)
-//!                 .text_color(cx.colors().foreground)
-//!                 .child(Button::new("save").label("Save changes")),
-//!             window,
-//!             cx,
-//!         )
-//!     }
-//! }
-//!
-//! fn open() {
-//!     application().with_assets(PoraUiGpuiAssets).run(|cx: &mut App| {
-//!         poraui_gpui::init(cx);
-//!         let bounds = Bounds::centered(None, size(px(1280.), px(820.)), cx);
-//!         cx.open_window(
-//!             WindowOptions {
-//!                 window_bounds: Some(WindowBounds::Windowed(bounds)),
-//!                 ..Default::default()
-//!             },
-//!             |_, cx| cx.new(|_| Hello),
-//!         )
-//!         .detach_and_log_err(cx);
-//!     });
-//! }
-//!
-//! fn main() {
-//!     // `open` is compiled, not run: a doctest must not open a real window.
-//!     let _ = open;
-//! }
-//! ```
-//!
-//! ## Two globs, one root
-//!
-//! The root re-exports GPUI *and* the component library, and eight names exist
-//! in both: `ColorSpace`, `FontWeight`, `Menu`, `MenuItem`, `Orientation`,
-//! [`Size`], `Surface` and `TextAlign`. At this crate's root the PoraUI
-//! spelling wins, because that is the one the component builders take —
-//! [`Size`] is PoraUI's `sm`/`md`/`lg` scale, not a geometric width/height
-//! pair. GPUI's eight keep the `gpui::` path they already have everywhere
-//! else: `gpui::Size`, `gpui::FontWeight`, and so on.
-//!
-//! ```
-//! use poraui_gpui::*;
-//!
-//! // PoraUI's scale at the root...
-//! assert_eq!(Size::default(), Size::Md);
-//! // ...and GPUI's geometry a path away.
-//! let extent: gpui::Size<Pixels> = size(px(320.), px(240.));
-//! assert_eq!(extent.width, px(320.));
-//! ```
-//!
-//! [`prelude`] is the narrow import: it carries GPUI's *prelude* rather than
-//! all of GPUI, so nothing in it collides with anything else in it.
-//!
-//! ```
-//! use poraui_gpui::prelude::*;
-//!
-//! assert_eq!(Size::default(), Size::Md);
+//! assert_eq!(tree.len(), 5);
+//! # }
 //! ```
 
 #![warn(missing_docs)]
 
-// Everything in GPUI itself, so `use poraui_gpui::*;` is enough to get started.
-// With the `test-support` feature the glob also carries GPUI's `test`
-// attribute macro, so a test module has to import explicitly (or add
-// `use core::prelude::v1::test;`) to keep the built-in `#[test]`.
-pub use ::gpui::*;
-
-// `gpui::*` does not carry `FluentBuilder`: GPUI puts it in `gpui::prelude`
-// and re-exports only `FutureExt` and `Timeout` out of the same module. Its
-// blanket `impl<T: IntoElement> FluentBuilder for T` therefore already covers
-// every component here, but `.when(..)`, `.when_some(..)` and `.map(..)` were
-// unreachable after `use poraui_gpui::*;`, and a call site had to spell out an
-// if/else duplicating the whole builder chain instead. Re-exported by name so
-// the root glob and `poraui_gpui::prelude` agree on what a builder can do.
-/// ```
-/// // The root glob alone must carry the conditional builders, or a call site
-/// // has to duplicate the whole chain in an if/else.
-/// use poraui_gpui::*;
-///
-/// fn shortcut_button(is_recording: bool) -> Button {
-///     Button::new("shortcut")
-///         .label("Set shortcut")
-///         .when(is_recording, |button| button.variant(Variant::Danger))
-///         .when_some(None::<gpui::Pixels>, Button::radius)
-/// }
-/// ```
-pub use ::gpui::prelude::FluentBuilder;
-
-// The crate name, so code written with `gpui::…` paths still resolves when
-// GPUI is reached through this facade. Note that `gpui-macros 0.3.0`
-// derive/attribute macros (`#[gpui::test]`, `#[derive(Action)]`,
-// `#[derive(IntoElement)]`, `#[derive(Render)]`, `#[derive(AppContext)]`,
-// `#[derive(VisualContext)]`, `register_action`) expand to leading-`::`
-// `::gpui::...` paths, so a downstream crate invoking those GPUI proc-macros
-// directly must also list `gpui = "=0.3.0"` in `[dev-dependencies]` or
-// `[dependencies]`; ordinary apps using PoraUI components and
-// `poraui_gpui::actions!` need only `poraui-gpui` with `use poraui_gpui::*;` (or
-// `use poraui_gpui::gpui;`).
-/// GPUI itself, by name: `poraui_gpui::gpui::Size`, `poraui_gpui::gpui::div`, and
-/// so on. This is the stable spelling for a GPUI item — it also names the
-/// eight GPUI types the PoraUI vocabulary shadows at this crate's root.
 pub use ::gpui;
+pub use ::gpui::prelude::FluentBuilder;
+pub use ::gpui::*;
 pub use ::gpui_platform as platform;
 pub use ::gpui_platform::application;
 
-/// The layer this facade adds on top of GPUI: PoraUI's components.
-///
-/// Every item here is also re-exported at the crate root.
+/// Thin Blood-backed Pora.UI components (82/82 catalog components + Mode A
+/// whole-module host [`PoraGpuiView`]).
 #[cfg(feature = "components")]
 pub use ::poraui_gpui_components as components;
 #[cfg(feature = "components")]
 pub use ::poraui_gpui_components::*;
-// The eight names GPUI and PoraUI both spell. Two globs would leave each of
-// these an ambiguous re-export that silently resolves to whichever glob rustc
-// read first (GPUI's), so every one is named explicitly here -- an explicit
-// re-export shadows a glob -- and PoraUI wins at PoraUI's own root. That is
-// the direction the component builders need: `Button::new("x").size(Size::Sm)`
-// takes PoraUI's `sm`/`md`/`lg` scale, not a geometric width/height pair. GPUI's
-// counterparts keep the `gpui::` path they already have in GPUI's own docs and
-// in every source file in this repository: `gpui::Size`, `gpui::FontWeight`,
-// `gpui::TextAlign`, `gpui::Menu`, `gpui::MenuItem`, `gpui::Surface`,
-// `gpui::ColorSpace`, `gpui::Orientation`.
+
+// Resolve items present in both `gpui::*` / `poraui_gpui_core` and Pora.UI's
+// generated Blood widget facade so Mode B builders and enums resolve cleanly at
+// the crate root (`gpui::*` and `poraui_gpui::core::*` remain reachable by path).
 #[cfg(feature = "components")]
-pub use ::poraui_gpui_components::{ColorSpace, FontWeight, Menu, MenuItem, Surface, TextAlign};
-/// PoraUI's shared vocabularies and OKLCH colour math. No GPUI state.
+pub use ::poraui_gpui_components::{
+    ChipVariant, ColorSpace, Orientation, Placement, SelectionMode, Surface, Text,
+};
+
+/// Pora.UI's shared vocabularies and OKLCH colour math. No GPUI state.
 #[cfg(feature = "core")]
 pub use ::poraui_gpui_core as core;
-// The v3 vocabulary at the root. `Size` and `Orientation` are two of the eight
-// shadowed names above and are listed here rather than beside the other six
-// because they live in `poraui-gpui-core`, so they reach the root with the `core`
-// feature and without any of the components.
 #[cfg(feature = "core")]
 pub use ::poraui_gpui_core::{
-    Backdrop, ChipVariant, Color, CurrencySign, FieldVariant, NumberFormat, NumberStyle,
-    Orientation, Placement, Prominence, SelectionBehavior, SelectionMode, Size, SizeXl,
-    ToggleVariant, UnitDisplay, Variant,
+    Backdrop, Color, CurrencySign, FieldVariant, NumberFormat, NumberStyle, Prominence,
+    SelectionBehavior, Size, SizeXl, ToggleVariant, UnitDisplay, Variant,
 };
-/// The semantic and layout token layer. [`ThemeProvider`] is a GPUI global;
-/// read it through [`ActiveTheme`].
+#[cfg(all(feature = "core", not(feature = "components")))]
+pub use ::poraui_gpui_core::{ChipVariant, Orientation, Placement, SelectionMode};
+
+/// Pora.UI semantic and layout token layer (`ThemeProvider`, `ActiveTheme`).
 #[cfg(feature = "theme")]
 pub use ::poraui_gpui_theme as theme;
-// `cx.colors()` is a trait method, so `ActiveTheme` has to be in scope for the
-// root glob to be usable at all; the rest is what an application calls to
-// install or switch a theme.
 #[cfg(feature = "theme")]
 pub use ::poraui_gpui_theme::{
     follow_system_appearance, set_reduce_motion, set_theme, set_unknown_recipe_diagnostic_handler,
@@ -231,16 +111,6 @@ pub use ::poraui_gpui_theme::{
 pub use ::poraui_gpui_theme::{watch_themes_dir, ThemeReload, ThemeWatcher, THEME_WATCH_INTERVAL};
 
 /// GPUI's web platform entry points, on `wasm32` only.
-///
-/// `gpui_platform` grows these items under `cfg(target_family = "wasm")` and
-/// pulls in GPUI's web backend itself, so this module is a rename rather than
-/// a dependency of its own — it is inert on every native target, and it does
-/// not depend on the in-progress `poraui-gpui-web` browser entry crate.
-///
-/// The multi-threaded platform — `application_with_web_backend`'s web workers
-/// over shared wasm memory — is compiled only with the `multithreaded`
-/// feature, which needs a nightly toolchain and a cross-origin-isolated page;
-/// `poraui-gpui-web` starts `single_threaded_web()` regardless.
 #[cfg(target_family = "wasm")]
 pub mod web {
     pub use ::gpui_platform::{
@@ -249,10 +119,6 @@ pub mod web {
 }
 
 /// Defines unit-struct actions and registers them with GPUI.
-///
-/// Simple actions need only PoraUI, including when selectively imported.
-/// Explicit GPUI `#[action(...)]` attributes delegate to GPUI's own derive
-/// and therefore require a direct `gpui = "=0.3.0"` dependency.
 ///
 /// ```
 /// use poraui_gpui::actions;
@@ -272,7 +138,6 @@ macro_rules! actions {
     ([ $( $(#[$($attr:tt)*])* $name:ident),* $(,)? ]) => {
         $($crate::actions!(@item [] $name [] [] [] $(#[$($attr)*])*);)*
     };
-    // Keep GPUI's full attribute grammar for explicit derive options.
     (@item [$($ns:path)?] $name:ident [$($attrs:tt)*] $docs:tt $cfg:tt
         #[action($($args:tt)*)] $($rest:tt)*) => {
         $crate::gpui::actions!($($ns,)? [
@@ -303,8 +168,6 @@ macro_rules! actions {
         $($attrs)*
         pub struct $name;
 
-        // GPUI 0.3.0's Action derive hardcodes ::gpui in both the impl and
-        // the registration. Resolve every such path through this facade.
         $($cfg)*
         const _: () = {
             impl $crate::gpui::Action for $name {
@@ -351,44 +214,37 @@ pub fn __unit_action_data<A: Action>() -> MacroActionData {
     }
 }
 
-/// Initializes every enabled layer. Call it once, inside
-/// [`application`]`().run(..)`, before opening a window.
-///
-/// With the `theme` feature — which `components`, and therefore the default
-/// feature set, turns on — this registers the light and dark themes as a GPUI
-/// global, exactly as [`theme::ThemeProvider::init`] does. Use
-/// [`theme::ThemeProvider::init_with`] instead of this function to start from a
-/// custom [`theme::Theme`]. Without `theme` there is nothing to initialize and
-/// this is a no-op, so an application can call it unconditionally.
-///
-/// The embedded icons are registered separately, on the `Application` rather
-/// than the `App`: `application().with_assets(PoraUiGpuiAssets)`.
-#[cfg_attr(not(feature = "theme"), expect(unused_variables))]
+/// Initializes Pora.UI's GPUI theme global inside `application().run(..)`.
+#[cfg_attr(
+    not(feature = "theme"),
+    expect(unused_variables, reason = "no-op when theme feature is disabled")
+)]
 pub fn init(cx: &mut App) {
     #[cfg(feature = "theme")]
     ::poraui_gpui_theme::ThemeProvider::init(cx);
 }
 
-/// Headless UI test helpers for downstream applications: open a themed
-/// test window, find elements by debug selector, click, press and type.
+/// Headless UI test helpers for downstream GPUI applications (`test-support` feature).
 #[cfg(feature = "test-support")]
 pub mod test;
 
-/// Convenience prelude re-exporting the most-used items.
-///
-/// This is the narrow import: GPUI's own prelude (its traits, `div`, and the
-/// styling methods) plus PoraUI's components and vocabulary — but not the
-/// whole of GPUI, so nothing here is ambiguous with anything else here.
+/// Convenience prelude re-exporting GPUI's prelude plus Pora.UI's 82/82
+/// Blood-backed components and tokens.
 pub mod prelude {
     pub use gpui::prelude::*;
     #[cfg(feature = "components")]
     pub use poraui_gpui_components::*;
+    #[cfg(feature = "components")]
+    pub use poraui_gpui_components::{
+        ChipVariant, ColorSpace, Orientation, Placement, SelectionMode, Surface, Text,
+    };
     #[cfg(feature = "core")]
     pub use poraui_gpui_core::{
-        Backdrop, ChipVariant, Color, CurrencySign, FieldVariant, NumberFormat, NumberStyle,
-        Orientation, Placement, Prominence, SelectionBehavior, SelectionMode, Size, SizeXl,
-        ToggleVariant, UnitDisplay, Variant,
+        Backdrop, Color, CurrencySign, FieldVariant, NumberFormat, NumberStyle, Prominence,
+        SelectionBehavior, Size, SizeXl, ToggleVariant, UnitDisplay, Variant,
     };
+    #[cfg(all(feature = "core", not(feature = "components")))]
+    pub use poraui_gpui_core::{ChipVariant, Orientation, Placement, SelectionMode};
     #[cfg(feature = "theme")]
     pub use poraui_gpui_theme::{
         follow_system_appearance, set_reduce_motion, set_theme,
@@ -402,12 +258,7 @@ pub mod prelude {
     };
 }
 
-/// Compile gate for the public API reference. `llms.txt` is the text LLM
-/// agents read to write PoraUI code, and nothing else builds its ```rust
-/// fences; including it here turns each fence into a doctest, so `cargo test
-/// --doc -p poraui-gpui` fails when an example stops matching the real API.
-/// `.shots/llms_audit.py` checks the inline `Type::method` references.
-/// Doctest-only, so no normal build reads the file (a packaged crate has none).
+/// Compile gate verifying code examples in `bindings/gpui/llms.txt`.
 #[cfg(all(doctest, feature = "components"))]
 #[doc = include_str!("../../../llms.txt")]
 struct LlmsTxtSnippets;

@@ -61,8 +61,7 @@ impl Filter {
     }
 
     /// Folds `query` once, to check many texts against it with [`FilterQuery::matches`].
-    #[cfg(any(feature = "components", test))]
-    pub(crate) fn query(&self, query: &str) -> FilterQuery {
+    pub fn query(&self, query: &str) -> FilterQuery {
         FilterQuery {
             filter: *self,
             needle: (!query.trim().is_empty()).then(|| self.fold(query)),
@@ -106,16 +105,14 @@ impl Filter {
 }
 
 /// A search query folded once by [`Filter::query`]. A blank query matches everything.
-#[cfg(any(feature = "components", test))]
-pub(crate) struct FilterQuery {
+pub struct FilterQuery {
     filter: Filter,
     needle: Option<String>,
 }
 
-#[cfg(any(feature = "components", test))]
 impl FilterQuery {
     /// Whether `text` holds the query anywhere, as [`Filter::contains`] decides it.
-    pub(crate) fn matches(&self, text: &str) -> bool {
+    pub fn matches(&self, text: &str) -> bool {
         self.needle
             .as_ref()
             .is_none_or(|needle| self.filter.fold(text).contains(needle))

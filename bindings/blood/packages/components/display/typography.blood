@@ -50,7 +50,7 @@ pub fn heading_font(t: poraui.theme.Theme, level: Heading) -> ui.Font {
         .H5 => ((t.font_lg + t.font_md) * 0.5, t.font_md * 1.75)
         .H6 => (t.font_md, t.font_md * 1.5)
     }
-    ui.Font { line_height: std.f32.max(pitch, size), trim_line_height: false, ..font(size, ui.FACE_SEMIBOLD) }
+    ui.Font { line_height: std.f32.max(pitch, size * 1.34), trim_line_height: false, ..font(size, ui.FACE_SEMIBOLD) }
 }
 
 /// A heading tagged for native accessibility.
@@ -87,5 +87,14 @@ pub fn typography<Msg>(mut v: ui.View<Msg>, key: str, t: poraui.theme.Theme, spe
         if !spec.body.is_empty() { text(mut v, "body", spec.body, t, Text { size: t.font_md }) }
         if !spec.detail.is_empty() { text(mut v, "detail", spec.detail, t, Text { muted: true }) }
         if !spec.expression.is_empty() { code(mut v, "expression", spec.expression, t) }
+    }
+}
+
+test "heading_font reserves line height for descenders across H1-H6" {
+    let t = poraui.theme.Theme.light()
+    for level in [Heading.H1, .H2, .H3, .H4, .H5, .H6] {
+        let f = heading_font(t, level)
+        assert f.line_height >= f.size_pt * 1.34 - 0.001
+        assert !f.trim_line_height
     }
 }

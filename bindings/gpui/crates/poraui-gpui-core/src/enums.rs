@@ -235,10 +235,8 @@ impl FieldVariant {
     }
 }
 
-/// Container prominence — `Surface` and `Card`. [`Separator`] uses the same
+/// Container prominence — `Surface` and `Card`. `Separator` uses the same
 /// ladder minus `transparent`.
-///
-/// [`Separator`]: ../poraui_gpui_components/struct.Separator.html
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
 pub enum Prominence {
     /// No background — for overlays and custom-painted containers.

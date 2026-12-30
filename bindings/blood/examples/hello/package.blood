@@ -1,6 +1,6 @@
 Package {
     name: "hello"
-    version: "0.2.0"
+    version: "0.3.0"
     entry: "hello.main"
     test_deps: [Dep { name: "poraui.scene" }]
     deps: [

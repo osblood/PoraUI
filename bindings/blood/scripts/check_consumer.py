@@ -10,7 +10,8 @@ from argparse import ArgumentParser
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from installations import EXAMPLES, UPSTREAM, installation_guide, installations
+from docs import VERSION
+from installations import EXAMPLES, UPSTREAM, installation_guide, installations, pin
 from PIL import Image, ImageChops
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -30,11 +31,13 @@ def consumer(*, published=False, build=True):
     package, program = re.findall(
         r"(?ms)^```blood\n(.*?)^```", (ROOT / "README.md").read_text(encoding="utf-8")
     )
-    tags = set(re.findall(r'tag: "([^"]+)"', package))
-    if len(tags) != 1 or UPSTREAM not in package:
-        raise ValueError("Example must pin one PoraUI release")
-    tag = next(iter(tags))
-    cases = installations(tag)
+    refs = set(re.findall(r'(?:tag|rev): "([^"]+)"', package))
+    if len(refs) != 1 or UPSTREAM not in package:
+        raise ValueError("Example must pin one PoraUI revision")
+    ref = next(iter(refs))
+    if ref.startswith("v") and ref != f"v{VERSION}":
+        raise ValueError(f"Example pins {ref} but the packages are {VERSION}")
+    cases = installations(ref)
     if (ROOT / "docs/agents/installation.md").read_text(
         encoding="utf-8"
     ) != installation_guide(cases):
@@ -81,8 +84,21 @@ def consumer(*, published=False, build=True):
             git("init", "--quiet", "--initial-branch=main")
             git("add", "--", "workspace.blood", "bindings/blood")
             git("commit", "--quiet", "-m", "Local package installation fixture")
-            git("tag", tag)
-            package = package.replace(UPSTREAM, source.as_uri())
+            fixture = ref
+            if ref.startswith("v"):
+                git("tag", ref)
+            else:
+                # The fixture has its own history, so pin its commit instead.
+                fixture = subprocess.check_output(
+                    ["git", "rev-parse", "HEAD"], cwd=source, text=True
+                ).strip()
+
+            def local(manifest):
+                return manifest.replace(UPSTREAM, source.as_uri()).replace(
+                    pin(ref), pin(fixture)
+                )
+
+            package = local(package)
             env["BLOOD_PKG_ALLOW_LOCAL"] = "1"
         app = base / "app"
         app.mkdir()
@@ -93,7 +109,7 @@ def consumer(*, published=False, build=True):
             subprocess.run(["blood", *args], cwd=app, env=env, check=True)
 
         blood("pkg", "lock")
-        # A Git tag and a resolved package version are independent in Blood.
+        # A Git revision and a resolved package version are independent in Blood.
         # Check both so a new tag cannot silently inherit version 0.1.0.
         records = (
             (app / "package.lock").read_text(encoding="utf-8").split("LockedDep {")
@@ -104,10 +120,10 @@ def consumer(*, published=False, build=True):
             if re.search(r'name: "poraui(?:\.[a-z]+)?"', record)
         ]
         if len(installed_versions) != 3 or any(
-            f'version: "{tag.removeprefix("v")}"' not in record
+            f'version: "{VERSION}"' not in record
             for record in installed_versions
         ):
-            raise ValueError(f"Expected core, theme and components from {tag}")
+            raise ValueError(f"Expected core, theme and components {VERSION} from {ref}")
         blood("pkg", "fetch", "--offline")
         blood("load", ".")
         blood("check")
@@ -167,7 +183,7 @@ def consumer(*, published=False, build=True):
             app.mkdir()
             manifest = spec["manifest"]
             if not published:
-                manifest = manifest.replace(UPSTREAM, source.as_uri())
+                manifest = local(manifest)
             (app / "package.blood").write_text(manifest, encoding="utf-8")
             (app / "main.blood").write_text(spec["program"], encoding="utf-8")
             blood("pkg", "lock")

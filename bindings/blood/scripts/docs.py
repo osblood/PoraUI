@@ -13,12 +13,12 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from component_examples import EXAMPLES_DIR, load_examples
-from installations import EXAMPLES, installation_guide, installations
+from installations import EXAMPLES, REF, installation_guide, installations, pin
 from scenes import CATALOG, ROOT, SCENES
 from snippets import example
 
-VERSION = "0.2.0"
-INTRO = """# Pora.UI (Blood)
+VERSION = "0.3.0"
+INTRO = """# PoraUI (Blood)
 
 Use Blood 0.0.25 and qualified names in the poraui namespace.
 Blood has no import statement. Desktop main provides ui.WindowHost.
@@ -88,7 +88,12 @@ def compiler():
             continue
         name = entry["name"]
         file = entry["file"].replace("\\", "/")
-        if file.startswith(("packages/surface_ffi/", "packages/compat_vectors/")):
+        if file.startswith((
+            "packages/compat_vectors/",
+            "packages/bridge/",
+            "packages/studio_demo/",
+            "packages/poraui_bridge/",
+        )):
             continue
         if not entry.get("doc", "").strip():
             raise ValueError(f"Undocumented public declaration {name}")
@@ -260,7 +265,7 @@ def website(api):
     }
 
 
-def default_app_manifest(version: str = VERSION) -> str:
+def default_app_manifest(ref: str = REF) -> str:
     return (
         'Package {\n'
         '    name: "sample_button"\n'
@@ -268,9 +273,9 @@ def default_app_manifest(version: str = VERSION) -> str:
         '    deps: [\n'
         '        Dep { name: "ui", source: .Blood, allow_ffi: true, allow_callbacks: ["blood_ui_live_relayout_cb"] }\n'
         '        Dep { name: "ui.app", source: .Blood, allow_ffi: true }\n'
-        f'        Dep {{ name: "poraui.core", source: .Git {{ url: "https://github.com/Porabuild/PoraUI.git", tag: "v{version}", path: "bindings/blood/packages/core" }} }}\n'
-        f'        Dep {{ name: "poraui.theme", source: .Git {{ url: "https://github.com/Porabuild/PoraUI.git", tag: "v{version}", path: "bindings/blood/packages/theme" }} }}\n'
-        f'        Dep {{ name: "poraui", source: .Git {{ url: "https://github.com/Porabuild/PoraUI.git", tag: "v{version}", path: "bindings/blood/packages/components" }} }}\n'
+        f'        Dep {{ name: "poraui.core", source: .Git {{ url: "https://github.com/Porabuild/PoraUI.git", {pin(ref)}, path: "bindings/blood/packages/core" }} }}\n'
+        f'        Dep {{ name: "poraui.theme", source: .Git {{ url: "https://github.com/Porabuild/PoraUI.git", {pin(ref)}, path: "bindings/blood/packages/theme" }} }}\n'
+        f'        Dep {{ name: "poraui", source: .Git {{ url: "https://github.com/Porabuild/PoraUI.git", {pin(ref)}, path: "bindings/blood/packages/components" }} }}\n'
         '    ]\n'
         '}'
     )
@@ -282,8 +287,8 @@ def outputs(api, site):
     if "```blood\n" in readme_text:
         manifest = readme_text.split("```blood\n", 1)[1].split("\n```", 1)[0]
     else:
-        manifest = default_app_manifest(VERSION)
-    if manifest.count(f'tag: "v{VERSION}"') != 3:
+        manifest = default_app_manifest()
+    if manifest.count(pin(REF)) != 3:
         raise ValueError(
             "The app manifest must pin the three direct PoraUI dependencies"
         )
@@ -326,9 +331,7 @@ def outputs(api, site):
     return {
         ROOT / "llms.txt": short,
         ROOT / "llms-full.txt": full,
-        ROOT / "docs/agents/installation.md": installation_guide(
-            installations("v" + VERSION)
-        ),
+        ROOT / "docs/agents/installation.md": installation_guide(installations(REF)),
         ROOT / "docs/api.json": json.dumps(site, ensure_ascii=False, indent=2) + "\n",
     }
 
@@ -344,7 +347,8 @@ def audit_symbols(path, api, text=None):
             "poraui.terminal",
             "poraui.core",
             "poraui.theme",
-            "poraui.surface_ffi",
+            "poraui.bridge",
+            "poraui.studio_demo",
         ):
             continue
         if (
@@ -413,11 +417,12 @@ def shard_programs(programs, shard):
 def compile_programs(programs, link):
     with TemporaryDirectory(prefix="poraui-blood-docs-") as tmp:
         base = Path(tmp) / "source"
-        shutil.copytree(ROOT / "packages", base / "packages")
+        for pkg in ("core", "theme", "components", "scene"):
+            shutil.copytree(ROOT / "packages" / pkg, base / "packages" / pkg)
         docs = base / "programs"
         docs.mkdir()
         (base / "workspace.blood").write_text(
-            'Workspace { toolchain: "0.0.25", members: ["packages/*", "programs"] }\n'
+            'Workspace { toolchain: "0.0.25", members: ["packages/core", "packages/theme", "packages/components", "packages/scene", "programs"] }\n'
         )
         # Exercise only the packages granted by the minimal install manifest.
         readme = ROOT / "README.md"
@@ -469,7 +474,8 @@ def compile_programs(programs, link):
 
 def main():
     for package in ROOT.glob("**/package.blood"):
-        if package.relative_to(ROOT).parts[0] not in {
+        rel_parts = package.relative_to(ROOT).parts
+        if rel_parts[0] not in {
             "packages",
             "adapters",
             "examples",
@@ -477,6 +483,8 @@ def main():
             "benchmarks",
             "checks",
         }:
+            continue
+        if rel_parts[:2] == ("packages", "bridge"):
             continue
         if f'version: "{VERSION}"' not in package.read_text(encoding="utf-8"):
             raise SystemExit(f"Release version drift in {package.relative_to(ROOT)}")
@@ -561,7 +569,7 @@ def main():
                 ROOT / path, target / (name + ".txt" if name.endswith(".md") else name)
             )
         shutil.copyfile(ROOT / "docs/api.json", product / "catalog.json")
-        packages = installations("v" + VERSION)
+        packages = installations(REF)
         for name in EXAMPLES:
             # The website also publishes these applications as raw Blood.
             del packages[name]["program"]

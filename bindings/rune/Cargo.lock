@@ -3,6 +3,20 @@
 version = 4
 
 [[package]]
+name = "blood-bridge"
+version = "0.1.2"
+source = "git+https://github.com/Porabuild/blood-bridge.git?tag=v0.1.2#f2e461e3a19466a313f49d868c061a3c39cba068"
+
+[[package]]
+name = "blood-bridge-rune"
+version = "0.1.2"
+source = "git+https://github.com/Porabuild/blood-bridge.git?tag=v0.1.2#f2e461e3a19466a313f49d868c061a3c39cba068"
+dependencies = [
+ "blood-bridge",
+ "rune",
+]
+
+[[package]]
 name = "bumpalo"
 version = "3.20.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -81,14 +95,23 @@ checksum = "f120c8d5021b34abd2f2ffd7ee96687cbcd6c54a3e68d86b6169f4a5cd480ffe"
 
 [[package]]
 name = "poraui-blood-compat"
-version = "0.2.0"
+version = "0.3.0"
+
+[[package]]
+name = "poraui-protocol"
+version = "0.3.0"
+dependencies = [
+ "blood-bridge",
+]
 
 [[package]]
 name = "poraui-rune"
-version = "0.20.3"
+version = "0.3.0"
 dependencies = [
+ "blood-bridge",
+ "blood-bridge-rune",
  "poraui-blood-compat",
- "poraui-surface-rs",
+ "poraui-protocol",
  "rune",
  "rune-headless",
  "rune-kit",
@@ -96,14 +119,6 @@ dependencies = [
  "serde",
  "serde_json",
  "wasm-bindgen",
-]
-
-[[package]]
-name = "poraui-surface-rs"
-version = "0.2.0"
-dependencies = [
- "serde",
- "serde_json",
 ]
 
 [[package]]

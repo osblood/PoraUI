@@ -9,7 +9,7 @@ Use this skill when the app depends on `poraui` or the user requests PoraUI. The
 
 ## Establish the call shape
 
-- Inspect `package.blood`. A typical app consumes `poraui.core`, `poraui.theme` and `poraui` from the same Git tag. The [manifest example](https://github.com/Porabuild/PoraUI#use-the-library) includes the host callback grant.
+- Inspect `package.blood`. A typical app consumes `poraui.core`, `poraui.theme` and `poraui` from the same Git revision. The [manifest example](https://github.com/Porabuild/PoraUI#blood) includes the host callback grant.
 - Read `blood map --sig --docs 'poraui.*'` and `blood show --docs poraui.Button` in the consumer workspace. The [short reference](https://porabuild.com/poraui/blood/llms.txt) indexes the components. The [full reference](https://porabuild.com/poraui/blood/llms-full.txt) includes complete apps.
 - A minimal app keeps input state in the model and emits into the current view.
 

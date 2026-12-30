@@ -1,4 +1,4 @@
-/// Canonical Blood C-ABI bridge for Pora.UI compatibility bindings (Rune & GPUI).
+/// Canonical Blood C-ABI bridge for PoraUI compatibility bindings (Rune & GPUI).
 ///
 /// Every token resolution, Button geometry/color contract, Select navigation step,
 /// and DatePicker civil arithmetic runs directly through Blood's canonical
@@ -6,7 +6,7 @@
 /// `blood build poraui.core_ffi --emit cdylib|staticlib --emit-header`.
 namespace poraui.core_ffi
 
-/// Monotonic ABI version for the Pora.UI Blood canonical core bridge.
+/// Monotonic ABI version for the PoraUI Blood canonical core bridge.
 @export("poraui_core_abi_version")
 pub fn poraui_core_abi_version() -> u32 { 1u32 }
 
