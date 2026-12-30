@@ -398,19 +398,20 @@ mod tests {
         fn dispatch_rpc(
             &self,
             h: u64,
+            now: u64,
             op: u32,
             req: &[u8],
             reply_out: &mut [u8],
             hdr: &mut [u32; HEADER_WORDS],
         ) -> Result<usize, BridgeError> {
             if op == OP_PROTOCOL_INFO {
-                let _ = self.inner.step(h, 1, 0, 0, 0, 0, hdr);
+                let _ = self.inner.step(h, now, 0, 0, 0, 0, hdr);
                 if reply_out.len() >= self.reply.len() {
                     reply_out[..self.reply.len()].copy_from_slice(&self.reply);
                 }
                 return Ok(self.reply.len());
             }
-            self.inner.dispatch_rpc(h, op, req, reply_out, hdr)
+            self.inner.dispatch_rpc(h, now, op, req, reply_out, hdr)
         }
         fn read_quads(&self, h: u64, f: &mut [f32], u: &mut [u32]) -> usize {
             self.inner.read_quads(h, f, u)

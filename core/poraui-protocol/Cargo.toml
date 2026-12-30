@@ -6,7 +6,7 @@ license = "Apache-2.0"
 description = "Schema-generated Pora.UI binary bridge protocols for Blood, Rune, and GPUI."
 
 [dependencies]
-blood-bridge = { git = "https://github.com/Porabuild/blood-bridge.git", tag = "v0.1.2" }
+blood-bridge = { git = "https://github.com/Porabuild/blood-bridge.git", tag = "v0.2.0" }
 
 [lints.rust]
 unsafe_code = "forbid"

@@ -221,7 +221,7 @@ pub fn time_field<Msg: std.Storable>(mut v: ui.View<Msg>, key: str, state: porau
     let display = time.format(true)
     let last: u64 = if twelve_hour { 3 } else if seconds { 2 } else { 1 }
     v.row(key, ui.Box { w: spec.width, h: .Fixed(control_height(spec.size)), align: .Center, gap: 2.0, style: v.style(input_style(t, spec)) }) { mut v =>
-        segment(mut v, 0, if twelve_hour { "$hour" } else { display[0..2] }, "Hour", state.segment == .Hour, styles, last, 1, twelve_hour, seconds, send)
+        segment(mut v, 0, if twelve_hour { "$hour" } else { display[0..2].clone() }, "Hour", state.segment == .Hour, styles, last, 1, twelve_hour, seconds, send)
         v.text("colon", ":", styles.slash)
         segment(mut v, 1, display[3..5], "Minute", state.segment == .Minute, styles, 0, if seconds { 2 } else if twelve_hour { 3 } else { 0 }, twelve_hour, seconds, send)
         if seconds {

@@ -4,7 +4,7 @@
 /// renders all 82/82 catalog Pora.UI components through Blood's single source of
 /// truth (`bindings/blood/packages/components/`), and exports both Tier 1 GPU
 /// pixel surfaces and Tier 2 POD display lists + `HostVTable` + typed events
-/// over the standard 20-export `blood_bridge_*` C-ABI.
+/// over the standard `blood_bridge_*` C-ABI.
 namespace poraui.bridge
 
 priv const MAX_DRAW_DEPTH: u32 = 32u32
@@ -145,7 +145,7 @@ priv fn step_bridge(
     mut hdr_out: [u32],
 ) -> u32 needs { ui.WindowHost } {
     let outbox = std.mem.replace(mut s.host.outbox, blood_bridge.EventOutbox.new())
-    let hdr = if s.host.tier == blood_bridge.TIER_GPU_PIXELS {
+    let _ = if s.host.tier == blood_bridge.TIER_GPU_PIXELS {
         s.host.step_gpu_split(mut s.model, now_ns, kind, mods, a, b, draw_bridge_tree, draw_bridge_gpu_tree, { mut m, move msg, move cmds =>
             on_bridge_msg(mut m, mut outbox, move msg, move cmds)
         })
@@ -155,19 +155,21 @@ priv fn step_bridge(
         })
     }
     s.host.outbox = move outbox
-    hdr.events = s.host.outbox.items.len().to_u32()
-    hdr.event_bytes = s.host.outbox.payload.len().to_u32()
-    s.host.last_header = move hdr
-    blood_bridge.write_header(s.host.last_header, mut hdr_out)
+    s.host.write_current_header(mut hdr_out)
 }
 
 // ---------------------------------------------------------------------------
-// Standard 20-export `blood_bridge_*` C-ABI surface
+// Standard `blood_bridge_*` C-ABI surface
 // ---------------------------------------------------------------------------
 
 @export("blood_bridge_abi_version")
 pub fn blood_bridge_abi_version() -> u32 {
     blood_bridge.BRIDGE_ABI_VERSION
+}
+
+@export("blood_bridge_schema_fingerprint")
+pub fn blood_bridge_schema_fingerprint() -> u64 {
+    SCHEMA_FINGERPRINT
 }
 
 @export("blood_bridge_create")
@@ -300,9 +302,9 @@ pub fn blood_bridge_take_clipboard(handle: u64, mut out: [u8]) -> u32 {
 
 @export("blood_bridge_dispatch_rpc")
 pub fn blood_bridge_dispatch_rpc(
-    handle: u64, op: u32, req: [u8], mut reply_out: [u8], mut hdr_out: [u32],
+    handle: u64, now_ns: u64, op: u32, req: [u8], mut reply_out: [u8], mut hdr_out: [u32],
 ) -> u32 {
-    let .Some(s) = std.hot.try_box_take<BridgeSessionBox>(handle) else { return 0u32 }
+    let .Some(s) = std.hot.try_box_take<BridgeSessionBox>(handle) else { return blood_bridge.RPC_NO_SESSION }
     defer { std.hot.box_put<BridgeSessionBox>(handle, move s) }
     if op == OP_PROTOCOL_INFO {
         let w = blood_bridge.BinWriter.with_capacity(24u64)
@@ -310,28 +312,27 @@ pub fn blood_bridge_dispatch_rpc(
         w.write_u16(PROTOCOL_SCHEMA_VERSION)
         w.write_u16(BRIDGE_WIDGET_COUNT)
         w.write_str(BRIDGE_PROTOCOL_VERSION)
-        let _ = blood_bridge.write_header(s.host.last_header, mut hdr_out)
-        let needed = w.bytes.len()
-        if reply_out.len() >= needed {
-            for i in 0..needed { reply_out[i] = w.bytes[i] }
-        }
-        return needed.to_u32()
+        let _ = s.host.write_current_header(mut hdr_out)
+        return s.host.finish_rpc(w.bytes.view_of(), mut reply_out)
     }
-    if op != blood_bridge.OP_COMMIT_TREE { return 0u32 }
-    let .Some(decoded) = blood_bridge.decode_tree_envelope(req) else { return 0u32 }
+    if op != blood_bridge.OP_COMMIT_TREE { return blood_bridge.RPC_UNKNOWN_OP }
+    let .Some(decoded) = blood_bridge.decode_tree_envelope(req) else { return blood_bridge.RPC_BAD_REQUEST }
     let node_count = decoded.nodes.len().to_u32()
     s.model.links = build_child_links(decoded)
     s.model.tree = move decoded
     sync_tree_state(mut s.model)
-    s.host.surface.win.invalidate()
-    s.host.gpu_dirty = true
-    let next_t = s.host.last_now_ns + 1000000u64
-    let _ = provide { ui.WindowHost } { step_bridge(mut s, next_t, 0u32, 0u32, 0, 0, mut hdr_out) }
+    s.host.invalidate()
+    let _ = provide { ui.WindowHost } { step_bridge(mut s, now_ns, 0u32, 0u32, 0, 0, mut hdr_out) }
     let w = blood_bridge.BinWriter.with_capacity(4u64)
     w.write_u32(node_count)
-    if reply_out.len() < 4u64 { return 4u32 }
-    for i in 0..4u64 { reply_out[i] = w.bytes[i] }
-    4u32
+    s.host.finish_rpc(w.bytes.view_of(), mut reply_out)
+}
+
+@export("blood_bridge_read_reply")
+pub fn blood_bridge_read_reply(handle: u64, mut out: [u8]) -> u32 {
+    let .Some(s) = std.hot.try_box_take<BridgeSessionBox>(handle) else { return blood_bridge.RPC_NO_SESSION }
+    defer { std.hot.box_put<BridgeSessionBox>(handle, move s) }
+    s.host.read_reply(mut out)
 }
 
 @export("blood_bridge_read_quads")
@@ -500,7 +501,7 @@ test "poraui.bridge decodes BWT1 binary tree, renders Button + Select overlay, a
 
     let rep = [0u8; 16]
     let hdr = [0u32; 48]
-    assert blood_bridge_dispatch_rpc(h, blood_bridge.OP_COMMIT_TREE, w.bytes.view_of(), mut rep, mut hdr) == 4u32
+    assert blood_bridge_dispatch_rpc(h, 2000000u64, blood_bridge.OP_COMMIT_TREE, w.bytes.view_of(), mut rep, mut hdr) == 4u32
     assert hdr[2u64] > 2u32 // quads
     assert hdr[5u64] > 1u32 // runs
     assert blood_bridge_destroy(h)
@@ -546,7 +547,7 @@ test "poraui.bridge OP_PROTOCOL_INFO returns magic, schema version, widget count
     assert h != 0u64
     let rep = [0u8; 64]
     let hdr = [0u32; 48]
-    let n = blood_bridge_dispatch_rpc(h, OP_PROTOCOL_INFO, empty, mut rep, mut hdr)
+    let n = blood_bridge_dispatch_rpc(h, 1000000u64, OP_PROTOCOL_INFO, empty, mut rep, mut hdr)
     assert n >= 12u32
     assert n <= 64u32
     let r = blood_bridge.BinReader.new()

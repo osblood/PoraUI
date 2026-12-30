@@ -2,6 +2,9 @@
 /// Generated binary bridge protocol for `poraui_studio_demo`.
 namespace poraui.studio_demo
 
+/// Identifies this wire format. Hosts refuse a module whose fingerprint differs from theirs.
+pub const SCHEMA_FINGERPRINT: u64 = 0x17a31221e4850509u64
+
 // Mode A RPC operation tags.
 /// Update the service search query and recompute telemetry aggregates.
 pub const RPC_SET_QUERY: u32 = 1u32
@@ -127,10 +130,7 @@ pub fn decode_set_query_reply(data: [u8]) -> Option<SetQueryReply> {
 pub fn write_set_query_reply(reply: SetQueryReply, mut out: [u8]) -> u32 {
     let w = blood_bridge.BinWriter.new()
     reply.encode(mut w)
-    let n = w.bytes.len()
-    if n > out.len() { return n.to_u32() }
-    for i in 0..n { out[i] = w.bytes[i] }
-    n.to_u32()
+    blood_bridge.write_reply(w.bytes.view_of(), mut out)
 }
 
 /// Request payload for RPC `SetRegion`.
@@ -195,10 +195,7 @@ pub fn decode_set_region_reply(data: [u8]) -> Option<SetRegionReply> {
 pub fn write_set_region_reply(reply: SetRegionReply, mut out: [u8]) -> u32 {
     let w = blood_bridge.BinWriter.new()
     reply.encode(mut w)
-    let n = w.bytes.len()
-    if n > out.len() { return n.to_u32() }
-    for i in 0..n { out[i] = w.bytes[i] }
-    n.to_u32()
+    blood_bridge.write_reply(w.bytes.view_of(), mut out)
 }
 
 /// Request payload for RPC `AddRecord`.
@@ -278,10 +275,7 @@ pub fn decode_add_record_reply(data: [u8]) -> Option<AddRecordReply> {
 pub fn write_add_record_reply(reply: AddRecordReply, mut out: [u8]) -> u32 {
     let w = blood_bridge.BinWriter.new()
     reply.encode(mut w)
-    let n = w.bytes.len()
-    if n > out.len() { return n.to_u32() }
-    for i in 0..n { out[i] = w.bytes[i] }
-    n.to_u32()
+    blood_bridge.write_reply(w.bytes.view_of(), mut out)
 }
 
 /// Request payload for RPC `QueryStats`.
@@ -344,10 +338,7 @@ pub fn decode_query_stats_reply(data: [u8]) -> Option<QueryStatsReply> {
 pub fn write_query_stats_reply(reply: QueryStatsReply, mut out: [u8]) -> u32 {
     let w = blood_bridge.BinWriter.new()
     reply.encode(mut w)
-    let n = w.bytes.len()
-    if n > out.len() { return n.to_u32() }
-    for i in 0..n { out[i] = w.bytes[i] }
-    n.to_u32()
+    blood_bridge.write_reply(w.bytes.view_of(), mut out)
 }
 
 /// Request payload for RPC `ToggleModal`.
@@ -413,10 +404,7 @@ pub fn decode_toggle_modal_reply(data: [u8]) -> Option<ToggleModalReply> {
 pub fn write_toggle_modal_reply(reply: ToggleModalReply, mut out: [u8]) -> u32 {
     let w = blood_bridge.BinWriter.new()
     reply.encode(mut w)
-    let n = w.bytes.len()
-    if n > out.len() { return n.to_u32() }
-    for i in 0..n { out[i] = w.bytes[i] }
-    n.to_u32()
+    blood_bridge.write_reply(w.bytes.view_of(), mut out)
 }
 
 /// Emitted when search query, region filter, or health toggle changes.

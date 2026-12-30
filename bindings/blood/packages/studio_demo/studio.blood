@@ -375,6 +375,11 @@ pub fn blood_bridge_abi_version() -> u32 {
     blood_bridge.BRIDGE_ABI_VERSION
 }
 
+@export("blood_bridge_schema_fingerprint")
+pub fn blood_bridge_schema_fingerprint() -> u64 {
+    SCHEMA_FINGERPRINT
+}
+
 @export("blood_bridge_create")
 pub fn blood_bridge_create(
     width: f32, height: f32, scale: f32, flags: u32, init_payload: [u8],
@@ -452,7 +457,7 @@ priv fn step_session(
     mut s: StudioSession, now_ns: u64, kind: u32, mods: u32, a: i32, b: i32, mut hdr_out: [u32],
 ) -> u32 needs { ui.WindowHost } {
     let outbox = std.mem.replace(mut s.host.outbox, blood_bridge.EventOutbox.new())
-    let hdr = if s.host.tier == blood_bridge.TIER_GPU_PIXELS {
+    let _ = if s.host.tier == blood_bridge.TIER_GPU_PIXELS {
         s.host.step_gpu(mut s.model, now_ns, kind, mods, a, b, draw_studio, { mut m, move msg, move cmds =>
             on_studio(mut m, mut outbox, move msg, move cmds)
         })
@@ -462,10 +467,7 @@ priv fn step_session(
         })
     }
     s.host.outbox = move outbox
-    hdr.events = s.host.outbox.items.len().to_u32()
-    hdr.event_bytes = s.host.outbox.payload.len().to_u32()
-    s.host.last_header = move hdr
-    blood_bridge.write_header(s.host.last_header, mut hdr_out)
+    s.host.write_current_header(mut hdr_out)
 }
 
 @export("blood_bridge_step")
@@ -532,14 +534,14 @@ pub fn blood_bridge_take_clipboard(handle: u64, mut out: [u8]) -> u32 {
 
 @export("blood_bridge_dispatch_rpc")
 pub fn blood_bridge_dispatch_rpc(
-    handle: u64, op: u32, req: [u8], mut reply_out: [u8], mut hdr_out: [u32],
+    handle: u64, now_ns: u64, op: u32, req: [u8], mut reply_out: [u8], mut hdr_out: [u32],
 ) -> u32 {
-    let .Some(s) = std.hot.try_box_take<StudioSession>(handle) else { return 0u32 }
+    let .Some(s) = std.hot.try_box_take<StudioSession>(handle) else { return blood_bridge.RPC_NO_SESSION }
     defer { std.hot.box_put<StudioSession>(handle, move s) }
     let dirty = false
     let ok = false
     if op == RPC_SET_QUERY {
-        let .Some(p) = decode_set_query_request(req) else { return 0u32 }
+        let .Some(p) = decode_set_query_request(req) else { return blood_bridge.RPC_BAD_REQUEST }
         s.model.query = move p.query
         recompute_stats(mut s.model)
         emit_filter_changed(mut s.host.outbox, 1u32, FilterChangedEvent {
@@ -549,7 +551,7 @@ pub fn blood_bridge_dispatch_rpc(
         dirty = true
         ok = true
     } else if op == RPC_SET_REGION {
-        let .Some(p) = decode_set_region_request(req) else { return 0u32 }
+        let .Some(p) = decode_set_region_request(req) else { return blood_bridge.RPC_BAD_REQUEST }
         s.model.region_filter = p.zone.clone()
         s.model.region_picker.data.selected = poraui.core.SelectedKeys.from_keys([move p.zone], .Single)
         recompute_stats(mut s.model)
@@ -560,7 +562,7 @@ pub fn blood_bridge_dispatch_rpc(
         dirty = true
         ok = true
     } else if op == RPC_ADD_RECORD {
-        let .Some(p) = decode_add_record_request(req) else { return 0u32 }
+        let .Some(p) = decode_add_record_request(req) else { return blood_bridge.RPC_BAD_REQUEST }
         let next_id = (s.model.rows.len() + 1u64).to_u32()
         s.model.rows.push(ServiceRow {
             id: next_id
@@ -576,42 +578,47 @@ pub fn blood_bridge_dispatch_rpc(
         dirty = true
         ok = true
     } else if op == RPC_QUERY_STATS {
-        let .Some(_) = decode_query_stats_request(req) else { return 0u32 }
+        let .Some(_) = decode_query_stats_request(req) else { return blood_bridge.RPC_BAD_REQUEST }
         ok = true
     } else if op == RPC_TOGGLE_MODAL {
-        let .Some(p) = decode_toggle_modal_request(req) else { return 0u32 }
+        let .Some(p) = decode_toggle_modal_request(req) else { return blood_bridge.RPC_BAD_REQUEST }
         s.model.modal_open = p.open
         dirty = true
         ok = true
     }
-    if !ok { return 0u32 }
+    if !ok { return blood_bridge.RPC_UNKNOWN_OP }
     if dirty {
-        s.host.surface.win.invalidate()
-        s.host.gpu_dirty = true
-        let next_t = s.host.last_now_ns + 1000000u64
-        let _ = provide { ui.WindowHost } { step_session(mut s, next_t, 0u32, 0u32, 0, 0, mut hdr_out) }
+        s.host.invalidate()
+        let _ = provide { ui.WindowHost } { step_session(mut s, now_ns, 0u32, 0u32, 0, 0, mut hdr_out) }
     } else {
         s.host.last_header.events = s.host.outbox.items.len().to_u32()
         s.host.last_header.event_bytes = s.host.outbox.payload.len().to_u32()
         if s.host.pending_clipboard.is_none() && !s.host.surface.win.clipboard_dirty {
             s.host.last_header.flags = s.host.last_header.flags & (0xffffffffu32 ^ blood_bridge.FLAG_CLIPBOARD_DIRTY)
         }
-        let _ = blood_bridge.write_header(s.host.last_header, mut hdr_out)
+        let _ = s.host.write_current_header(mut hdr_out)
     }
     let stats = to_studio_stats(s.model.stats)
+    let w = blood_bridge.BinWriter.new()
     if op == RPC_SET_QUERY {
-        return write_set_query_reply(SetQueryReply { stats }, mut reply_out)
+        SetQueryReply { stats }.encode(mut w)
+    } else if op == RPC_SET_REGION {
+        SetRegionReply { stats }.encode(mut w)
+    } else if op == RPC_ADD_RECORD {
+        AddRecordReply { stats }.encode(mut w)
+    } else if op == RPC_TOGGLE_MODAL {
+        ToggleModalReply { stats }.encode(mut w)
+    } else {
+        QueryStatsReply { stats }.encode(mut w)
     }
-    if op == RPC_SET_REGION {
-        return write_set_region_reply(SetRegionReply { stats }, mut reply_out)
-    }
-    if op == RPC_ADD_RECORD {
-        return write_add_record_reply(AddRecordReply { stats }, mut reply_out)
-    }
-    if op == RPC_TOGGLE_MODAL {
-        return write_toggle_modal_reply(ToggleModalReply { stats }, mut reply_out)
-    }
-    write_query_stats_reply(QueryStatsReply { stats }, mut reply_out)
+    s.host.finish_rpc(w.bytes.view_of(), mut reply_out)
+}
+
+@export("blood_bridge_read_reply")
+pub fn blood_bridge_read_reply(handle: u64, mut out: [u8]) -> u32 {
+    let .Some(s) = std.hot.try_box_take<StudioSession>(handle) else { return blood_bridge.RPC_NO_SESSION }
+    defer { std.hot.box_put<StudioSession>(handle, move s) }
+    s.host.read_reply(mut out)
 }
 
 @export("blood_bridge_read_quads")
@@ -732,7 +739,7 @@ test "Mode A Telemetry Studio backend filters 1024 rows, exports POD + NativeSlo
 
     // Binary RPC: query initial stats (1024 rows).
     let rep = [0u8; 64]
-    let rn = blood_bridge_dispatch_rpc(h, RPC_QUERY_STATS, empty, mut rep, mut hdr)
+    let rn = blood_bridge_dispatch_rpc(h, 2000000u64, RPC_QUERY_STATS, empty, mut rep, mut hdr)
     assert rn == 20u32
     let rd = blood_bridge.BinReader.new()
     assert rd.read_u32(rep[0u64..20u64]) == .Some(1024u32)
@@ -741,7 +748,7 @@ test "Mode A Telemetry Studio backend filters 1024 rows, exports POD + NativeSlo
     // Binary RPC: filter to "auth-token" (256 matching rows out of 1024).
     let qw = blood_bridge.BinWriter.new()
     qw.write_str("auth-token")
-    let rn2 = blood_bridge_dispatch_rpc(h, RPC_SET_QUERY, qw.bytes.view_of(), mut rep, mut hdr)
+    let rn2 = blood_bridge_dispatch_rpc(h, 3000000u64, RPC_SET_QUERY, qw.bytes.view_of(), mut rep, mut hdr)
     assert rn2 == 20u32
     let rd2 = blood_bridge.BinReader.new()
     assert rd2.read_u32(rep[0u64..20u64]) == .Some(1024u32)
@@ -753,7 +760,7 @@ test "Mode A Telemetry Studio backend filters 1024 rows, exports POD + NativeSlo
     aw.write_str("us-east")
     aw.write_u32(12u32)
     aw.write_bool(true)
-    let rn3 = blood_bridge_dispatch_rpc(h, RPC_ADD_RECORD, aw.bytes.view_of(), mut rep, mut hdr)
+    let rn3 = blood_bridge_dispatch_rpc(h, 4000000u64, RPC_ADD_RECORD, aw.bytes.view_of(), mut rep, mut hdr)
     assert rn3 == 20u32
     let rd3 = blood_bridge.BinReader.new()
     assert rd3.read_u32(rep[0u64..20u64]) == .Some(1025u32)

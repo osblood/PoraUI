@@ -51,6 +51,7 @@ fn rune_bridge_mock_tier1_gpu_pixels_and_tier2_portal() {
                     .size(120.0, 60.0),
             )
         }),
+        "mock-studio-input",
         |s| &mut s.surface,
     );
     let _ = root;

@@ -1,6 +1,6 @@
 # PoraUI (Blood)
 
-Use Blood 0.0.25 and qualified names in the poraui namespace.
+Use Blood 0.0.28 and qualified names in the poraui namespace.
 Blood has no import statement. Desktop main provides ui.WindowHost.
 
 ## Start
@@ -3443,7 +3443,7 @@ pub enum ButtonEdge { Alone, First, Middle, Last, Top, Bottom }
 Most series a cartesian chart, or slices a pie, can hold.
 
 ```text
-pub const CHART_LIMIT: u64
+pub const poraui.CHART_LIMIT: u64
 ```
 
 ### poraui.Calendar
@@ -3586,7 +3586,7 @@ pub struct ChartData {
 Category label, or empty when out of range.
 
 ```text
-pub fn ChartData.category(d: ChartData, index: u64) -> view str
+pub fn poraui.ChartData.category(d: ChartData, index: u64) -> view str
 ```
 
 ### poraui.ChartData.len
@@ -3594,7 +3594,7 @@ pub fn ChartData.category(d: ChartData, index: u64) -> view str
 Number of categories.
 
 ```text
-pub fn ChartData.len(d: ChartData) -> u64
+pub fn poraui.ChartData.len(d: ChartData) -> u64
 ```
 
 ### poraui.ChartData.name
@@ -3602,7 +3602,7 @@ pub fn ChartData.len(d: ChartData) -> u64
 Series label, or empty when out of range.
 
 ```text
-pub fn ChartData.name(d: ChartData, series: u64) -> view str
+pub fn poraui.ChartData.name(d: ChartData, series: u64) -> view str
 ```
 
 ### poraui.ChartData.new
@@ -3610,7 +3610,7 @@ pub fn ChartData.name(d: ChartData, series: u64) -> view str
 Prepare a chart.
 
 ```text
-pub fn ChartData.new(move categories: Vec<str>, move series: Vec<ChartSeries>, format: poraui.core.ChartFormat) -> ChartData requires series.len() <= CHART_LIMIT
+pub fn poraui.ChartData.new(move categories: Vec<str>, move series: Vec<ChartSeries>, format: poraui.core.ChartFormat) -> ChartData requires series.len() <= CHART_LIMIT
 ```
 
 ### poraui.ChartData.note
@@ -3618,7 +3618,7 @@ pub fn ChartData.new(move categories: Vec<str>, move series: Vec<ChartSeries>, f
 Note for one category, or empty when it has none.
 
 ```text
-pub fn ChartData.note(d: ChartData, index: u64) -> view str
+pub fn poraui.ChartData.note(d: ChartData, index: u64) -> view str
 ```
 
 ### poraui.ChartData.series
@@ -3626,7 +3626,7 @@ pub fn ChartData.note(d: ChartData, index: u64) -> view str
 Number of series.
 
 ```text
-pub fn ChartData.series(d: ChartData) -> u64
+pub fn poraui.ChartData.series(d: ChartData) -> u64
 ```
 
 ### poraui.ChartData.set_colors
@@ -3634,7 +3634,7 @@ pub fn ChartData.series(d: ChartData) -> u64
 Replace the colors of slices or rings.
 
 ```text
-pub fn ChartData.set_colors(mut d: ChartData, move colors: Vec<Option<poraui.core.RgbaColor>>)
+pub fn poraui.ChartData.set_colors(mut d: ChartData, move colors: Vec<Option<poraui.core.RgbaColor>>)
 ```
 
 ### poraui.ChartData.set_notes
@@ -3642,7 +3642,7 @@ pub fn ChartData.set_colors(mut d: ChartData, move colors: Vec<Option<poraui.cor
 Replace the notes.
 
 ```text
-pub fn ChartData.set_notes(mut d: ChartData, move notes: Vec<str>)
+pub fn poraui.ChartData.set_notes(mut d: ChartData, move notes: Vec<str>)
 ```
 
 ### poraui.ChartData.set_range
@@ -3650,7 +3650,7 @@ pub fn ChartData.set_notes(mut d: ChartData, move notes: Vec<str>)
 Change the fixed ends.
 
 ```text
-pub fn ChartData.set_range(mut d: ChartData, min: Option<f64>, max: Option<f64>)
+pub fn poraui.ChartData.set_range(mut d: ChartData, min: Option<f64>, max: Option<f64>)
 ```
 
 ### poraui.ChartData.set_targets
@@ -3658,7 +3658,7 @@ pub fn ChartData.set_range(mut d: ChartData, min: Option<f64>, max: Option<f64>)
 Replace the reference lines.
 
 ```text
-pub fn ChartData.set_targets(mut d: ChartData, move targets: Vec<ChartTarget>)
+pub fn poraui.ChartData.set_targets(mut d: ChartData, move targets: Vec<ChartTarget>)
 ```
 
 ### poraui.ChartData.summary
@@ -3666,7 +3666,7 @@ pub fn ChartData.set_targets(mut d: ChartData, move targets: Vec<ChartTarget>)
 Plain-language description of every series: its range, where the extremes fall and the latest value.
 
 ```text
-pub fn ChartData.summary(d: ChartData) -> view str
+pub fn poraui.ChartData.summary(d: ChartData) -> view str
 ```
 
 ### poraui.ChartData.text
@@ -3674,7 +3674,7 @@ pub fn ChartData.summary(d: ChartData) -> view str
 Spell a value with this chart's format and unit.
 
 ```text
-pub fn ChartData.text(d: ChartData, value: f64) -> str
+pub fn poraui.ChartData.text(d: ChartData, value: f64) -> str
 ```
 
 ### poraui.ChartData.update
@@ -3682,7 +3682,7 @@ pub fn ChartData.text(d: ChartData, value: f64) -> str
 Replace the data.
 
 ```text
-pub fn ChartData.update(mut d: ChartData, move categories: Vec<str>, move series: Vec<ChartSeries>) requires series.len() <= CHART_LIMIT
+pub fn poraui.ChartData.update(mut d: ChartData, move categories: Vec<str>, move series: Vec<ChartSeries>) requires series.len() <= CHART_LIMIT
 ```
 
 ### poraui.ChartData.value
@@ -3690,7 +3690,7 @@ pub fn ChartData.update(mut d: ChartData, move categories: Vec<str>, move series
 Target value, or NaN when missing or out of range.
 
 ```text
-pub fn ChartData.value(d: ChartData, series: u64, index: u64) -> f64
+pub fn poraui.ChartData.value(d: ChartData, series: u64, index: u64) -> f64
 ```
 
 ### poraui.ChartData.with_colors
@@ -3698,7 +3698,7 @@ pub fn ChartData.value(d: ChartData, series: u64, index: u64) -> f64
 Give slices or rings colors of their own, in category order, such as a warning tone for a full disk.
 
 ```text
-pub fn ChartData.with_colors(move d: ChartData, move colors: Vec<Option<poraui.core.RgbaColor>>) -> ChartData
+pub fn poraui.ChartData.with_colors(move d: ChartData, move colors: Vec<Option<poraui.core.RgbaColor>>) -> ChartData
 ```
 
 ### poraui.ChartData.with_notes
@@ -3706,7 +3706,7 @@ pub fn ChartData.with_colors(move d: ChartData, move colors: Vec<Option<poraui.c
 Add one short line per category to the tooltip and the spoken readout, such as "Price change".
 
 ```text
-pub fn ChartData.with_notes(move d: ChartData, move notes: Vec<str>) -> ChartData
+pub fn poraui.ChartData.with_notes(move d: ChartData, move notes: Vec<str>) -> ChartData
 ```
 
 ### poraui.ChartData.with_range
@@ -3714,7 +3714,7 @@ pub fn ChartData.with_notes(move d: ChartData, move notes: Vec<str>) -> ChartDat
 Fix one or both ends of the value axis: `with_range(.Some(0.0), .Some(100.0))`.
 
 ```text
-pub fn ChartData.with_range(move d: ChartData, min: Option<f64>, max: Option<f64>) -> ChartData
+pub fn poraui.ChartData.with_range(move d: ChartData, min: Option<f64>, max: Option<f64>) -> ChartData
 ```
 
 ### poraui.ChartData.with_targets
@@ -3722,7 +3722,7 @@ pub fn ChartData.with_range(move d: ChartData, min: Option<f64>, max: Option<f64
 Draw reference lines on a line, area or bar chart.
 
 ```text
-pub fn ChartData.with_targets(move d: ChartData, move targets: Vec<ChartTarget>) -> ChartData
+pub fn poraui.ChartData.with_targets(move d: ChartData, move targets: Vec<ChartTarget>) -> ChartData
 ```
 
 ### poraui.ChartData.with_titles
@@ -3730,7 +3730,7 @@ pub fn ChartData.with_targets(move d: ChartData, move targets: Vec<ChartTarget>)
 Name the axes of a line, area or bar chart.
 
 ```text
-pub fn ChartData.with_titles(move d: ChartData, value: str, category: str) -> ChartData
+pub fn poraui.ChartData.with_titles(move d: ChartData, value: str, category: str) -> ChartData
 ```
 
 ### poraui.ChartData.with_unit
@@ -3738,7 +3738,7 @@ pub fn ChartData.with_titles(move d: ChartData, value: str, category: str) -> Ch
 Put a unit around every number: `with_unit("€", "")` or `with_unit("", " ms")`.
 
 ```text
-pub fn ChartData.with_unit(move d: ChartData, prefix: str, suffix: str) -> ChartData
+pub fn poraui.ChartData.with_unit(move d: ChartData, prefix: str, suffix: str) -> ChartData
 ```
 
 ### poraui.ChartEvent
@@ -3804,7 +3804,7 @@ pub struct ChartState {
 Apply one intent.
 
 ```text
-pub fn ChartState.apply(mut s: ChartState, event: ChartEvent)
+pub fn poraui.ChartState.apply(mut s: ChartState, event: ChartEvent)
 ```
 
 ### poraui.ChartState.is_visible
@@ -3812,7 +3812,7 @@ pub fn ChartState.apply(mut s: ChartState, event: ChartEvent)
 Whether a series or slice is switched on.
 
 ```text
-pub fn ChartState.is_visible(s: ChartState, index: u64) -> bool
+pub fn poraui.ChartState.is_visible(s: ChartState, index: u64) -> bool
 ```
 
 ### poraui.ChartState.is_zoomed
@@ -3820,7 +3820,7 @@ pub fn ChartState.is_visible(s: ChartState, index: u64) -> bool
 Whether some categories are out of view.
 
 ```text
-pub fn ChartState.is_zoomed(s: ChartState, count: u64) -> bool
+pub fn poraui.ChartState.is_zoomed(s: ChartState, count: u64) -> bool
 ```
 
 ### poraui.ChartState.new
@@ -3828,7 +3828,7 @@ pub fn ChartState.is_zoomed(s: ChartState, count: u64) -> bool
 Nothing inspected, everything on show and every series switched on.
 
 ```text
-pub fn ChartState.new() -> ChartState
+pub fn poraui.ChartState.new() -> ChartState
 ```
 
 ### poraui.ChartState.window
@@ -3836,7 +3836,7 @@ pub fn ChartState.new() -> ChartState
 The first category on show and the one after the last, for labels and buttons of your own.
 
 ```text
-pub fn ChartState.window(s: ChartState, count: u64) -> (u64, u64)
+pub fn poraui.ChartState.window(s: ChartState, count: u64) -> (u64, u64)
 ```
 
 ### poraui.ChartTarget
@@ -3927,7 +3927,7 @@ pub struct Collection {
 Active row in the source array.
 
 ```text
-pub fn Collection.active(c: Collection) -> Option<u64>
+pub fn poraui.Collection.active(c: Collection) -> Option<u64>
 ```
 
 ### poraui.Collection.apply
@@ -3935,7 +3935,7 @@ pub fn Collection.active(c: Collection) -> Option<u64>
 Apply a pointer, keyboard, wheel or sort action.
 
 ```text
-pub fn Collection.apply<Msg>(mut c: Collection, event: ListEvent, mut cmds: ui.Cmds<Msg>) -> bool
+pub fn poraui.Collection.apply<Msg>(mut c: Collection, event: ListEvent, mut cmds: ui.Cmds<Msg>) -> bool
 ```
 
 ### poraui.Collection.item
@@ -3943,7 +3943,7 @@ pub fn Collection.apply<Msg>(mut c: Collection, event: ListEvent, mut cmds: ui.C
 Read an immutable source row without a clone.
 
 ```text
-pub fn Collection.item(c: Collection, index: u64) -> Option<view Item>
+pub fn poraui.Collection.item(c: Collection, index: u64) -> Option<view Item>
 ```
 
 ### poraui.Collection.label
@@ -3951,7 +3951,7 @@ pub fn Collection.item(c: Collection, index: u64) -> Option<view Item>
 Accessible label for the last selected row, or the supplied placeholder.
 
 ```text
-pub fn Collection.label(c: Collection, fallback: str) -> view str from { c, fallback }
+pub fn poraui.Collection.label(c: Collection, fallback: str) -> view str from { c, fallback }
 ```
 
 ### poraui.Collection.len
@@ -3959,7 +3959,7 @@ pub fn Collection.label(c: Collection, fallback: str) -> view str from { c, fall
 Number of rows after filtering.
 
 ```text
-pub fn Collection.len(c: Collection) -> u64
+pub fn poraui.Collection.len(c: Collection) -> u64
 ```
 
 ### poraui.Collection.new
@@ -3967,7 +3967,7 @@ pub fn Collection.len(c: Collection) -> u64
 Construct a collection.
 
 ```text
-pub fn Collection.new(move items: Vec<Item>, mode: poraui.core.SelectionMode) -> Collection
+pub fn poraui.Collection.new(move items: Vec<Item>, mode: poraui.core.SelectionMode) -> Collection
 ```
 
 ### poraui.Collection.query
@@ -3975,7 +3975,7 @@ pub fn Collection.new(move items: Vec<Item>, mode: poraui.core.SelectionMode) ->
 Current search text.
 
 ```text
-pub fn Collection.query(c: Collection) -> view str
+pub fn poraui.Collection.query(c: Collection) -> view str
 ```
 
 ### poraui.Collection.replace
@@ -3983,7 +3983,7 @@ pub fn Collection.query(c: Collection) -> view str
 Change the data set and reconcile selection without retaining deleted rows.
 
 ```text
-pub fn Collection.replace(mut c: Collection, move items: Vec<Item>)
+pub fn poraui.Collection.replace(mut c: Collection, move items: Vec<Item>)
 ```
 
 ### poraui.Collection.scroll_offset
@@ -3991,7 +3991,7 @@ pub fn Collection.replace(mut c: Collection, move items: Vec<Item>)
 Current scroll offset in logical points.
 
 ```text
-pub fn Collection.scroll_offset(c: Collection) -> f32
+pub fn poraui.Collection.scroll_offset(c: Collection) -> f32
 ```
 
 ### poraui.Collection.search
@@ -3999,7 +3999,7 @@ pub fn Collection.scroll_offset(c: Collection) -> f32
 Compile a query exactly once, then filter all source rows with a reused vector.
 
 ```text
-pub fn Collection.search(mut c: Collection, query: str)
+pub fn poraui.Collection.search(mut c: Collection, query: str)
 ```
 
 ### poraui.Collection.sort
@@ -4007,7 +4007,7 @@ pub fn Collection.search(mut c: Collection, query: str)
 Active sort column and direction.
 
 ```text
-pub fn Collection.sort(c: Collection) -> Option<TableSort>
+pub fn poraui.Collection.sort(c: Collection) -> Option<TableSort>
 ```
 
 ### poraui.Collection.source
@@ -4015,7 +4015,7 @@ pub fn Collection.sort(c: Collection) -> Option<TableSort>
 Return a source index for an on-screen position.
 
 ```text
-pub fn Collection.source(c: Collection, position: u64) -> Option<u64>
+pub fn poraui.Collection.source(c: Collection, position: u64) -> Option<u64>
 ```
 
 ### poraui.Collection.total
@@ -4023,7 +4023,7 @@ pub fn Collection.source(c: Collection, position: u64) -> Option<u64>
 Number of unique rows before filtering.
 
 ```text
-pub fn Collection.total(c: Collection) -> u64
+pub fn poraui.Collection.total(c: Collection) -> u64
 ```
 
 ### poraui.ColorArea
@@ -4107,7 +4107,7 @@ pub struct ColorPickerState {
 Accept a UI edit.
 
 ```text
-pub fn ColorPickerState.apply<Msg>(mut state: ColorPickerState, event: ColorEvent, mut cmds: ui.Cmds<Msg>)
+pub fn poraui.ColorPickerState.apply<Msg>(mut state: ColorPickerState, event: ColorEvent, mut cmds: ui.Cmds<Msg>)
 ```
 
 ### poraui.ColorSlider
@@ -4206,7 +4206,7 @@ pub struct DatePickerState {
 Route arrows, date entry, range reversal and cancellation through a controlled model.
 
 ```text
-pub fn DatePickerState.apply<Msg>(mut s: DatePickerState, event: DateEvent, mut cmds: ui.Cmds<Msg>)
+pub fn poraui.DatePickerState.apply<Msg>(mut s: DatePickerState, event: DateEvent, mut cmds: ui.Cmds<Msg>)
 ```
 
 ### poraui.DatePickerState.between
@@ -4214,7 +4214,7 @@ pub fn DatePickerState.apply<Msg>(mut s: DatePickerState, event: DateEvent, mut 
 Initialize a two-endpoint picker from an inclusive range.
 
 ```text
-pub fn DatePickerState.between(span: poraui.core.DateRange) -> DatePickerState
+pub fn poraui.DatePickerState.between(span: poraui.core.DateRange) -> DatePickerState
 ```
 
 ### poraui.DatePickerState.single
@@ -4222,7 +4222,7 @@ pub fn DatePickerState.between(span: poraui.core.DateRange) -> DatePickerState
 Initialize a picker from a valid date, using Sunday as the first day of the week.
 
 ```text
-pub fn DatePickerState.single(day: poraui.core.DateValue) -> DatePickerState
+pub fn poraui.DatePickerState.single(day: poraui.core.DateValue) -> DatePickerState
 ```
 
 ### poraui.Disclosure
@@ -4276,7 +4276,7 @@ pub struct DisclosureGroup {
 Apply a toggle or roving-focus event against selected keys.
 
 ```text
-pub fn DisclosureGroup.apply<Msg>( g: DisclosureGroup, items: [Item], mut expanded: poraui.core.SelectedKeys, event: DisclosureGroupEvent, mut cmds: ui.Cmds<Msg>, ) -> bool
+pub fn poraui.DisclosureGroup.apply<Msg>( g: DisclosureGroup, items: [Item], mut expanded: poraui.core.SelectedKeys, event: DisclosureGroupEvent, mut cmds: ui.Cmds<Msg>, ) -> bool
 ```
 
 ### poraui.DisclosureGroupEvent
@@ -4326,7 +4326,7 @@ pub struct EmptyState {
 Give this to a chart's height to take all the room its container has left.
 
 ```text
-pub const FILL: f32
+pub const poraui.FILL: f32
 ```
 
 ### poraui.Heading
@@ -4378,7 +4378,7 @@ pub struct HoverCardState {
 Advance hover-card state.
 
 ```text
-pub fn HoverCardState.apply<Msg>(mut s: HoverCardState, event: HoverCardEvent, mut cmds: ui.Cmds<Msg>) -> Option<HoverCardEvent>
+pub fn poraui.HoverCardState.apply<Msg>(mut s: HoverCardState, event: HoverCardEvent, mut cmds: ui.Cmds<Msg>) -> Option<HoverCardEvent>
 ```
 
 ### poraui.HoverCardState.new
@@ -4386,7 +4386,7 @@ pub fn HoverCardState.apply<Msg>(mut s: HoverCardState, event: HoverCardEvent, m
 Create a closed, unpinned hover-card state.
 
 ```text
-pub fn HoverCardState.new() -> HoverCardState
+pub fn poraui.HoverCardState.new() -> HoverCardState
 ```
 
 ### poraui.HoverCardState.pinned
@@ -4394,7 +4394,7 @@ pub fn HoverCardState.new() -> HoverCardState
 Create an initially open and click-pinned hover-card state.
 
 ```text
-pub fn HoverCardState.pinned() -> HoverCardState
+pub fn poraui.HoverCardState.pinned() -> HoverCardState
 ```
 
 ### poraui.HoverEvent
@@ -4428,7 +4428,7 @@ pub enum HoverZone {
 Field validation mark on the semantic node.
 
 ```text
-pub const INVALID: u8
+pub const poraui.INVALID: u8
 ```
 
 ### poraui.Input
@@ -4551,7 +4551,7 @@ pub struct Navigation {
 Move focus to the chosen control on keyboard navigation and return the index to store in the model.
 
 ```text
-pub fn Navigation.focus<Msg>(n: Navigation, mut cmds: ui.Cmds<Msg>) -> u64
+pub fn poraui.Navigation.focus<Msg>(n: Navigation, mut cmds: ui.Cmds<Msg>) -> u64
 ```
 
 ### poraui.NumberEvent
@@ -4595,7 +4595,7 @@ pub struct NumberFieldState {
 Apply a step or confirm the draft.
 
 ```text
-pub fn NumberFieldState.apply(mut s: NumberFieldState, event: NumberEvent)
+pub fn poraui.NumberFieldState.apply(mut s: NumberFieldState, event: NumberEvent)
 ```
 
 ### poraui.OverlayState
@@ -4616,7 +4616,7 @@ pub struct OverlayState {
 Dismiss once, relinquishing the stored owner before requesting focus.
 
 ```text
-pub fn OverlayState.dismiss<Msg>(mut s: OverlayState, mut cmds: ui.Cmds<Msg>)
+pub fn poraui.OverlayState.dismiss<Msg>(mut s: OverlayState, mut cmds: ui.Cmds<Msg>)
 ```
 
 ### poraui.OverlayState.dismiss_quiet
@@ -4624,7 +4624,7 @@ pub fn OverlayState.dismiss<Msg>(mut s: OverlayState, mut cmds: ui.Cmds<Msg>)
 Dismiss once without calling cmds.focus, avoiding U1 keyboard-focus rings on pointer closes.
 
 ```text
-pub fn OverlayState.dismiss_quiet<Msg>(mut s: OverlayState, mut _cmds: ui.Cmds<Msg>)
+pub fn poraui.OverlayState.dismiss_quiet<Msg>(mut s: OverlayState, mut _cmds: ui.Cmds<Msg>)
 ```
 
 ### poraui.OverlayState.show
@@ -4632,7 +4632,7 @@ pub fn OverlayState.dismiss_quiet<Msg>(mut s: OverlayState, mut _cmds: ui.Cmds<M
 Remember the initiating control and optionally choose the first live child.
 
 ```text
-pub fn OverlayState.show<Msg>(mut s: OverlayState, trigger: ui.Id, first: ui.Id, mut cmds: ui.Cmds<Msg>)
+pub fn poraui.OverlayState.show<Msg>(mut s: OverlayState, trigger: ui.Id, first: ui.Id, mut cmds: ui.Cmds<Msg>)
 ```
 
 ### poraui.Panel
@@ -4728,7 +4728,7 @@ pub struct PickerState {
 Apply a menu event and return the activated source index, including repeated activation.
 
 ```text
-pub fn PickerState.apply<Msg>(mut state: PickerState, event: PickerEvent, mut cmds: ui.Cmds<Msg>) -> Option<u64>
+pub fn poraui.PickerState.apply<Msg>(mut state: PickerState, event: PickerEvent, mut cmds: ui.Cmds<Msg>) -> Option<u64>
 ```
 
 ### poraui.PickerState.new
@@ -4736,7 +4736,7 @@ pub fn PickerState.apply<Msg>(mut state: PickerState, event: PickerEvent, mut cm
 Create a single-select picker with replace-on-activation behavior.
 
 ```text
-pub fn PickerState.new(move items: Vec<Item>) -> PickerState
+pub fn poraui.PickerState.new(move items: Vec<Item>) -> PickerState
 ```
 
 ### poraui.Pie
@@ -4794,7 +4794,7 @@ pub struct Popover {
 Flip on the main axis and shift on the cross axis.
 
 ```text
-pub fn Popover.resolve(p: Popover, viewport: ui.Size, rtl: bool) -> ui.Rect
+pub fn poraui.Popover.resolve(p: Popover, viewport: ui.Size, rtl: bool) -> ui.Rect
 ```
 
 ### poraui.PressEvent
@@ -5119,7 +5119,7 @@ pub struct TextAreaState {
 Route selection, typing, paste, delete, undo or redo, preserving Unicode cluster boundaries.
 
 ```text
-pub fn TextAreaState.apply(mut s: TextAreaState, change: ui.FieldChange) -> bool
+pub fn poraui.TextAreaState.apply(mut s: TextAreaState, change: ui.FieldChange) -> bool
 ```
 
 ### poraui.TextAreaState.new
@@ -5127,7 +5127,7 @@ pub fn TextAreaState.apply(mut s: TextAreaState, change: ui.FieldChange) -> bool
 Create a multiline editor with the caret at the end of the initial text.
 
 ```text
-pub fn TextAreaState.new(move value: str) -> TextAreaState
+pub fn poraui.TextAreaState.new(move value: str) -> TextAreaState
 ```
 
 ### poraui.TextAreaState.range
@@ -5135,7 +5135,7 @@ pub fn TextAreaState.new(move value: str) -> TextAreaState
 Current UTF-8 byte selection, snapped to grapheme boundaries.
 
 ```text
-pub fn TextAreaState.range(s: TextAreaState) -> ui.FieldSelection
+pub fn poraui.TextAreaState.range(s: TextAreaState) -> ui.doc.Selection
 ```
 
 ### poraui.TextAreaState.revision
@@ -5143,7 +5143,7 @@ pub fn TextAreaState.range(s: TextAreaState) -> ui.FieldSelection
 Revision used to reject delayed edits from an older browser or native presentation.
 
 ```text
-pub fn TextAreaState.revision(s: TextAreaState) -> u64
+pub fn poraui.TextAreaState.revision(s: TextAreaState) -> u64
 ```
 
 ### poraui.TextAreaState.value
@@ -5151,7 +5151,7 @@ pub fn TextAreaState.revision(s: TextAreaState) -> u64
 Borrow the committed text.
 
 ```text
-pub fn TextAreaState.value(s: TextAreaState) -> view str
+pub fn poraui.TextAreaState.value(s: TextAreaState) -> view str
 ```
 
 ### poraui.TimeField
@@ -5222,7 +5222,7 @@ pub struct ToggleButtonGroup {
 Apply a toggle or roving-focus event against selected keys.
 
 ```text
-pub fn ToggleButtonGroup.apply<Msg>( g: ToggleButtonGroup, items: [Item], mut selected: poraui.core.SelectedKeys, event: ToggleGroupEvent, mut cmds: ui.Cmds<Msg>, ) -> bool
+pub fn poraui.ToggleButtonGroup.apply<Msg>( g: ToggleButtonGroup, items: [Item], mut selected: poraui.core.SelectedKeys, event: ToggleGroupEvent, mut cmds: ui.Cmds<Msg>, ) -> bool
 ```
 
 ### poraui.ToggleGroupEvent
@@ -5281,7 +5281,7 @@ pub enum YearPickerEvent {
 A set of disclosures.
 
 ```text
-pub fn accordion<Msg: std.Storable>(mut v: ui.View<Msg>, key: str, items: [Item], expanded: poraui.core.SelectedKeys, t: poraui.theme.Theme, spec: Disclosure, send: (u64) -> Msg)
+pub fn poraui.accordion<Msg: std.Storable>(mut v: ui.View<Msg>, key: str, items: [Item], expanded: poraui.core.SelectedKeys, t: poraui.theme.Theme, spec: Disclosure, send: (u64) -> Msg)
 ```
 
 ### poraui.accordion_with_focus
@@ -5289,7 +5289,7 @@ pub fn accordion<Msg: std.Storable>(mut v: ui.View<Msg>, key: str, items: [Item]
 A set of disclosures with ArrowDown/ArrowUp/Home/End roving focus matching DisclosureGroup.
 
 ```text
-pub fn accordion_with_focus<Msg: std.Storable>( mut v: ui.View<Msg>, key: str, items: [Item], expanded: poraui.core.SelectedKeys, t: poraui.theme.Theme, spec: Disclosure, send: (DisclosureGroupEvent) -> Msg, )
+pub fn poraui.accordion_with_focus<Msg: std.Storable>( mut v: ui.View<Msg>, key: str, items: [Item], expanded: poraui.core.SelectedKeys, t: poraui.theme.Theme, spec: Disclosure, send: (DisclosureGroupEvent) -> Msg, )
 ```
 
 ### poraui.alert
@@ -5297,7 +5297,7 @@ pub fn accordion_with_focus<Msg: std.Storable>( mut v: ui.View<Msg>, key: str, i
 Status alert with an optional, explicitly named dismissal action.
 
 ```text
-pub fn alert<Msg>(mut v: ui.View<Msg>, key: str, t: poraui.theme.Theme, spec: Alert, move dismiss: Option<Msg>)
+pub fn poraui.alert<Msg>(mut v: ui.View<Msg>, key: str, t: poraui.theme.Theme, spec: Alert, move dismiss: Option<Msg>)
 ```
 
 ### poraui.alert_dialog
@@ -5305,7 +5305,7 @@ pub fn alert<Msg>(mut v: ui.View<Msg>, key: str, t: poraui.theme.Theme, spec: Al
 Confirmation dialog.
 
 ```text
-pub fn alert_dialog<Msg: std.Clone + std.Storable>(mut v: ui.View<Msg>, key: str, t: poraui.theme.Theme, spec: AlertDialog, move dismiss: Msg, move confirm: Msg)
+pub fn poraui.alert_dialog<Msg: std.Clone + std.Storable>(mut v: ui.View<Msg>, key: str, t: poraui.theme.Theme, spec: AlertDialog, move dismiss: Msg, move confirm: Msg)
 ```
 
 ### poraui.alert_with_action
@@ -5313,7 +5313,7 @@ pub fn alert_dialog<Msg: std.Clone + std.Storable>(mut v: ui.View<Msg>, key: str
 Status alert with optional dismissal and trailing action content rendered inside the card.
 
 ```text
-pub fn alert_with_action<Msg>(mut v: ui.View<Msg>, key: str, t: poraui.theme.Theme, spec: Alert, move dismiss: Option<Msg>, action: (mut ui.View<Msg>) -> ())
+pub fn poraui.alert_with_action<Msg>(mut v: ui.View<Msg>, key: str, t: poraui.theme.Theme, spec: Alert, move dismiss: Option<Msg>, action: (mut ui.View<Msg>) -> ())
 ```
 
 ### poraui.area_chart
@@ -5321,7 +5321,7 @@ pub fn alert_with_action<Msg>(mut v: ui.View<Msg>, key: str, t: poraui.theme.The
 Volume under one or more series: overlaid, stacked, or stretched to 100%.
 
 ```text
-pub fn area_chart<Msg>(mut v: ui.View<Msg>, key: str, title: str, data: ChartData, state: ChartState, t: poraui.theme.Theme, spec: Chart, send: (ChartEvent) -> Msg)
+pub fn poraui.area_chart<Msg>(mut v: ui.View<Msg>, key: str, title: str, data: ChartData, state: ChartState, t: poraui.theme.Theme, spec: Chart, send: (ChartEvent) -> Msg)
 ```
 
 ### poraui.autocomplete
@@ -5329,7 +5329,7 @@ pub fn area_chart<Msg>(mut v: ui.View<Msg>, key: str, title: str, data: ChartDat
 Search suggestions using a once-folded Unicode pattern.
 
 ```text
-pub fn autocomplete<Msg: std.Clone + std.Storable>(mut v: ui.View<Msg>, key: str, label: str, s: PickerState, t: poraui.theme.Theme, spec: Picker, send: (move PickerEvent) -> Msg)
+pub fn poraui.autocomplete<Msg: std.Clone + std.Storable>(mut v: ui.View<Msg>, key: str, label: str, s: PickerState, t: poraui.theme.Theme, spec: Picker, send: (move PickerEvent) -> Msg)
 ```
 
 ### poraui.available_height
@@ -5337,7 +5337,7 @@ pub fn autocomplete<Msg: std.Clone + std.Storable>(mut v: ui.View<Msg>, key: str
 Points a child declared here can be tall, worked out like [[available_width]].
 
 ```text
-pub fn available_height<Msg>(mut v: ui.View<Msg>) -> f32
+pub fn poraui.available_height<Msg>(mut v: ui.View<Msg>) -> f32
 ```
 
 ### poraui.available_width
@@ -5345,7 +5345,7 @@ pub fn available_height<Msg>(mut v: ui.View<Msg>) -> f32
 Points a child declared here can be wide, worked out from the open containers around it.
 
 ```text
-pub fn available_width<Msg>(mut v: ui.View<Msg>) -> f32
+pub fn poraui.available_width<Msg>(mut v: ui.View<Msg>) -> f32
 ```
 
 ### poraui.avatar
@@ -5353,7 +5353,7 @@ pub fn available_width<Msg>(mut v: ui.View<Msg>) -> f32
 Render an image, initials or a user glyph, retaining the full name for accessibility.
 
 ```text
-pub fn avatar<Msg>(mut v: ui.View<Msg>, key: str, name: str, t: poraui.theme.Theme, spec: Avatar)
+pub fn poraui.avatar<Msg>(mut v: ui.View<Msg>, key: str, name: str, t: poraui.theme.Theme, spec: Avatar)
 ```
 
 ### poraui.avatar_group
@@ -5361,7 +5361,7 @@ pub fn avatar<Msg>(mut v: ui.View<Msg>, key: str, name: str, t: poraui.theme.The
 Overlapping avatars with a final count for identities beyond the visible limit.
 
 ```text
-pub fn avatar_group<Msg>(mut v: ui.View<Msg>, key: str, names: [str], limit: u64, t: poraui.theme.Theme, size: f32)
+pub fn poraui.avatar_group<Msg>(mut v: ui.View<Msg>, key: str, names: [str], limit: u64, t: poraui.theme.Theme, size: f32)
 ```
 
 ### poraui.badge
@@ -5369,7 +5369,7 @@ pub fn avatar_group<Msg>(mut v: ui.View<Msg>, key: str, names: [str], limit: u64
 A count or status dot attached to the top trailing corner of a child.
 
 ```text
-pub fn badge<Msg>(mut v: ui.View<Msg>, key: str, value: str, t: poraui.theme.Theme, color: poraui.core.Color, body: (mut ui.View<Msg>) -> ())
+pub fn poraui.badge<Msg>(mut v: ui.View<Msg>, key: str, value: str, t: poraui.theme.Theme, color: poraui.core.Color, body: (mut ui.View<Msg>) -> ())
 ```
 
 ### poraui.bar_chart
@@ -5377,7 +5377,7 @@ pub fn badge<Msg>(mut v: ui.View<Msg>, key: str, value: str, t: poraui.theme.The
 Magnitude per category, upright or sideways.
 
 ```text
-pub fn bar_chart<Msg>(mut v: ui.View<Msg>, key: str, title: str, data: ChartData, state: ChartState, t: poraui.theme.Theme, spec: Chart, send: (ChartEvent) -> Msg)
+pub fn poraui.bar_chart<Msg>(mut v: ui.View<Msg>, key: str, title: str, data: ChartData, state: ChartState, t: poraui.theme.Theme, spec: Chart, send: (ChartEvent) -> Msg)
 ```
 
 ### poraui.breadcrumbs
@@ -5385,7 +5385,7 @@ pub fn bar_chart<Msg>(mut v: ui.View<Msg>, key: str, title: str, data: ChartData
 Current breadcrumb is inert.
 
 ```text
-pub fn breadcrumbs<Msg: std.Storable>(mut v: ui.View<Msg>, key: str, items: [Item], t: poraui.theme.Theme, send: (u64) -> Msg)
+pub fn poraui.breadcrumbs<Msg: std.Storable>(mut v: ui.View<Msg>, key: str, items: [Item], t: poraui.theme.Theme, send: (u64) -> Msg)
 ```
 
 ### poraui.button
@@ -5393,7 +5393,7 @@ pub fn breadcrumbs<Msg: std.Storable>(mut v: ui.View<Msg>, key: str, items: [Ite
 Emit a labelled action.
 
 ```text
-pub fn button<Msg>(mut v: ui.View<Msg>, key: str, label: str, t: poraui.theme.Theme, spec: Button, move press: Msg)
+pub fn poraui.button<Msg>(mut v: ui.View<Msg>, key: str, label: str, t: poraui.theme.Theme, spec: Button, move press: Msg)
 ```
 
 ### poraui.button_group
@@ -5401,7 +5401,7 @@ pub fn button<Msg>(mut v: ui.View<Msg>, key: str, label: str, t: poraui.theme.Th
 A horizontal or vertical group of related actions.
 
 ```text
-pub fn button_group<Msg>(mut v: ui.View<Msg>, key: str, direction: poraui.core.Orientation, body: (mut ui.View<Msg>) -> ())
+pub fn poraui.button_group<Msg>(mut v: ui.View<Msg>, key: str, direction: poraui.core.Orientation, body: (mut ui.View<Msg>) -> ())
 ```
 
 ### poraui.button_with_target
@@ -5409,7 +5409,7 @@ pub fn button_group<Msg>(mut v: ui.View<Msg>, key: str, direction: poraui.core.O
 Add scoped keyboard or hover handlers directly to the native button, preserving a single Tab stop.
 
 ```text
-pub fn button_with_target<Msg>(mut v: ui.View<Msg>, key: str, label: str, t: poraui.theme.Theme, spec: Button, move press: Msg, bind: (mut ui.View<Msg>) -> ())
+pub fn poraui.button_with_target<Msg>(mut v: ui.View<Msg>, key: str, label: str, t: poraui.theme.Theme, spec: Button, move press: Msg, bind: (mut ui.View<Msg>) -> ())
 ```
 
 ### poraui.calendar
@@ -5417,7 +5417,7 @@ pub fn button_with_target<Msg>(mut v: ui.View<Msg>, key: str, label: str, t: por
 Standalone single-date calendar with optional selection.
 
 ```text
-pub fn calendar<Msg: std.Storable>(mut v: ui.View<Msg>, key: str, nav: poraui.core.CalendarNavState, selected: Option<poraui.core.DateValue>, t: poraui.theme.Theme, spec: Calendar, send: (CalendarEvent) -> Msg)
+pub fn poraui.calendar<Msg: std.Storable>(mut v: ui.View<Msg>, key: str, nav: poraui.core.CalendarNavState, selected: Option<poraui.core.DateValue>, t: poraui.theme.Theme, spec: Calendar, send: (CalendarEvent) -> Msg)
 ```
 
 ### poraui.calendar_change
@@ -5425,7 +5425,7 @@ pub fn calendar<Msg: std.Storable>(mut v: ui.View<Msg>, key: str, nav: poraui.co
 Apply navigation or selection and return the day on activation.
 
 ```text
-pub fn calendar_change<Msg>(mut nav: poraui.core.CalendarNavState, event: CalendarEvent, mut cmds: ui.Cmds<Msg>) -> Option<poraui.core.DateValue>
+pub fn poraui.calendar_change<Msg>(mut nav: poraui.core.CalendarNavState, event: CalendarEvent, mut cmds: ui.Cmds<Msg>) -> Option<poraui.core.DateValue>
 ```
 
 ### poraui.calendar_with_year_picker
@@ -5433,7 +5433,7 @@ pub fn calendar_change<Msg>(mut nav: poraui.core.CalendarNavState, event: Calend
 Single-date calendar with a toggleable PoraUI year-picker header trigger.
 
 ```text
-pub fn calendar_with_year_picker<Msg: std.Storable>( mut v: ui.View<Msg>, key: str, nav: poraui.core.CalendarNavState, selected: Option<poraui.core.DateValue>, years: poraui.core.YearPickerState, t: poraui.theme.Theme, spec: Calendar, year_spec: CalendarYearPicker, send_day: (CalendarEvent) -> Msg, send_year: (YearPickerEvent) -> Msg )
+pub fn poraui.calendar_with_year_picker<Msg: std.Storable>( mut v: ui.View<Msg>, key: str, nav: poraui.core.CalendarNavState, selected: Option<poraui.core.DateValue>, years: poraui.core.YearPickerState, t: poraui.theme.Theme, spec: Calendar, year_spec: CalendarYearPicker, send_day: (CalendarEvent) -> Msg, send_year: (YearPickerEvent) -> Msg )
 ```
 
 ### poraui.calendar_year_picker
@@ -5441,7 +5441,7 @@ pub fn calendar_with_year_picker<Msg: std.Storable>( mut v: ui.View<Msg>, key: s
 Standalone three-column scrollable year selector matching PoraUI CalendarYearPicker.
 
 ```text
-pub fn calendar_year_picker<Msg: std.Storable>( mut v: ui.View<Msg>, key: str, state: poraui.core.YearPickerState, selected_year: Option<i32>, t: poraui.theme.Theme, spec: CalendarYearPicker, send: (YearPickerEvent) -> Msg )
+pub fn poraui.calendar_year_picker<Msg: std.Storable>( mut v: ui.View<Msg>, key: str, state: poraui.core.YearPickerState, selected_year: Option<i32>, t: poraui.theme.Theme, spec: CalendarYearPicker, send: (YearPickerEvent) -> Msg )
 ```
 
 ### poraui.capture.Error
@@ -5505,7 +5505,7 @@ pub struct Options {
 Leading titlebar space for Blood's full-content macOS windows.
 
 ```text
-pub fn Options.control_area(o: Options) -> ui.Size
+pub fn poraui.capture.Options.control_area(o: Options) -> ui.Size
 ```
 
 ### poraui.capture.Options.offscreen
@@ -5513,7 +5513,7 @@ pub fn Options.control_area(o: Options) -> ui.Size
 True when a render or measurement target has been selected.
 
 ```text
-pub fn Options.offscreen(o: Options) -> bool
+pub fn poraui.capture.Options.offscreen(o: Options) -> bool
 ```
 
 ### poraui.capture.Options.parse
@@ -5521,7 +5521,7 @@ pub fn Options.offscreen(o: Options) -> bool
 Validate every argument before opening a window or creating files.
 
 ```text
-pub fn Options.parse(args: [str], default_scene: str) -> Options fails { Error }
+pub fn poraui.capture.Options.parse(args: [str], default_scene: str) -> Options fails { Error }
 ```
 
 ### poraui.capture.Size
@@ -5542,7 +5542,7 @@ pub struct Size {
 Shared entry point for an application with a finite scene registry.
 
 ```text
-pub fn command<A: ui.App<Msg>, Msg: std.Clone + std.Storable>( title: str, initial: Size, scenes: [str], create: (Options) -> A ) -> u8 needs { ui.WindowHost, std.sys.Fs, std.sys.Env, std.sys.Process, std.sys.Stdio }
+pub fn poraui.capture.command<A: ui.App<Msg> + std.Storable, Msg: std.Clone + std.Storable>( title: str, initial: Size, scenes: [str], create: (Options) -> A ) -> u8 needs { ui.WindowHost, std.sys.Fs, std.sys.Env, std.sys.Process, std.sys.Stdio }
 ```
 
 ### poraui.capture.command_sized
@@ -5550,7 +5550,7 @@ pub fn command<A: ui.App<Msg>, Msg: std.Clone + std.Storable>( title: str, initi
 Run a registry with per-scene default dimensions and an optional CLI size override.
 
 ```text
-pub fn command_sized<A: ui.App<Msg>, Msg: std.Clone + std.Storable>( title: str, scenes: [str], dimensions: (str) -> Size, create: (Options) -> A ) -> u8 needs { ui.WindowHost, std.sys.Fs, std.sys.Env, std.sys.Process, std.sys.Stdio }
+pub fn poraui.capture.command_sized<A: ui.App<Msg> + std.Storable, Msg: std.Clone + std.Storable>( title: str, scenes: [str], dimensions: (str) -> Size, create: (Options) -> A ) -> u8 needs { ui.WindowHost, std.sys.Fs, std.sys.Env, std.sys.Process, std.sys.Stdio }
 ```
 
 ### poraui.capture.command_themed
@@ -5558,7 +5558,7 @@ pub fn command_sized<A: ui.App<Msg>, Msg: std.Clone + std.Storable>( title: str,
 Run a gallery whose native chrome and keyboard focus ink track its model.
 
 ```text
-pub fn command_themed<A: ui.App<Msg>, Msg: std.Clone + std.Storable>( title: str, scenes: [str], dimensions: (str) -> Size, appearance: (A) -> Option<bool>, create: (Options) -> A ) -> u8 needs { ui.WindowHost, std.sys.Fs, std.sys.Env, std.sys.Process, std.sys.Stdio }
+pub fn poraui.capture.command_themed<A: ui.App<Msg> + std.Storable, Msg: std.Clone + std.Storable>( title: str, scenes: [str], dimensions: (str) -> Size, appearance: (A) -> Option<bool>, create: (Options) -> A ) -> u8 needs { ui.WindowHost, std.sys.Fs, std.sys.Env, std.sys.Process, std.sys.Stdio }
 ```
 
 ### poraui.capture.run
@@ -5566,7 +5566,7 @@ pub fn command_themed<A: ui.App<Msg>, Msg: std.Clone + std.Storable>( title: str
 Run an application or capture its current scene.
 
 ```text
-pub fn run<A: ui.App<Msg>, Msg: std.Clone + std.Storable>( title: str, initial: Size, o: Options, mut model: A ) -> u8 needs { ui.WindowHost, std.sys.Fs, std.sys.Env, std.sys.Process, std.sys.Stdio }
+pub fn poraui.capture.run<A: ui.App<Msg>, Msg: std.Clone + std.Storable>( title: str, initial: Size, o: Options, mut model: A ) -> u8 needs { ui.WindowHost, std.sys.Fs, std.sys.Env, std.sys.Process, std.sys.Stdio }
 ```
 
 ### poraui.capture.sample_frame
@@ -5574,7 +5574,7 @@ pub fn run<A: ui.App<Msg>, Msg: std.Clone + std.Storable>( title: str, initial: 
 Position of a contact sheet sample in a sequence (0%, 25%, 50%, last).
 
 ```text
-pub fn sample_frame(total: u64, slot: u64) -> u64 requires total > 0
+pub fn poraui.capture.sample_frame(total: u64, slot: u64) -> u64 requires total > 0
 ```
 
 ### poraui.capture.swizzle
@@ -5582,7 +5582,7 @@ pub fn sample_frame(total: u64, slot: u64) -> u64 requires total > 0
 In-place conversion from the native tight BGRA8 readback contract to RGBA8.
 
 ```text
-pub fn swizzle(mut pixels: [u8]) requires pixels.len() % 4 == 0
+pub fn poraui.capture.swizzle(mut pixels: [u8]) requires pixels.len() % 4 == 0
 ```
 
 ### poraui.capture.usage
@@ -5590,7 +5590,7 @@ pub fn swizzle(mut pixels: [u8]) requires pixels.len() % 4 == 0
 Print the portable CLI syntax to standard output.
 
 ```text
-pub fn usage() needs { std.sys.Stdio } fails { std.sys.IoError }
+pub fn poraui.capture.usage() needs { std.sys.Stdio } fails { std.sys.IoError }
 ```
 
 ### poraui.card
@@ -5598,7 +5598,7 @@ pub fn usage() needs { std.sys.Stdio } fails { std.sys.IoError }
 Compose a surface with named header, body and footer groups.
 
 ```text
-pub fn card<Msg>(mut v: ui.View<Msg>, key: str, t: poraui.theme.Theme, spec: Card, body: (mut ui.View<Msg>) -> ())
+pub fn poraui.card<Msg>(mut v: ui.View<Msg>, key: str, t: poraui.theme.Theme, spec: Card, body: (mut ui.View<Msg>) -> ())
 ```
 
 ### poraui.card_content
@@ -5606,7 +5606,7 @@ pub fn card<Msg>(mut v: ui.View<Msg>, key: str, t: poraui.theme.Theme, spec: Car
 Vertical content slot.
 
 ```text
-pub fn card_content<Msg>(mut v: ui.View<Msg>, body: (mut ui.View<Msg>) -> ())
+pub fn poraui.card_content<Msg>(mut v: ui.View<Msg>, body: (mut ui.View<Msg>) -> ())
 ```
 
 ### poraui.card_description
@@ -5614,7 +5614,7 @@ pub fn card_content<Msg>(mut v: ui.View<Msg>, body: (mut ui.View<Msg>) -> ())
 Wrapping secondary description.
 
 ```text
-pub fn card_description<Msg>(mut v: ui.View<Msg>, description: str, t: poraui.theme.Theme)
+pub fn poraui.card_description<Msg>(mut v: ui.View<Msg>, description: str, t: poraui.theme.Theme)
 ```
 
 ### poraui.card_footer
@@ -5622,7 +5622,7 @@ pub fn card_description<Msg>(mut v: ui.View<Msg>, description: str, t: poraui.th
 Horizontal action slot.
 
 ```text
-pub fn card_footer<Msg>(mut v: ui.View<Msg>, body: (mut ui.View<Msg>) -> ())
+pub fn poraui.card_footer<Msg>(mut v: ui.View<Msg>, body: (mut ui.View<Msg>) -> ())
 ```
 
 ### poraui.card_header
@@ -5630,7 +5630,7 @@ pub fn card_footer<Msg>(mut v: ui.View<Msg>, body: (mut ui.View<Msg>) -> ())
 Vertical card header group.
 
 ```text
-pub fn card_header<Msg>(mut v: ui.View<Msg>, body: (mut ui.View<Msg>) -> ())
+pub fn poraui.card_header<Msg>(mut v: ui.View<Msg>, body: (mut ui.View<Msg>) -> ())
 ```
 
 ### poraui.card_title
@@ -5638,7 +5638,7 @@ pub fn card_header<Msg>(mut v: ui.View<Msg>, body: (mut ui.View<Msg>) -> ())
 Accessible card heading.
 
 ```text
-pub fn card_title<Msg>(mut v: ui.View<Msg>, title: str, t: poraui.theme.Theme)
+pub fn poraui.card_title<Msg>(mut v: ui.View<Msg>, title: str, t: poraui.theme.Theme)
 ```
 
 ### poraui.checkbox
@@ -5646,7 +5646,7 @@ pub fn card_title<Msg>(mut v: ui.View<Msg>, title: str, t: poraui.theme.Theme)
 Controlled checkbox with a separately announced mixed state.
 
 ```text
-pub fn checkbox<Msg>(mut v: ui.View<Msg>, key: str, label: str, checked: bool, t: poraui.theme.Theme, spec: Choice, move change: Msg)
+pub fn poraui.checkbox<Msg>(mut v: ui.View<Msg>, key: str, label: str, checked: bool, t: poraui.theme.Theme, spec: Choice, move change: Msg)
 ```
 
 ### poraui.checkbox_group
@@ -5654,7 +5654,7 @@ pub fn checkbox<Msg>(mut v: ui.View<Msg>, key: str, label: str, checked: bool, t
 Multi-select checkboxes using stable-key membership, including disabled options.
 
 ```text
-pub fn checkbox_group<Msg>(mut v: ui.View<Msg>, key: str, items: [Item], selected: poraui.core.SelectedKeys, t: poraui.theme.Theme, spec: Choice, send: (u64) -> Msg)
+pub fn poraui.checkbox_group<Msg: std.Storable>(mut v: ui.View<Msg>, key: str, items: [Item], selected: poraui.core.SelectedKeys, t: poraui.theme.Theme, spec: Choice, send: (u64) -> Msg)
 ```
 
 ### poraui.chip
@@ -5662,7 +5662,7 @@ pub fn checkbox_group<Msg>(mut v: ui.View<Msg>, key: str, items: [Item], selecte
 Emit a compact status or category label.
 
 ```text
-pub fn chip<Msg>(mut v: ui.View<Msg>, key: str, label: str, t: poraui.theme.Theme, spec: Chip)
+pub fn poraui.chip<Msg>(mut v: ui.View<Msg>, key: str, label: str, t: poraui.theme.Theme, spec: Chip)
 ```
 
 ### poraui.close_button
@@ -5670,7 +5670,7 @@ pub fn chip<Msg>(mut v: ui.View<Msg>, key: str, label: str, t: poraui.theme.Them
 Named close action with a Lucide X and a compact 24x24 circular target.
 
 ```text
-pub fn close_button<Msg>(mut v: ui.View<Msg>, key: str, label: str, t: poraui.theme.Theme, move press: Msg)
+pub fn poraui.close_button<Msg>(mut v: ui.View<Msg>, key: str, label: str, t: poraui.theme.Theme, move press: Msg)
 ```
 
 ### poraui.code
@@ -5678,7 +5678,7 @@ pub fn close_button<Msg>(mut v: ui.View<Msg>, key: str, label: str, t: poraui.th
 Inline code using the platform monospace face and neutral background.
 
 ```text
-pub fn code<Msg>(mut v: ui.View<Msg>, key: str, value: str, t: poraui.theme.Theme)
+pub fn poraui.code<Msg>(mut v: ui.View<Msg>, key: str, value: str, t: poraui.theme.Theme)
 ```
 
 ### poraui.color_area
@@ -5686,7 +5686,7 @@ pub fn code<Msg>(mut v: ui.View<Msg>, key: str, value: str, t: poraui.theme.Them
 A two-dimensional saturation/brightness control with pointer capture and one-percent arrow steps.
 
 ```text
-pub fn color_area<Msg>(mut v: ui.View<Msg>, key: str, p: poraui.core.PickerColor, t: poraui.theme.Theme, spec: ColorArea, send: (poraui.core.PickerColor) -> Msg)
+pub fn poraui.color_area<Msg>(mut v: ui.View<Msg>, key: str, p: poraui.core.PickerColor, t: poraui.theme.Theme, spec: ColorArea, send: (poraui.core.PickerColor) -> Msg)
 ```
 
 ### poraui.color_field
@@ -5694,7 +5694,7 @@ pub fn color_area<Msg>(mut v: ui.View<Msg>, key: str, p: poraui.core.PickerColor
 Color input with a live sample and Enter/Escape draft management.
 
 ```text
-pub fn color_field<Msg: std.Storable>(mut v: ui.View<Msg>, key: str, name: str, s: ColorPickerState, t: poraui.theme.Theme, spec: Input, send: (move ColorEvent) -> Msg)
+pub fn poraui.color_field<Msg: std.Storable>(mut v: ui.View<Msg>, key: str, name: str, s: ColorPickerState, t: poraui.theme.Theme, spec: Input, send: (move ColorEvent) -> Msg)
 ```
 
 ### poraui.color_picker
@@ -5702,7 +5702,7 @@ pub fn color_field<Msg: std.Storable>(mut v: ui.View<Msg>, key: str, name: str, 
 Choose a color using saturation, brightness, hue, optional opacity and a live hex field.
 
 ```text
-pub fn color_picker<Msg: std.Clone + std.Storable>( mut v: ui.View<Msg>, key: str, label: str, s: ColorPickerState, t: poraui.theme.Theme, spec: ColorPicker, send: (move ColorEvent) -> Msg )
+pub fn poraui.color_picker<Msg: std.Clone + std.Storable>( mut v: ui.View<Msg>, key: str, label: str, s: ColorPickerState, t: poraui.theme.Theme, spec: ColorPicker, send: (move ColorEvent) -> Msg )
 ```
 
 ### poraui.color_slider
@@ -5710,7 +5710,7 @@ pub fn color_picker<Msg: std.Clone + std.Storable>( mut v: ui.View<Msg>, key: st
 Keyboard and drag editing of a single color channel.
 
 ```text
-pub fn color_slider<Msg: std.Storable>(mut v: ui.View<Msg>, key: str, label: str, p: poraui.core.PickerColor, t: poraui.theme.Theme, spec: ColorSlider, send: (poraui.core.PickerColor) -> Msg)
+pub fn poraui.color_slider<Msg: std.Storable>(mut v: ui.View<Msg>, key: str, label: str, p: poraui.core.PickerColor, t: poraui.theme.Theme, spec: ColorSlider, send: (poraui.core.PickerColor) -> Msg)
 ```
 
 ### poraui.color_swatch
@@ -5718,7 +5718,7 @@ pub fn color_slider<Msg: std.Storable>(mut v: ui.View<Msg>, key: str, label: str
 Emit a named, circular swatch with a subtle outline on pale surfaces.
 
 ```text
-pub fn color_swatch<Msg>(mut v: ui.View<Msg>, key: str, p: poraui.core.PickerColor, size: f32, t: poraui.theme.Theme)
+pub fn poraui.color_swatch<Msg>(mut v: ui.View<Msg>, key: str, p: poraui.core.PickerColor, size: f32, t: poraui.theme.Theme)
 ```
 
 ### poraui.color_swatch_picker
@@ -5726,7 +5726,7 @@ pub fn color_swatch<Msg>(mut v: ui.View<Msg>, key: str, p: poraui.core.PickerCol
 A responsive swatch grid with roving focus, a moving ring and an accessible color value.
 
 ```text
-pub fn color_swatch_picker<Msg: std.Storable>( mut v: ui.View<Msg>, key: str, palette: [poraui.core.PickerColor], selected: poraui.core.PickerColor, t: poraui.theme.Theme, send: (move ColorEvent) -> Msg )
+pub fn poraui.color_swatch_picker<Msg: std.Storable>( mut v: ui.View<Msg>, key: str, palette: [poraui.core.PickerColor], selected: poraui.core.PickerColor, t: poraui.theme.Theme, send: (move ColorEvent) -> Msg )
 ```
 
 ### poraui.columns
@@ -5734,7 +5734,7 @@ pub fn color_swatch_picker<Msg: std.Storable>( mut v: ui.View<Msg>, key: str, pa
 Lay children out side by side in equal columns, with fewer columns as the container narrows.
 
 ```text
-pub fn columns<Msg>(mut v: ui.View<Msg>, key: str, spec: Columns, body: |mut ui.View<Msg>| -> ())
+pub fn poraui.columns<Msg>(mut v: ui.View<Msg>, key: str, spec: Columns, body: |mut ui.View<Msg>| -> ())
 ```
 
 ### poraui.combo_box
@@ -5742,7 +5742,7 @@ pub fn columns<Msg>(mut v: ui.View<Msg>, key: str, spec: Columns, body: |mut ui.
 Editable select with a persistent query, selection and native keyboard routing.
 
 ```text
-pub fn combo_box<Msg: std.Clone + std.Storable>(mut v: ui.View<Msg>, key: str, label: str, s: PickerState, t: poraui.theme.Theme, spec: Picker, send: (move PickerEvent) -> Msg)
+pub fn poraui.combo_box<Msg: std.Clone + std.Storable>(mut v: ui.View<Msg>, key: str, label: str, s: PickerState, t: poraui.theme.Theme, spec: Picker, send: (move PickerEvent) -> Msg)
 ```
 
 ### poraui.command_palette
@@ -5750,7 +5750,7 @@ pub fn combo_box<Msg: std.Clone + std.Storable>(mut v: ui.View<Msg>, key: str, l
 Modal command search with an editable query, section headings and roving result focus.
 
 ```text
-pub fn command_palette<Msg: std.Clone + std.Storable>(mut v: ui.View<Msg>, key: str, s: PickerState, t: poraui.theme.Theme, spec: Picker, send: (move PickerEvent) -> Msg)
+pub fn poraui.command_palette<Msg: std.Clone + std.Storable>(mut v: ui.View<Msg>, key: str, s: PickerState, t: poraui.theme.Theme, spec: Picker, send: (move PickerEvent) -> Msg)
 ```
 
 ### poraui.command_query_id
@@ -5758,7 +5758,7 @@ pub fn command_palette<Msg: std.Clone + std.Storable>(mut v: ui.View<Msg>, key: 
 Resolve the initial text-field focus target for an instance of command_palette.
 
 ```text
-pub fn command_query_id(palette: ui.Id) -> ui.Id
+pub fn poraui.command_query_id(palette: ui.Id) -> ui.Id
 ```
 
 ### poraui.control_height
@@ -5766,7 +5766,7 @@ pub fn command_query_id(palette: ui.Id) -> ui.Id
 Resolve a primary control's height, in logical points.
 
 ```text
-pub fn control_height(size: poraui.core.Size) -> f32
+pub fn poraui.control_height(size: poraui.core.Size) -> f32
 ```
 
 ### poraui.core.CalendarMove
@@ -5797,7 +5797,7 @@ pub struct CalendarNavState {
 Move the focus, keeping it stable at unsupported or disabled boundaries.
 
 ```text
-pub fn CalendarNavState.navigate(mut s: CalendarNavState, action: CalendarMove) -> bool
+pub fn poraui.core.CalendarNavState.navigate(mut s: CalendarNavState, action: CalendarMove) -> bool
 ```
 
 ### poraui.core.CalendarNavState.set_year
@@ -5805,7 +5805,7 @@ pub fn CalendarNavState.navigate(mut s: CalendarNavState, action: CalendarMove) 
 Jump calendar focus to a target year while preserving month/day when valid.
 
 ```text
-pub fn CalendarNavState.set_year(mut s: CalendarNavState, year: i32) -> bool
+pub fn poraui.core.CalendarNavState.set_year(mut s: CalendarNavState, year: i32) -> bool
 ```
 
 ### poraui.core.ChartCurve
@@ -5847,7 +5847,7 @@ pub enum ChartFormat {
 Spell a value in at most 23 bytes, which Blood keeps inline, so a warm label never allocates.
 
 ```text
-pub fn ChartFormat.text(f: ChartFormat, value: f64) -> str
+pub fn poraui.core.ChartFormat.text(f: ChartFormat, value: f64) -> str
 ```
 
 ### poraui.core.ChartFormat.text_with
@@ -5855,7 +5855,7 @@ pub fn ChartFormat.text(f: ChartFormat, value: f64) -> str
 Spell a value between a prefix and a suffix, such as a currency sign or a unit.
 
 ```text
-pub fn ChartFormat.text_with(f: ChartFormat, value: f64, prefix: str, suffix: str) -> str
+pub fn poraui.core.ChartFormat.text_with(f: ChartFormat, value: f64, prefix: str, suffix: str) -> str
 ```
 
 ### poraui.core.ChartScale
@@ -5878,7 +5878,7 @@ pub struct ChartScale {
 Widen a data range to round ends with about count gridline intervals.
 
 ```text
-pub fn ChartScale.nice(lo: f64, hi: f64, count: u64) -> ChartScale
+pub fn poraui.core.ChartScale.nice(lo: f64, hi: f64, count: u64) -> ChartScale
 ```
 
 ### poraui.core.ChartScale.ratio
@@ -5886,7 +5886,7 @@ pub fn ChartScale.nice(lo: f64, hi: f64, count: u64) -> ChartScale
 Position in the axis, zero at lo and one at hi.
 
 ```text
-pub fn ChartScale.ratio(s: ChartScale, value: f64) -> f32
+pub fn poraui.core.ChartScale.ratio(s: ChartScale, value: f64) -> f32
 ```
 
 ### poraui.core.ChartScale.tick
@@ -5894,7 +5894,7 @@ pub fn ChartScale.ratio(s: ChartScale, value: f64) -> f32
 Value of one gridline, counted from the bottom.
 
 ```text
-pub fn ChartScale.tick(s: ChartScale, index: u64) -> f64
+pub fn poraui.core.ChartScale.tick(s: ChartScale, index: u64) -> f64
 ```
 
 ### poraui.core.ChartScale.ticks
@@ -5902,7 +5902,7 @@ pub fn ChartScale.tick(s: ChartScale, index: u64) -> f64
 Number of gridlines inside the axis, counting an end that falls on one.
 
 ```text
-pub fn ChartScale.ticks(s: ChartScale) -> u64
+pub fn poraui.core.ChartScale.ticks(s: ChartScale) -> u64
 ```
 
 ### poraui.core.ChartScale.within
@@ -5910,7 +5910,7 @@ pub fn ChartScale.ticks(s: ChartScale) -> u64
 Keep the gridlines but end the axis exactly at min or max.
 
 ```text
-pub fn ChartScale.within(s: ChartScale, min: Option<f64>, max: Option<f64>) -> ChartScale
+pub fn poraui.core.ChartScale.within(s: ChartScale, min: Option<f64>, max: Option<f64>) -> ChartScale
 ```
 
 ### poraui.core.Color
@@ -5934,7 +5934,7 @@ pub enum ColorChannel { Hue, Saturation, Brightness, Lightness, Alpha, Red, Gree
 Upper bound for an absolute channel input.
 
 ```text
-pub fn ColorChannel.maximum(channel: ColorChannel) -> f32
+pub fn poraui.core.ColorChannel.maximum(channel: ColorChannel) -> f32
 ```
 
 ### poraui.core.ColorSpace
@@ -5975,7 +5975,7 @@ pub struct DateFieldState {
 Enter a decimal digit.
 
 ```text
-pub fn DateFieldState.enter(mut s: DateFieldState, digit: u8) -> bool
+pub fn poraui.core.DateFieldState.enter(mut s: DateFieldState, digit: u8) -> bool
 ```
 
 ### poraui.core.DateFieldState.step
@@ -5983,7 +5983,7 @@ pub fn DateFieldState.enter(mut s: DateFieldState, digit: u8) -> bool
 Apply a step to the active date segment.
 
 ```text
-pub fn DateFieldState.step(mut s: DateFieldState, delta: i64)
+pub fn poraui.core.DateFieldState.step(mut s: DateFieldState, delta: i64)
 ```
 
 ### poraui.core.DateRange
@@ -6000,7 +6000,7 @@ pub struct DateRange {
 Sort the endpoints when a user selects in reverse order.
 
 ```text
-pub fn DateRange.between(a: DateValue, b: DateValue) -> DateRange
+pub fn poraui.core.DateRange.between(a: DateValue, b: DateValue) -> DateRange
 ```
 
 ### poraui.core.DateRange.contains
@@ -6008,7 +6008,7 @@ pub fn DateRange.between(a: DateValue, b: DateValue) -> DateRange
 Test membership, including both endpoints.
 
 ```text
-pub fn DateRange.contains(r: DateRange, day: DateValue) -> bool
+pub fn poraui.core.DateRange.contains(r: DateRange, day: DateValue) -> bool
 ```
 
 ### poraui.core.DateRange.end
@@ -6016,7 +6016,7 @@ pub fn DateRange.contains(r: DateRange, day: DateValue) -> bool
 Last included day.
 
 ```text
-pub fn DateRange.end(r: DateRange) -> DateValue
+pub fn poraui.core.DateRange.end(r: DateRange) -> DateValue
 ```
 
 ### poraui.core.DateRange.len
@@ -6024,7 +6024,7 @@ pub fn DateRange.end(r: DateRange) -> DateValue
 Number of days, including both endpoints.
 
 ```text
-pub fn DateRange.len(r: DateRange) -> u64
+pub fn poraui.core.DateRange.len(r: DateRange) -> u64
 ```
 
 ### poraui.core.DateRange.start
@@ -6032,7 +6032,7 @@ pub fn DateRange.len(r: DateRange) -> u64
 First included day.
 
 ```text
-pub fn DateRange.start(r: DateRange) -> DateValue
+pub fn poraui.core.DateRange.start(r: DateRange) -> DateValue
 ```
 
 ### poraui.core.DateRangePickerState
@@ -6053,7 +6053,7 @@ pub struct DateRangePickerState {
 Discard an unfinished selection without losing the previous range.
 
 ```text
-pub fn DateRangePickerState.cancel(mut s: DateRangePickerState)
+pub fn poraui.core.DateRangePickerState.cancel(mut s: DateRangePickerState)
 ```
 
 ### poraui.core.DateRangePickerState.pick
@@ -6061,7 +6061,7 @@ pub fn DateRangePickerState.cancel(mut s: DateRangePickerState)
 Return true on a completed range and false on a first click.
 
 ```text
-pub fn DateRangePickerState.pick(mut s: DateRangePickerState, d: DateValue) -> bool
+pub fn poraui.core.DateRangePickerState.pick(mut s: DateRangePickerState, d: DateValue) -> bool
 ```
 
 ### poraui.core.DateSegment
@@ -6090,7 +6090,7 @@ pub struct DateTimeValue {
 Render a civil timestamp at whole-second resolution.
 
 ```text
-pub fn DateTimeValue.format(t: DateTimeValue) -> str
+pub fn poraui.core.DateTimeValue.format(t: DateTimeValue) -> str
 ```
 
 ### poraui.core.DateTimeValue.parse
@@ -6098,7 +6098,7 @@ pub fn DateTimeValue.format(t: DateTimeValue) -> str
 Parse the extended ISO civil format with a T separator.
 
 ```text
-pub fn DateTimeValue.parse(text: str) -> Option<DateTimeValue>
+pub fn poraui.core.DateTimeValue.parse(text: str) -> Option<DateTimeValue>
 ```
 
 ### poraui.core.DateValue
@@ -6115,7 +6115,7 @@ pub struct DateValue {
 Return the stored standard-library date.
 
 ```text
-pub fn DateValue.date(d: DateValue) -> std.time.Date
+pub fn poraui.core.DateValue.date(d: DateValue) -> std.time.Date
 ```
 
 ### poraui.core.DateValue.epoch
@@ -6123,7 +6123,7 @@ pub fn DateValue.date(d: DateValue) -> std.time.Date
 January 1, 1970, a deterministic origin for date arithmetic.
 
 ```text
-pub fn DateValue.epoch() -> DateValue
+pub fn poraui.core.DateValue.epoch() -> DateValue
 ```
 
 ### poraui.core.DateValue.format
@@ -6131,7 +6131,7 @@ pub fn DateValue.epoch() -> DateValue
 Four-digit ISO year, month and day.
 
 ```text
-pub fn DateValue.format(d: DateValue) -> str
+pub fn poraui.core.DateValue.format(d: DateValue) -> str
 ```
 
 ### poraui.core.DateValue.label
@@ -6139,7 +6139,7 @@ pub fn DateValue.format(d: DateValue) -> str
 Localized presentation fallback in English, with the full month name.
 
 ```text
-pub fn DateValue.label(d: DateValue) -> str
+pub fn poraui.core.DateValue.label(d: DateValue) -> str
 ```
 
 ### poraui.core.DateValue.new
@@ -6147,7 +6147,7 @@ pub fn DateValue.label(d: DateValue) -> str
 Reject impossible dates before constructing the refined standard-library fields.
 
 ```text
-pub fn DateValue.new(year: i32, month: u8, day: u8) -> Option<DateValue>
+pub fn poraui.core.DateValue.new(year: i32, month: u8, day: u8) -> Option<DateValue>
 ```
 
 ### poraui.core.DateValue.ordinal
@@ -6155,7 +6155,7 @@ pub fn DateValue.new(year: i32, month: u8, day: u8) -> Option<DateValue>
 Chronological day offset, useful for constant-time range selection.
 
 ```text
-pub fn DateValue.ordinal(d: DateValue) -> i64
+pub fn poraui.core.DateValue.ordinal(d: DateValue) -> i64
 ```
 
 ### poraui.core.DateValue.parse
@@ -6163,7 +6163,7 @@ pub fn DateValue.ordinal(d: DateValue) -> i64
 Validate a complete ISO 8601 date, including month length.
 
 ```text
-pub fn DateValue.parse(input: str) -> Option<DateValue>
+pub fn poraui.core.DateValue.parse(input: str) -> Option<DateValue>
 ```
 
 ### poraui.core.DateValue.weekday
@@ -6171,7 +6171,7 @@ pub fn DateValue.parse(input: str) -> Option<DateValue>
 ISO Monday-based weekday, independent of host locale.
 
 ```text
-pub fn DateValue.weekday(d: DateValue) -> std.time.Weekday
+pub fn poraui.core.DateValue.weekday(d: DateValue) -> std.time.Weekday
 ```
 
 ### poraui.core.Filter
@@ -6188,7 +6188,7 @@ pub struct Filter {
 Match only at the end of a label.
 
 ```text
-pub fn Filter.ends_with(f: Filter, text: str) -> bool
+pub fn poraui.core.Filter.ends_with(f: Filter, text: str) -> bool
 ```
 
 ### poraui.core.Filter.is_empty
@@ -6196,7 +6196,7 @@ pub fn Filter.ends_with(f: Filter, text: str) -> bool
 True for an empty pattern, so callers may skip even reading labels.
 
 ```text
-pub fn Filter.is_empty(f: Filter) -> bool
+pub fn poraui.core.Filter.is_empty(f: Filter) -> bool
 ```
 
 ### poraui.core.Filter.matches
@@ -6204,7 +6204,7 @@ pub fn Filter.is_empty(f: Filter) -> bool
 Match a substring, allowing repeated and overlapping prefixes.
 
 ```text
-pub fn Filter.matches(f: Filter, text: str) -> bool
+pub fn poraui.core.Filter.matches(f: Filter, text: str) -> bool
 ```
 
 ### poraui.core.Filter.query
@@ -6212,7 +6212,7 @@ pub fn Filter.matches(f: Filter, text: str) -> bool
 Compile a query for reuse across all rows and frames.
 
 ```text
-pub fn Filter.query(query: str, sensitivity: Sensitivity) -> Filter
+pub fn poraui.core.Filter.query(query: str, sensitivity: Sensitivity) -> Filter
 ```
 
 ### poraui.core.Filter.starts_with
@@ -6220,7 +6220,7 @@ pub fn Filter.query(query: str, sensitivity: Sensitivity) -> Filter
 Match only at the beginning of a label.
 
 ```text
-pub fn Filter.starts_with(f: Filter, text: str) -> bool
+pub fn poraui.core.Filter.starts_with(f: Filter, text: str) -> bool
 ```
 
 ### poraui.core.HsbCoordinates
@@ -6262,7 +6262,7 @@ pub struct MonthGrid {
 A row-major cell, absent outside the grid or supported civil range.
 
 ```text
-pub fn MonthGrid.cell(g: MonthGrid, index: u64) -> Option<DateValue>
+pub fn poraui.core.MonthGrid.cell(g: MonthGrid, index: u64) -> Option<DateValue>
 ```
 
 ### poraui.core.MonthGrid.index
@@ -6270,7 +6270,7 @@ pub fn MonthGrid.cell(g: MonthGrid, index: u64) -> Option<DateValue>
 Row-major position of a visible date.
 
 ```text
-pub fn MonthGrid.index(g: MonthGrid, d: DateValue) -> Option<u64>
+pub fn poraui.core.MonthGrid.index(g: MonthGrid, d: DateValue) -> Option<u64>
 ```
 
 ### poraui.core.MonthGrid.new
@@ -6278,7 +6278,7 @@ pub fn MonthGrid.index(g: MonthGrid, d: DateValue) -> Option<u64>
 Start the grid on the configured weekday, including leading and trailing days.
 
 ```text
-pub fn MonthGrid.new(d: DateValue, first: std.time.Weekday) -> MonthGrid
+pub fn poraui.core.MonthGrid.new(d: DateValue, first: std.time.Weekday) -> MonthGrid
 ```
 
 ### poraui.core.NumberFormat
@@ -6311,7 +6311,7 @@ pub struct NumberFormat {
 Format a signed number with decimal rounding, grouping, and optional units.
 
 ```text
-pub fn NumberFormat.format(f: NumberFormat, x: f64) -> str
+pub fn poraui.core.NumberFormat.format(f: NumberFormat, x: f64) -> str
 ```
 
 ### poraui.core.NumberStyle
@@ -6344,7 +6344,7 @@ pub struct Oklab {
 Invert the D65 OKLab transform to unbounded linear sRGB.
 
 ```text
-pub fn Oklab.linear(c: Oklab) -> RgbaColor
+pub fn poraui.core.Oklab.linear(c: Oklab) -> RgbaColor
 ```
 
 ### poraui.core.Orientation
@@ -6369,7 +6369,7 @@ pub struct PickerColor {
 Read a channel with space-specific saturation.
 
 ```text
-pub fn PickerColor.channel(p: PickerColor, channel: ColorChannel, space: ColorSpace) -> f32
+pub fn poraui.core.PickerColor.channel(p: PickerColor, channel: ColorChannel, space: ColorSpace) -> f32
 ```
 
 ### poraui.core.PickerColor.coordinates
@@ -6377,7 +6377,7 @@ pub fn PickerColor.channel(p: PickerColor, channel: ColorChannel, space: ColorSp
 Read the point on the hue strip, area and opacity track.
 
 ```text
-pub fn PickerColor.coordinates(p: PickerColor) -> HsbCoordinates
+pub fn poraui.core.PickerColor.coordinates(p: PickerColor) -> HsbCoordinates
 ```
 
 ### poraui.core.PickerColor.from_hex
@@ -6385,7 +6385,7 @@ pub fn PickerColor.coordinates(p: PickerColor) -> HsbCoordinates
 Parse 3, 4, 6 or 8 hexadecimal digits, optionally prefixed by #.
 
 ```text
-pub fn PickerColor.from_hex(input: str) -> Option<PickerColor>
+pub fn poraui.core.PickerColor.from_hex(input: str) -> Option<PickerColor>
 ```
 
 ### poraui.core.PickerColor.from_linear
@@ -6393,7 +6393,7 @@ pub fn PickerColor.from_hex(input: str) -> Option<PickerColor>
 Convert linear RGBA, retaining alpha.
 
 ```text
-pub fn PickerColor.from_linear(c: RgbaColor) -> PickerColor
+pub fn poraui.core.PickerColor.from_linear(c: RgbaColor) -> PickerColor
 ```
 
 ### poraui.core.PickerColor.from_rgb
@@ -6401,7 +6401,7 @@ pub fn PickerColor.from_linear(c: RgbaColor) -> PickerColor
 Convert unit encoded sRGB coordinates to picker state.
 
 ```text
-pub fn PickerColor.from_rgb(red: f32, green: f32, blue: f32) -> PickerColor
+pub fn poraui.core.PickerColor.from_rgb(red: f32, green: f32, blue: f32) -> PickerColor
 ```
 
 ### poraui.core.PickerColor.hsb
@@ -6409,7 +6409,7 @@ pub fn PickerColor.from_rgb(red: f32, green: f32, blue: f32) -> PickerColor
 Construct from encoded hue, saturation and brightness.
 
 ```text
-pub fn PickerColor.hsb(hue: f32, saturation: f32, brightness: f32) -> PickerColor
+pub fn poraui.core.PickerColor.hsb(hue: f32, saturation: f32, brightness: f32) -> PickerColor
 ```
 
 ### poraui.core.PickerColor.hsl
@@ -6417,7 +6417,7 @@ pub fn PickerColor.hsb(hue: f32, saturation: f32, brightness: f32) -> PickerColo
 Construct from encoded hue, saturation and lightness.
 
 ```text
-pub fn PickerColor.hsl(hue: f32, saturation: f32, lightness: f32) -> PickerColor
+pub fn poraui.core.PickerColor.hsl(hue: f32, saturation: f32, lightness: f32) -> PickerColor
 ```
 
 ### poraui.core.PickerColor.linear
@@ -6425,7 +6425,7 @@ pub fn PickerColor.hsl(hue: f32, saturation: f32, lightness: f32) -> PickerColor
 Convert to straight linear RGBA for a swatch.
 
 ```text
-pub fn PickerColor.linear(p: PickerColor) -> RgbaColor
+pub fn poraui.core.PickerColor.linear(p: PickerColor) -> RgbaColor
 ```
 
 ### poraui.core.PickerColor.to_hex
@@ -6433,7 +6433,7 @@ pub fn PickerColor.linear(p: PickerColor) -> RgbaColor
 Uppercase CSS hex.
 
 ```text
-pub fn PickerColor.to_hex(p: PickerColor) -> str
+pub fn poraui.core.PickerColor.to_hex(p: PickerColor) -> str
 ```
 
 ### poraui.core.PickerColor.to_rgb
@@ -6441,7 +6441,7 @@ pub fn PickerColor.to_hex(p: PickerColor) -> str
 Convert normalized HSB to encoded sRGB without quantization.
 
 ```text
-pub fn PickerColor.to_rgb(p: PickerColor) -> color.Rgb
+pub fn poraui.core.PickerColor.to_rgb(p: PickerColor) -> color.Rgb
 ```
 
 ### poraui.core.PickerColor.with_alpha
@@ -6449,7 +6449,7 @@ pub fn PickerColor.to_rgb(p: PickerColor) -> color.Rgb
 Set opacity, retaining the current color model.
 
 ```text
-pub fn PickerColor.with_alpha(p: PickerColor, value: f32) -> PickerColor
+pub fn poraui.core.PickerColor.with_alpha(p: PickerColor, value: f32) -> PickerColor
 ```
 
 ### poraui.core.PickerColor.with_channel
@@ -6457,7 +6457,7 @@ pub fn PickerColor.with_alpha(p: PickerColor, value: f32) -> PickerColor
 Change one channel and retain hue when editing a neutral color.
 
 ```text
-pub fn PickerColor.with_channel(p: PickerColor, channel: ColorChannel, space: ColorSpace, value: f32) -> PickerColor
+pub fn poraui.core.PickerColor.with_channel(p: PickerColor, channel: ColorChannel, space: ColorSpace, value: f32) -> PickerColor
 ```
 
 ### poraui.core.Placement
@@ -6503,7 +6503,7 @@ pub struct RgbaColor {
 Convert a pkg/color pixel without quantization.
 
 ```text
-pub fn RgbaColor.from_rgba(c: color.Rgba) -> RgbaColor
+pub fn poraui.core.RgbaColor.from_rgba(c: color.Rgba) -> RgbaColor
 ```
 
 ### poraui.core.RgbaColor.oklab
@@ -6511,7 +6511,7 @@ pub fn RgbaColor.from_rgba(c: color.Rgba) -> RgbaColor
 Convert linear RGB to OKLab using signed cube roots.
 
 ```text
-pub fn RgbaColor.oklab(c: RgbaColor) -> Oklab
+pub fn poraui.core.RgbaColor.oklab(c: RgbaColor) -> Oklab
 ```
 
 ### poraui.core.RgbaColor.packed
@@ -6519,7 +6519,7 @@ pub fn RgbaColor.oklab(c: RgbaColor) -> Oklab
 Encode to sRGB 0xRRGGBBAA, clamping only at the output boundary.
 
 ```text
-pub fn RgbaColor.packed(c: RgbaColor) -> u32
+pub fn poraui.core.RgbaColor.packed(c: RgbaColor) -> u32
 ```
 
 ### poraui.core.RgbaColor.to_rgba
@@ -6527,7 +6527,7 @@ pub fn RgbaColor.packed(c: RgbaColor) -> u32
 Return the corresponding pkg/color pixel.
 
 ```text
-pub fn RgbaColor.to_rgba(c: RgbaColor) -> color.Rgba
+pub fn poraui.core.RgbaColor.to_rgba(c: RgbaColor) -> color.Rgba
 ```
 
 ### poraui.core.SelectedKeys
@@ -6544,7 +6544,7 @@ pub struct SelectedKeys {
 Apply a user gesture and report whether membership changed.
 
 ```text
-pub fn SelectedKeys.activate(mut s: SelectedKeys, key: str, mode: SelectionMode, behavior: SelectionBehavior, required: bool) -> bool
+pub fn poraui.core.SelectedKeys.activate(mut s: SelectedKeys, key: str, mode: SelectionMode, behavior: SelectionBehavior, required: bool) -> bool
 ```
 
 ### poraui.core.SelectedKeys.clear
@@ -6552,7 +6552,7 @@ pub fn SelectedKeys.activate(mut s: SelectedKeys, key: str, mode: SelectionMode,
 Clear all keys, retaining the table allocation.
 
 ```text
-pub fn SelectedKeys.clear(mut s: SelectedKeys)
+pub fn poraui.core.SelectedKeys.clear(mut s: SelectedKeys)
 ```
 
 ### poraui.core.SelectedKeys.contains
@@ -6560,7 +6560,7 @@ pub fn SelectedKeys.clear(mut s: SelectedKeys)
 Expected constant-time membership without cloning the key.
 
 ```text
-pub fn SelectedKeys.contains(s: SelectedKeys, key: str) -> bool
+pub fn poraui.core.SelectedKeys.contains(s: SelectedKeys, key: str) -> bool
 ```
 
 ### poraui.core.SelectedKeys.from_keys
@@ -6568,7 +6568,7 @@ pub fn SelectedKeys.contains(s: SelectedKeys, key: str) -> bool
 Normalize duplicate IDs in insertion order, respecting the cardinality constraint.
 
 ```text
-pub fn SelectedKeys.from_keys(keys: [str], mode: SelectionMode) -> SelectedKeys
+pub fn poraui.core.SelectedKeys.from_keys(keys: [str], mode: SelectionMode) -> SelectedKeys
 ```
 
 ### poraui.core.SelectedKeys.items
@@ -6576,7 +6576,7 @@ pub fn SelectedKeys.from_keys(keys: [str], mode: SelectionMode) -> SelectedKeys
 Borrow insertion order without a copy.
 
 ```text
-pub fn SelectedKeys.items(s: SelectedKeys) -> [str]
+pub fn poraui.core.SelectedKeys.items(s: SelectedKeys) -> [str]
 ```
 
 ### poraui.core.SelectedKeys.len
@@ -6584,7 +6584,7 @@ pub fn SelectedKeys.items(s: SelectedKeys) -> [str]
 Current cardinality, including selected keys hidden by search.
 
 ```text
-pub fn SelectedKeys.len(s: SelectedKeys) -> u64
+pub fn poraui.core.SelectedKeys.len(s: SelectedKeys) -> u64
 ```
 
 ### poraui.core.SelectedKeys.new
@@ -6592,7 +6592,7 @@ pub fn SelectedKeys.len(s: SelectedKeys) -> u64
 Create an empty selection.
 
 ```text
-pub fn SelectedKeys.new() -> SelectedKeys
+pub fn poraui.core.SelectedKeys.new() -> SelectedKeys
 ```
 
 ### poraui.core.SelectedKeys.revision
@@ -6600,7 +6600,7 @@ pub fn SelectedKeys.new() -> SelectedKeys
 Opaque revision for retained views, updated in constant work per changed key.
 
 ```text
-pub fn SelectedKeys.revision(s: SelectedKeys) -> u64
+pub fn poraui.core.SelectedKeys.revision(s: SelectedKeys) -> u64
 ```
 
 ### poraui.core.SelectionBehavior
@@ -6657,7 +6657,7 @@ pub struct TimeFieldState {
 Enter a decimal digit in the active clock part.
 
 ```text
-pub fn TimeFieldState.enter(mut s: TimeFieldState, digit: u8) -> bool
+pub fn poraui.core.TimeFieldState.enter(mut s: TimeFieldState, digit: u8) -> bool
 ```
 
 ### poraui.core.TimeFieldState.enter_12
@@ -6665,7 +6665,7 @@ pub fn TimeFieldState.enter(mut s: TimeFieldState, digit: u8) -> bool
 Enter a decimal digit on a 12-hour clock, preserving the current AM/PM half.
 
 ```text
-pub fn TimeFieldState.enter_12(mut s: TimeFieldState, digit: u8, pm: bool) -> bool
+pub fn poraui.core.TimeFieldState.enter_12(mut s: TimeFieldState, digit: u8, pm: bool) -> bool
 ```
 
 ### poraui.core.TimeFieldState.step
@@ -6673,7 +6673,7 @@ pub fn TimeFieldState.enter_12(mut s: TimeFieldState, digit: u8, pm: bool) -> bo
 Apply a signed step, wrapping the 24-hour clock safely.
 
 ```text
-pub fn TimeFieldState.step(mut s: TimeFieldState, delta: i64)
+pub fn poraui.core.TimeFieldState.step(mut s: TimeFieldState, delta: i64)
 ```
 
 ### poraui.core.TimeSegment
@@ -6704,7 +6704,7 @@ pub struct TimeValue {
 Wrap a signed number of seconds across midnight.
 
 ```text
-pub fn TimeValue.advance(t: TimeValue, delta: i64) -> TimeValue
+pub fn poraui.core.TimeValue.advance(t: TimeValue, delta: i64) -> TimeValue
 ```
 
 ### poraui.core.TimeValue.format
@@ -6712,7 +6712,7 @@ pub fn TimeValue.advance(t: TimeValue, delta: i64) -> TimeValue
 Render the hour and minute, optionally including seconds.
 
 ```text
-pub fn TimeValue.format(t: TimeValue, seconds: bool) -> str
+pub fn poraui.core.TimeValue.format(t: TimeValue, seconds: bool) -> str
 ```
 
 ### poraui.core.TimeValue.new
@@ -6720,7 +6720,7 @@ pub fn TimeValue.format(t: TimeValue, seconds: bool) -> str
 Validate a 24-hour time.
 
 ```text
-pub fn TimeValue.new(hour: u8, minute: u8, second: u8) -> Option<TimeValue>
+pub fn poraui.core.TimeValue.new(hour: u8, minute: u8, second: u8) -> Option<TimeValue>
 ```
 
 ### poraui.core.TimeValue.parse
@@ -6728,7 +6728,7 @@ pub fn TimeValue.new(hour: u8, minute: u8, second: u8) -> Option<TimeValue>
 Parse HH:MM or HH:MM:SS using byte checks, including invalid UTF-8 boundaries.
 
 ```text
-pub fn TimeValue.parse(text: str) -> Option<TimeValue>
+pub fn poraui.core.TimeValue.parse(text: str) -> Option<TimeValue>
 ```
 
 ### poraui.core.UnitDisplay
@@ -6753,7 +6753,7 @@ pub struct ValidationErrors {
 Clear one field when the user corrects it.
 
 ```text
-pub fn ValidationErrors.clear(mut e: ValidationErrors, name: str)
+pub fn poraui.core.ValidationErrors.clear(mut e: ValidationErrors, name: str)
 ```
 
 ### poraui.core.ValidationErrors.get
@@ -6761,7 +6761,7 @@ pub fn ValidationErrors.clear(mut e: ValidationErrors, name: str)
 Read messages for a field without copying.
 
 ```text
-pub fn ValidationErrors.get(e: ValidationErrors, name: str) -> Option<view Vec<str>>
+pub fn poraui.core.ValidationErrors.get(e: ValidationErrors, name: str) -> Option<view Vec<str>>
 ```
 
 ### poraui.core.ValidationErrors.is_empty
@@ -6769,7 +6769,7 @@ pub fn ValidationErrors.get(e: ValidationErrors, name: str) -> Option<view Vec<s
 True when no field is invalid.
 
 ```text
-pub fn ValidationErrors.is_empty(e: ValidationErrors) -> bool
+pub fn poraui.core.ValidationErrors.is_empty(e: ValidationErrors) -> bool
 ```
 
 ### poraui.core.ValidationErrors.new
@@ -6777,7 +6777,7 @@ pub fn ValidationErrors.is_empty(e: ValidationErrors) -> bool
 Begin a form with no errors.
 
 ```text
-pub fn ValidationErrors.new() -> ValidationErrors
+pub fn poraui.core.ValidationErrors.new() -> ValidationErrors
 ```
 
 ### poraui.core.ValidationErrors.revision
@@ -6785,7 +6785,7 @@ pub fn ValidationErrors.new() -> ValidationErrors
 Mutation count for invalidating form summaries.
 
 ```text
-pub fn ValidationErrors.revision(e: ValidationErrors) -> u64
+pub fn poraui.core.ValidationErrors.revision(e: ValidationErrors) -> u64
 ```
 
 ### poraui.core.ValidationErrors.set
@@ -6793,7 +6793,7 @@ pub fn ValidationErrors.revision(e: ValidationErrors) -> u64
 Set a single validation message, clearing it when blank.
 
 ```text
-pub fn ValidationErrors.set(mut e: ValidationErrors, name: str, message: str)
+pub fn poraui.core.ValidationErrors.set(mut e: ValidationErrors, name: str, message: str)
 ```
 
 ### poraui.core.ValidationErrors.set_many
@@ -6801,7 +6801,7 @@ pub fn ValidationErrors.set(mut e: ValidationErrors, name: str, message: str)
 Replace the messages for a field.
 
 ```text
-pub fn ValidationErrors.set_many(mut e: ValidationErrors, name: str, move messages: Vec<str>)
+pub fn poraui.core.ValidationErrors.set_many(mut e: ValidationErrors, name: str, move messages: Vec<str>)
 ```
 
 ### poraui.core.Variant
@@ -6846,7 +6846,7 @@ pub struct YearPickerState {
 Clamped inclusive enabled year range after intersecting with optional date bounds.
 
 ```text
-pub fn YearPickerState.allowed_span(s: YearPickerState) -> Option<(i32, i32)>
+pub fn poraui.core.YearPickerState.allowed_span(s: YearPickerState) -> Option<(i32, i32)>
 ```
 
 ### poraui.core.YearPickerState.from_nav
@@ -6854,7 +6854,7 @@ pub fn YearPickerState.allowed_span(s: YearPickerState) -> Option<(i32, i32)>
 Initialize year picker state from an existing calendar navigation state.
 
 ```text
-pub fn YearPickerState.from_nav(nav: CalendarNavState) -> YearPickerState
+pub fn poraui.core.YearPickerState.from_nav(nav: CalendarNavState) -> YearPickerState
 ```
 
 ### poraui.core.YearPickerState.navigate
@@ -6862,7 +6862,7 @@ pub fn YearPickerState.from_nav(nav: CalendarNavState) -> YearPickerState
 Move roving focus inside a three-column year grid, clamping to enabled bounds.
 
 ```text
-pub fn YearPickerState.navigate(mut s: YearPickerState, action: YearPickerMove, page_years: i32) -> bool
+pub fn poraui.core.YearPickerState.navigate(mut s: YearPickerState, action: YearPickerMove, page_years: i32) -> bool
 ```
 
 ### poraui.core.YearPickerState.span
@@ -6870,7 +6870,7 @@ pub fn YearPickerState.navigate(mut s: YearPickerState, action: YearPickerMove, 
 Clamped inclusive displayed year range within Gregorian years 1..=9999.
 
 ```text
-pub fn YearPickerState.span(s: YearPickerState) -> (i32, i32)
+pub fn poraui.core.YearPickerState.span(s: YearPickerState) -> (i32, i32)
 ```
 
 ### poraui.core.YearPickerState.year_allowed
@@ -6878,7 +6878,7 @@ pub fn YearPickerState.span(s: YearPickerState) -> (i32, i32)
 True when a year lies within both the displayed span and optional date bounds.
 
 ```text
-pub fn YearPickerState.year_allowed(s: YearPickerState, year: i32) -> bool
+pub fn poraui.core.YearPickerState.year_allowed(s: YearPickerState, year: i32) -> bool
 ```
 
 ### poraui.core.YearPickerState.year_count
@@ -6886,7 +6886,7 @@ pub fn YearPickerState.year_allowed(s: YearPickerState, year: i32) -> bool
 Number of years in the displayed span.
 
 ```text
-pub fn YearPickerState.year_count(s: YearPickerState) -> u64
+pub fn poraui.core.YearPickerState.year_count(s: YearPickerState) -> u64
 ```
 
 ### poraui.core.add_days
@@ -6894,7 +6894,7 @@ pub fn YearPickerState.year_count(s: YearPickerState) -> u64
 Shift by signed days.
 
 ```text
-pub fn add_days(d: DateValue, delta: i64) -> Option<DateValue>
+pub fn poraui.core.add_days(d: DateValue, delta: i64) -> Option<DateValue>
 ```
 
 ### poraui.core.add_months
@@ -6902,7 +6902,7 @@ pub fn add_days(d: DateValue, delta: i64) -> Option<DateValue>
 Shift by signed months and clamp the day to the last valid day of the new month.
 
 ```text
-pub fn add_months(d: DateValue, delta: i64) -> Option<DateValue>
+pub fn poraui.core.add_months(d: DateValue, delta: i64) -> Option<DateValue>
 ```
 
 ### poraui.core.add_years
@@ -6910,7 +6910,7 @@ pub fn add_months(d: DateValue, delta: i64) -> Option<DateValue>
 Shift by signed years.
 
 ```text
-pub fn add_years(d: DateValue, delta: i64) -> Option<DateValue>
+pub fn poraui.core.add_years(d: DateValue, delta: i64) -> Option<DateValue>
 ```
 
 ### poraui.core.chart_band
@@ -6918,7 +6918,7 @@ pub fn add_years(d: DateValue, delta: i64) -> Option<DateValue>
 Which of count equal bands holds a pixel offset.
 
 ```text
-pub fn chart_band(x: f32, width: f32, count: u64) -> u64
+pub fn poraui.core.chart_band(x: f32, width: f32, count: u64) -> u64
 ```
 
 ### poraui.core.chart_end_tangent
@@ -6926,7 +6926,7 @@ pub fn chart_band(x: f32, width: f32, count: u64) -> u64
 Tangent at an end point, given the segment slope and the tangent at its other end.
 
 ```text
-pub fn chart_end_tangent(slope: f32, other: f32) -> f32
+pub fn poraui.core.chart_end_tangent(slope: f32, other: f32) -> f32
 ```
 
 ### poraui.core.chart_hermite
@@ -6934,7 +6934,7 @@ pub fn chart_end_tangent(slope: f32, other: f32) -> f32
 Evaluate a cubic Hermite segment at t between two heights and their tangents.
 
 ```text
-pub fn chart_hermite(y0: f32, m0: f32, y1: f32, m1: f32, dx: f32, t: f32) -> f32
+pub fn poraui.core.chart_hermite(y0: f32, m0: f32, y1: f32, m1: f32, dx: f32, t: f32) -> f32
 ```
 
 ### poraui.core.chart_hermite_slope
@@ -6942,7 +6942,7 @@ pub fn chart_hermite(y0: f32, m0: f32, y1: f32, m1: f32, dx: f32, t: f32) -> f32
 Slope of the same Hermite segment at t.
 
 ```text
-pub fn chart_hermite_slope(y0: f32, m0: f32, y1: f32, m1: f32, dx: f32, t: f32) -> f32
+pub fn poraui.core.chart_hermite_slope(y0: f32, m0: f32, y1: f32, m1: f32, dx: f32, t: f32) -> f32
 ```
 
 ### poraui.core.chart_nearest
@@ -6950,7 +6950,7 @@ pub fn chart_hermite_slope(y0: f32, m0: f32, y1: f32, m1: f32, dx: f32, t: f32) 
 Nearest of count evenly spaced points to a pixel offset.
 
 ```text
-pub fn chart_nearest(x: f32, width: f32, count: u64) -> u64
+pub fn poraui.core.chart_nearest(x: f32, width: f32, count: u64) -> u64
 ```
 
 ### poraui.core.chart_tangent
@@ -6958,7 +6958,7 @@ pub fn chart_nearest(x: f32, width: f32, count: u64) -> u64
 Tangent at the middle of three evenly spaced points that keeps a cubic monotone (Fritsch-Carlson).
 
 ```text
-pub fn chart_tangent(before: f32, at: f32, after: f32, dx: f32) -> f32
+pub fn poraui.core.chart_tangent(before: f32, at: f32, after: f32, dx: f32) -> f32
 ```
 
 ### poraui.core.clamp_date_to_year
@@ -6966,7 +6966,7 @@ pub fn chart_tangent(before: f32, at: f32, after: f32, dx: f32) -> f32
 Move a civil date to another year, clamping leap days and optional inclusive bounds.
 
 ```text
-pub fn clamp_date_to_year(d: DateValue, year: i32, bounds: Option<DateRange>) -> Option<DateValue>
+pub fn poraui.core.clamp_date_to_year(d: DateValue, year: i32, bounds: Option<DateRange>) -> Option<DateValue>
 ```
 
 ### poraui.core.contrast
@@ -6974,7 +6974,7 @@ pub fn clamp_date_to_year(d: DateValue, year: i32, bounds: Option<DateRange>) ->
 WCAG contrast ratio between two opaque displayed colors, from 1 to 21.
 
 ```text
-pub fn contrast(x: RgbaColor, y: RgbaColor) -> f32
+pub fn poraui.core.contrast(x: RgbaColor, y: RgbaColor) -> f32
 ```
 
 ### poraui.core.format_channel_value
@@ -6982,7 +6982,7 @@ pub fn contrast(x: RgbaColor, y: RgbaColor) -> f32
 Human-readable channel with the applicable unit symbol.
 
 ```text
-pub fn format_channel_value(p: PickerColor, channel: ColorChannel, space: ColorSpace) -> str
+pub fn poraui.core.format_channel_value(p: PickerColor, channel: ColorChannel, space: ColorSpace) -> str
 ```
 
 ### poraui.core.format_selected_names
@@ -6990,7 +6990,7 @@ pub fn format_channel_value(p: PickerColor, channel: ColorChannel, space: ColorS
 Join selected names using an English list conjunction.
 
 ```text
-pub fn format_selected_names(names: [str]) -> str
+pub fn poraui.core.format_selected_names(names: [str]) -> str
 ```
 
 ### poraui.core.inter_advance_bytes
@@ -6998,7 +6998,7 @@ pub fn format_selected_names(names: [str]) -> str
 Advance width of UTF-8 bytes using measured 13pt BloodInter tables scaled by `scale`.
 
 ```text
-pub fn inter_advance_bytes(bytes: [u8], face: u8, scale: f32, letter_spacing: f32) -> f32
+pub fn poraui.core.inter_advance_bytes(bytes: [u8], face: u8, scale: f32, letter_spacing: f32) -> f32
 ```
 
 ### poraui.core.inter_advance_str
@@ -7006,7 +7006,7 @@ pub fn inter_advance_bytes(bytes: [u8], face: u8, scale: f32, letter_spacing: f3
 Advance width of a UTF-8 `str` using measured 13pt BloodInter tables scaled by `scale`.
 
 ```text
-pub fn inter_advance_str(text: str, face: u8, scale: f32, letter_spacing: f32) -> f32
+pub fn poraui.core.inter_advance_str(text: str, face: u8, scale: f32, letter_spacing: f32) -> f32
 ```
 
 ### poraui.core.inter_glyph_advance
@@ -7014,7 +7014,7 @@ pub fn inter_advance_str(text: str, face: u8, scale: f32, letter_spacing: f32) -
 Advance width in points at 13.0pt for one Unicode scalar in the requested ui.FACE_* slot.
 
 ```text
-pub fn inter_glyph_advance(cp: u32, face: u8) -> f32
+pub fn poraui.core.inter_glyph_advance(cp: u32, face: u8) -> f32
 ```
 
 ### poraui.core.luminance
@@ -7022,7 +7022,7 @@ pub fn inter_glyph_advance(cp: u32, face: u8) -> f32
 Relative luminance of the displayable sRGB color, after compositing by the caller.
 
 ```text
-pub fn luminance(c: RgbaColor) -> f32
+pub fn poraui.core.luminance(c: RgbaColor) -> f32
 ```
 
 ### poraui.core.mix
@@ -7030,7 +7030,7 @@ pub fn luminance(c: RgbaColor) -> f32
 Interpolate premultiplied linear sRGB, returning straight channels.
 
 ```text
-pub fn mix(x: RgbaColor, y: RgbaColor, t: f32) -> RgbaColor
+pub fn poraui.core.mix(x: RgbaColor, y: RgbaColor, t: f32) -> RgbaColor
 ```
 
 ### poraui.core.mix_oklab
@@ -7038,7 +7038,7 @@ pub fn mix(x: RgbaColor, y: RgbaColor, t: f32) -> RgbaColor
 CSS color-mix in OKLab with alpha premultiplication and exact endpoints.
 
 ```text
-pub fn mix_oklab(x: RgbaColor, y: RgbaColor, t: f32) -> RgbaColor
+pub fn poraui.core.mix_oklab(x: RgbaColor, y: RgbaColor, t: f32) -> RgbaColor
 ```
 
 ### poraui.core.oklch
@@ -7046,7 +7046,7 @@ pub fn mix_oklab(x: RgbaColor, y: RgbaColor, t: f32) -> RgbaColor
 Opaque CSS OKLCH with hue in degrees.
 
 ```text
-pub fn oklch(l: f32, c: f32, h: f32) -> RgbaColor
+pub fn poraui.core.oklch(l: f32, c: f32, h: f32) -> RgbaColor
 ```
 
 ### poraui.core.oklcha
@@ -7054,7 +7054,7 @@ pub fn oklch(l: f32, c: f32, h: f32) -> RgbaColor
 CSS OKLCH using unit lightness, chroma, degrees and straight opacity.
 
 ```text
-pub fn oklcha(l: f32, c: f32, h: f32, alpha: f32) -> RgbaColor
+pub fn poraui.core.oklcha(l: f32, c: f32, h: f32, alpha: f32) -> RgbaColor
 ```
 
 ### poraui.core.parse_color_input
@@ -7062,7 +7062,7 @@ pub fn oklcha(l: f32, c: f32, h: f32, alpha: f32) -> RgbaColor
 Parse a whole color or one numeric channel, accepting its optional unit suffix.
 
 ```text
-pub fn parse_color_input(base: PickerColor, channel: Option<ColorChannel>, space: ColorSpace, input: str) -> Option<PickerColor>
+pub fn poraui.core.parse_color_input(base: PickerColor, channel: Option<ColorChannel>, space: ColorSpace, input: str) -> Option<PickerColor>
 ```
 
 ### poraui.core.readable_color
@@ -7070,7 +7070,7 @@ pub fn parse_color_input(base: PickerColor, channel: Option<ColorChannel>, space
 Select black or white to maximize contrast on an opaque background.
 
 ```text
-pub fn readable_color(background: RgbaColor) -> RgbaColor
+pub fn poraui.core.readable_color(background: RgbaColor) -> RgbaColor
 ```
 
 ### poraui.core.rgba32
@@ -7078,7 +7078,7 @@ pub fn readable_color(background: RgbaColor) -> RgbaColor
 Decode an encoded sRGB 0xRRGGBBAA color.
 
 ```text
-pub fn rgba32(value: u32) -> RgbaColor
+pub fn poraui.core.rgba32(value: u32) -> RgbaColor
 ```
 
 ### poraui.core.soft_mix
@@ -7086,7 +7086,7 @@ pub fn rgba32(value: u32) -> RgbaColor
 Mix with transparent at a retained fraction in 0..1.
 
 ```text
-pub fn soft_mix(c: RgbaColor, percent: f32) -> RgbaColor
+pub fn poraui.core.soft_mix(c: RgbaColor, percent: f32) -> RgbaColor
 ```
 
 ### poraui.core.unit
@@ -7094,7 +7094,7 @@ pub fn soft_mix(c: RgbaColor, percent: f32) -> RgbaColor
 Sanitize an opacity or normalized parameter to the closed unit interval.
 
 ```text
-pub fn unit(x: f32) -> f32
+pub fn poraui.core.unit(x: f32) -> f32
 ```
 
 ### poraui.core.with_alpha
@@ -7102,7 +7102,7 @@ pub fn unit(x: f32) -> f32
 Set straight alpha, preserving the unassociated color.
 
 ```text
-pub fn with_alpha(c: RgbaColor, alpha: f32) -> RgbaColor
+pub fn poraui.core.with_alpha(c: RgbaColor, alpha: f32) -> RgbaColor
 ```
 
 ### poraui.core_ffi.main
@@ -7110,7 +7110,7 @@ pub fn with_alpha(c: RgbaColor, alpha: f32) -> RgbaColor
 Standalone entry point for smoke checks and cdylib/staticlib emission.
 
 ```text
-pub fn main() -> u8
+pub fn poraui.core_ffi.main() -> u8
 ```
 
 ### poraui.core_ffi.poraui_core_abi_version
@@ -7118,7 +7118,7 @@ pub fn main() -> u8
 Monotonic ABI version for the PoraUI Blood canonical core bridge.
 
 ```text
-pub fn poraui_core_abi_version() -> u32
+pub fn poraui.core_ffi.poraui_core_abi_version() -> u32
 ```
 
 ### poraui.core_ffi.poraui_core_button_fg_rgba
@@ -7126,7 +7126,7 @@ pub fn poraui_core_abi_version() -> u32
 Canonical Button label RGBA for Variant (0=Primary..6=DangerSoft), matching `poraui.button` (`action_colors`).
 
 ```text
-pub fn poraui_core_button_fg_rgba(dark: u32, preset_id: u32, variant_id: u32) -> u32
+pub fn poraui.core_ffi.poraui_core_button_fg_rgba(dark: u32, preset_id: u32, variant_id: u32) -> u32
 ```
 
 ### poraui.core_ffi.poraui_core_button_fill_rgba
@@ -7134,7 +7134,7 @@ pub fn poraui_core_button_fg_rgba(dark: u32, preset_id: u32, variant_id: u32) ->
 Canonical Button fill RGBA for Variant (0=Primary, 1=Secondary, 2=Tertiary, 3=Outline, 4=Ghost, 5=Danger, 6=DangerSoft), matching `poraui.button` (`action_colors`).
 
 ```text
-pub fn poraui_core_button_fill_rgba(dark: u32, preset_id: u32, variant_id: u32) -> u32
+pub fn poraui.core_ffi.poraui_core_button_fill_rgba(dark: u32, preset_id: u32, variant_id: u32) -> u32
 ```
 
 ### poraui.core_ffi.poraui_core_button_height_px
@@ -7142,7 +7142,7 @@ pub fn poraui_core_button_fill_rgba(dark: u32, preset_id: u32, variant_id: u32) 
 Canonical Button height in logical pixels for Size (0 = Sm, 1 = Md, 2 = Lg), matching `poraui.control_height`.
 
 ```text
-pub fn poraui_core_button_height_px(size_id: u32) -> u32
+pub fn poraui.core_ffi.poraui_core_button_height_px(size_id: u32) -> u32
 ```
 
 ### poraui.core_ffi.poraui_core_button_pad_x_px
@@ -7150,7 +7150,7 @@ pub fn poraui_core_button_height_px(size_id: u32) -> u32
 Canonical Button horizontal padding in logical pixels for Size (0 = Sm, 1 = Md, 2 = Lg), matching `poraui.button`.
 
 ```text
-pub fn poraui_core_button_pad_x_px(size_id: u32) -> u32
+pub fn poraui.core_ffi.poraui_core_button_pad_x_px(size_id: u32) -> u32
 ```
 
 ### poraui.core_ffi.poraui_core_date_add_days
@@ -7158,7 +7158,7 @@ pub fn poraui_core_button_pad_x_px(size_id: u32) -> u32
 Canonical DatePicker civil `add_days` via Blood's `poraui.core.add_days`.
 
 ```text
-pub fn poraui_core_date_add_days(year: i32, month: u32, day: u32, delta_days: i32) -> u32
+pub fn poraui.core_ffi.poraui_core_date_add_days(year: i32, month: u32, day: u32, delta_days: i32) -> u32
 ```
 
 ### poraui.core_ffi.poraui_core_date_add_months
@@ -7166,7 +7166,7 @@ pub fn poraui_core_date_add_days(year: i32, month: u32, day: u32, delta_days: i3
 Canonical DatePicker civil `add_months` (clamping end-of-month days) via Blood's `poraui.core.add_months`.
 
 ```text
-pub fn poraui_core_date_add_months(year: i32, month: u32, day: u32, delta_months: i32) -> u32
+pub fn poraui.core_ffi.poraui_core_date_add_months(year: i32, month: u32, day: u32, delta_months: i32) -> u32
 ```
 
 ### poraui.core_ffi.poraui_core_date_ordinal
@@ -7174,7 +7174,7 @@ pub fn poraui_core_date_add_months(year: i32, month: u32, day: u32, delta_months
 Canonical DatePicker day ordinal since 1970-01-01 (or `INVALID_ORDINAL` on invalid date).
 
 ```text
-pub fn poraui_core_date_ordinal(year: i32, month: u32, day: u32) -> i64
+pub fn poraui.core_ffi.poraui_core_date_ordinal(year: i32, month: u32, day: u32) -> i64
 ```
 
 ### poraui.core_ffi.poraui_core_select_step
@@ -7182,7 +7182,7 @@ pub fn poraui_core_date_ordinal(year: i32, month: u32, day: u32) -> i64
 Canonical Select / ListBox keyboard navigation step over up to 64 items.
 
 ```text
-pub fn poraui_core_select_step(count: u32, disabled_mask: u64, current: u32, direction: u32, wrap: u32) -> u32
+pub fn poraui.core_ffi.poraui_core_select_step(count: u32, disabled_mask: u64, current: u32, direction: u32, wrap: u32) -> u32
 ```
 
 ### poraui.core_ffi.poraui_core_theme_token_rgba
@@ -7190,7 +7190,7 @@ pub fn poraui_core_select_step(count: u32, disabled_mask: u64, current: u32, dir
 Resolve a semantic theme token to packed 0xRRGGBBAA sRGB bytes.
 
 ```text
-pub fn poraui_core_theme_token_rgba(dark: u32, preset_id: u32, token_id: u32) -> u32
+pub fn poraui.core_ffi.poraui_core_theme_token_rgba(dark: u32, preset_id: u32, token_id: u32) -> u32
 ```
 
 ### poraui.date_field
@@ -7198,7 +7198,7 @@ pub fn poraui_core_theme_token_rgba(dark: u32, preset_id: u32, token_id: u32) ->
 Editable month, day and year with keyboard navigation and validated paste.
 
 ```text
-pub fn date_field<Msg: std.Storable>(mut v: ui.View<Msg>, key: str, state: poraui.core.DateFieldState, t: poraui.theme.Theme, spec: Input, send: (move SegmentEvent) -> Msg)
+pub fn poraui.date_field<Msg: std.Storable>(mut v: ui.View<Msg>, key: str, state: poraui.core.DateFieldState, t: poraui.theme.Theme, spec: Input, send: (move SegmentEvent) -> Msg)
 ```
 
 ### poraui.date_picker
@@ -7206,7 +7206,7 @@ pub fn date_field<Msg: std.Storable>(mut v: ui.View<Msg>, key: str, state: porau
 Editable date with an optional labelled anchor and keyboard calendar.
 
 ```text
-pub fn date_picker<Msg: std.Storable>(mut v: ui.View<Msg>, key: str, s: DatePickerState, t: poraui.theme.Theme, spec: DatePicker, send: (move DateEvent) -> Msg)
+pub fn poraui.date_picker<Msg: std.Storable>(mut v: ui.View<Msg>, key: str, s: DatePickerState, t: poraui.theme.Theme, spec: DatePicker, send: (move DateEvent) -> Msg)
 ```
 
 ### poraui.date_range_picker
@@ -7214,7 +7214,7 @@ pub fn date_picker<Msg: std.Storable>(mut v: ui.View<Msg>, key: str, s: DatePick
 Editable inclusive range.
 
 ```text
-pub fn date_range_picker<Msg: std.Storable>(mut v: ui.View<Msg>, key: str, s: DatePickerState, t: poraui.theme.Theme, spec: DatePicker, send: (move DateEvent) -> Msg)
+pub fn poraui.date_range_picker<Msg: std.Storable>(mut v: ui.View<Msg>, key: str, s: DatePickerState, t: poraui.theme.Theme, spec: DatePicker, send: (move DateEvent) -> Msg)
 ```
 
 ### poraui.description
@@ -7222,7 +7222,7 @@ pub fn date_range_picker<Msg: std.Storable>(mut v: ui.View<Msg>, key: str, s: Da
 A wrapping field description using muted ink.
 
 ```text
-pub fn description<Msg>(mut v: ui.View<Msg>, key: str, value: str, t: poraui.theme.Theme)
+pub fn poraui.description<Msg>(mut v: ui.View<Msg>, key: str, value: str, t: poraui.theme.Theme)
 ```
 
 ### poraui.disclosure
@@ -7230,7 +7230,7 @@ pub fn description<Msg>(mut v: ui.View<Msg>, key: str, value: str, t: poraui.the
 Toggle an accessible body with a pill trigger matching PoraUI and a spring-sized viewport.
 
 ```text
-pub fn disclosure<Msg>(mut v: ui.View<Msg>, key: str, title: str, expanded: bool, t: poraui.theme.Theme, spec: Disclosure, move toggle: Msg, body: (mut ui.View<Msg>) -> ())
+pub fn poraui.disclosure<Msg>(mut v: ui.View<Msg>, key: str, title: str, expanded: bool, t: poraui.theme.Theme, spec: Disclosure, move toggle: Msg, body: (mut ui.View<Msg>) -> ())
 ```
 
 ### poraui.disclosure_group
@@ -7238,7 +7238,7 @@ pub fn disclosure<Msg>(mut v: ui.View<Msg>, key: str, title: str, expanded: bool
 Coordinated group of disclosures matching PoraUI DisclosureGroup.
 
 ```text
-pub fn disclosure_group<Msg: std.Storable>( mut v: ui.View<Msg>, key: str, items: [Item], expanded: poraui.core.SelectedKeys, t: poraui.theme.Theme, spec: DisclosureGroup, send: (DisclosureGroupEvent) -> Msg, )
+pub fn poraui.disclosure_group<Msg: std.Storable>( mut v: ui.View<Msg>, key: str, items: [Item], expanded: poraui.core.SelectedKeys, t: poraui.theme.Theme, spec: DisclosureGroup, send: (DisclosureGroupEvent) -> Msg, )
 ```
 
 ### poraui.donut_chart
@@ -7246,7 +7246,7 @@ pub fn disclosure_group<Msg: std.Storable>( mut v: ui.View<Msg>, key: str, items
 Shares of a whole around a readout of the total, or of the inspected slice.
 
 ```text
-pub fn donut_chart<Msg>(mut v: ui.View<Msg>, key: str, title: str, data: ChartData, state: ChartState, t: poraui.theme.Theme, spec: Pie, send: (ChartEvent) -> Msg)
+pub fn poraui.donut_chart<Msg>(mut v: ui.View<Msg>, key: str, title: str, data: ChartData, state: ChartState, t: poraui.theme.Theme, spec: Pie, send: (ChartEvent) -> Msg)
 ```
 
 ### poraui.drawer
@@ -7254,7 +7254,7 @@ pub fn donut_chart<Msg>(mut v: ui.View<Msg>, key: str, title: str, data: ChartDa
 Present a side sheet.
 
 ```text
-pub fn drawer<Msg: std.Clone + std.Storable>(mut v: ui.View<Msg>, key: str, title: str, side: DrawerSide, t: poraui.theme.Theme, spec: Panel, move dismiss: Msg, body: (mut ui.View<Msg>) -> ())
+pub fn poraui.drawer<Msg: std.Clone + std.Storable>(mut v: ui.View<Msg>, key: str, title: str, side: DrawerSide, t: poraui.theme.Theme, spec: Panel, move dismiss: Msg, body: (mut ui.View<Msg>) -> ())
 ```
 
 ### poraui.dropdown
@@ -7262,7 +7262,7 @@ pub fn drawer<Msg: std.Clone + std.Storable>(mut v: ui.View<Msg>, key: str, titl
 Action menu.
 
 ```text
-pub fn dropdown<Msg: std.Clone + std.Storable>(mut v: ui.View<Msg>, key: str, label: str, s: PickerState, t: poraui.theme.Theme, spec: Picker, send: (move PickerEvent) -> Msg)
+pub fn poraui.dropdown<Msg: std.Clone + std.Storable>(mut v: ui.View<Msg>, key: str, label: str, s: PickerState, t: poraui.theme.Theme, spec: Picker, send: (move PickerEvent) -> Msg)
 ```
 
 ### poraui.edit_date
@@ -7270,7 +7270,7 @@ pub fn dropdown<Msg: std.Clone + std.Storable>(mut v: ui.View<Msg>, key: str, la
 Apply a keyboard edit to a calendar field.
 
 ```text
-pub fn edit_date<Msg>(mut state: poraui.core.DateFieldState, event: SegmentEvent, mut cmds: ui.Cmds<Msg>)
+pub fn poraui.edit_date<Msg>(mut state: poraui.core.DateFieldState, event: SegmentEvent, mut cmds: ui.Cmds<Msg>)
 ```
 
 ### poraui.edit_time
@@ -7278,7 +7278,7 @@ pub fn edit_date<Msg>(mut state: poraui.core.DateFieldState, event: SegmentEvent
 Apply a clock-field edit.
 
 ```text
-pub fn edit_time<Msg>(mut state: poraui.core.TimeFieldState, event: SegmentEvent, mut cmds: ui.Cmds<Msg>)
+pub fn poraui.edit_time<Msg>(mut state: poraui.core.TimeFieldState, event: SegmentEvent, mut cmds: ui.Cmds<Msg>)
 ```
 
 ### poraui.empty_state
@@ -7286,7 +7286,7 @@ pub fn edit_time<Msg>(mut state: poraui.core.TimeFieldState, event: SegmentEvent
 Centered placeholder for empty lists, searches and views with optional action slots.
 
 ```text
-pub fn empty_state<Msg>(mut v: ui.View<Msg>, key: str, t: poraui.theme.Theme, spec: EmptyState, actions: (mut ui.View<Msg>) -> ())
+pub fn poraui.empty_state<Msg>(mut v: ui.View<Msg>, key: str, t: poraui.theme.Theme, spec: EmptyState, actions: (mut ui.View<Msg>) -> ())
 ```
 
 ### poraui.field
@@ -7294,7 +7294,7 @@ pub fn empty_state<Msg>(mut v: ui.View<Msg>, key: str, t: poraui.theme.Theme, sp
 Wrap a field with its name, required state and a scoped control body.
 
 ```text
-pub fn field<Msg>(mut v: ui.View<Msg>, key: str, title: str, required: bool, t: poraui.theme.Theme, body: (mut ui.View<Msg>) -> ())
+pub fn poraui.field<Msg>(mut v: ui.View<Msg>, key: str, title: str, required: bool, t: poraui.theme.Theme, body: (mut ui.View<Msg>) -> ())
 ```
 
 ### poraui.field_error
@@ -7302,7 +7302,7 @@ pub fn field<Msg>(mut v: ui.View<Msg>, key: str, title: str, required: bool, t: 
 Display a validation error.
 
 ```text
-pub fn field_error<Msg>(mut v: ui.View<Msg>, key: str, message: str, t: poraui.theme.Theme)
+pub fn poraui.field_error<Msg>(mut v: ui.View<Msg>, key: str, message: str, t: poraui.theme.Theme)
 ```
 
 ### poraui.fieldset
@@ -7310,7 +7310,7 @@ pub fn field_error<Msg>(mut v: ui.View<Msg>, key: str, message: str, t: poraui.t
 Compose a labelled region of related fields.
 
 ```text
-pub fn fieldset<Msg>(mut v: ui.View<Msg>, key: str, legend: str, t: poraui.theme.Theme, body: (mut ui.View<Msg>) -> ())
+pub fn poraui.fieldset<Msg>(mut v: ui.View<Msg>, key: str, legend: str, t: poraui.theme.Theme, body: (mut ui.View<Msg>) -> ())
 ```
 
 ### poraui.for_blend
@@ -7318,7 +7318,7 @@ pub fn fieldset<Msg>(mut v: ui.View<Msg>, key: str, legend: str, t: poraui.theme
 Convert a CSS translucent paint to a linear-GPU source over the supplied background.
 
 ```text
-pub fn for_blend(c: poraui.core.RgbaColor, ground: poraui.core.RgbaColor) -> poraui.core.RgbaColor
+pub fn poraui.for_blend(c: poraui.core.RgbaColor, ground: poraui.core.RgbaColor) -> poraui.core.RgbaColor
 ```
 
 ### poraui.form
@@ -7326,7 +7326,7 @@ pub fn for_blend(c: poraui.core.RgbaColor, ground: poraui.core.RgbaColor) -> por
 A named form with a local submit action.
 
 ```text
-pub fn form<Msg>(mut v: ui.View<Msg>, key: str, name: str, t: poraui.theme.Theme, move submit: Msg, body: (mut ui.View<Msg>) -> ())
+pub fn poraui.form<Msg>(mut v: ui.View<Msg>, key: str, name: str, t: poraui.theme.Theme, move submit: Msg, body: (mut ui.View<Msg>) -> ())
 ```
 
 ### poraui.heading
@@ -7334,7 +7334,7 @@ pub fn form<Msg>(mut v: ui.View<Msg>, key: str, name: str, t: poraui.theme.Theme
 A heading tagged for native accessibility.
 
 ```text
-pub fn heading<Msg>(mut v: ui.View<Msg>, key: str, value: str, t: poraui.theme.Theme, level: Heading)
+pub fn poraui.heading<Msg>(mut v: ui.View<Msg>, key: str, value: str, t: poraui.theme.Theme, level: Heading)
 ```
 
 ### poraui.heading_font
@@ -7342,7 +7342,7 @@ pub fn heading<Msg>(mut v: ui.View<Msg>, key: str, value: str, t: poraui.theme.T
 Resolve the six heading sizes and baseline pitches against the current type scale.
 
 ```text
-pub fn heading_font(t: poraui.theme.Theme, level: Heading) -> ui.Font
+pub fn poraui.heading_font(t: poraui.theme.Theme, level: Heading) -> ui.Font
 ```
 
 ### poraui.hover_card
@@ -7350,7 +7350,7 @@ pub fn heading_font(t: poraui.theme.Theme, level: Heading) -> ui.Font
 Nonblocking rich preview.
 
 ```text
-pub fn hover_card<Msg: std.Clone + std.Storable>(mut v: ui.View<Msg>, key: str, t: poraui.theme.Theme, spec: Popover, move dismiss: Msg, body: (mut ui.View<Msg>) -> ())
+pub fn poraui.hover_card<Msg: std.Clone + std.Storable>(mut v: ui.View<Msg>, key: str, t: poraui.theme.Theme, spec: Popover, move dismiss: Msg, body: (mut ui.View<Msg>) -> ())
 ```
 
 ### poraui.hover_card_controlled
@@ -7358,7 +7358,7 @@ pub fn hover_card<Msg: std.Clone + std.Storable>(mut v: ui.View<Msg>, key: str, 
 Nonblocking hover card with a stationary trigger-to-panel hover zone and coordinated hover/focus persistence.
 
 ```text
-pub fn hover_card_controlled<Msg: std.Clone + std.Storable>( mut v: ui.View<Msg>, key: str, state: HoverCardState, t: poraui.theme.Theme, spec: Popover, send: (HoverCardEvent) -> Msg, body: (mut ui.View<Msg>) -> () )
+pub fn poraui.hover_card_controlled<Msg: std.Clone + std.Storable>( mut v: ui.View<Msg>, key: str, state: HoverCardState, t: poraui.theme.Theme, spec: Popover, send: (HoverCardEvent) -> Msg, body: (mut ui.View<Msg>) -> () )
 ```
 
 ### poraui.hover_card_trigger
@@ -7366,7 +7366,7 @@ pub fn hover_card_controlled<Msg: std.Clone + std.Storable>( mut v: ui.View<Msg>
 Attach after a named trigger to coordinate hover, focus and Escape with a controlled hover card.
 
 ```text
-pub fn hover_card_trigger<Msg>(mut v: ui.View<Msg>, trigger: ui.Id, state: HoverCardState, send: (HoverCardEvent) -> Msg)
+pub fn poraui.hover_card_trigger<Msg>(mut v: ui.View<Msg>, trigger: ui.Id, state: HoverCardState, send: (HoverCardEvent) -> Msg)
 ```
 
 ### poraui.hover_target
@@ -7374,7 +7374,7 @@ pub fn hover_card_trigger<Msg>(mut v: ui.View<Msg>, trigger: ui.Id, state: Hover
 Attach after a named trigger.
 
 ```text
-pub fn hover_target<Msg>(mut v: ui.View<Msg>, visible: bool, send: (HoverEvent) -> Msg)
+pub fn poraui.hover_target<Msg>(mut v: ui.View<Msg>, visible: bool, send: (HoverEvent) -> Msg)
 ```
 
 ### poraui.ink
@@ -7382,7 +7382,7 @@ pub fn hover_target<Msg>(mut v: ui.View<Msg>, visible: bool, send: (HoverEvent) 
 Convert straight linear RGBA without a second transfer function.
 
 ```text
-pub fn ink(c: poraui.core.RgbaColor) -> ui.Color
+pub fn poraui.ink(c: poraui.core.RgbaColor) -> ui.Color
 ```
 
 ### poraui.input
@@ -7390,7 +7390,7 @@ pub fn ink(c: poraui.core.RgbaColor) -> ui.Color
 Native text input with IME, undo, selection and clipboard support from ui.View.field.
 
 ```text
-pub fn input<Msg>(mut v: ui.View<Msg>, key: str, hint: str, value: str, t: poraui.theme.Theme, spec: Input, send: (move str) -> Msg)
+pub fn poraui.input<Msg: std.Storable>(mut v: ui.View<Msg>, key: str, hint: str, value: str, t: poraui.theme.Theme, spec: Input, send: (move str) -> Msg)
 ```
 
 ### poraui.input_group
@@ -7398,7 +7398,7 @@ pub fn input<Msg>(mut v: ui.View<Msg>, key: str, hint: str, value: str, t: porau
 Prefix and suffix are distinct from the user-controlled text and its undo history.
 
 ```text
-pub fn input_group<Msg>(mut v: ui.View<Msg>, key: str, hint: str, value: str, affixes: Affixes, t: poraui.theme.Theme, spec: Input, send: (move str) -> Msg)
+pub fn poraui.input_group<Msg>(mut v: ui.View<Msg>, key: str, hint: str, value: str, affixes: Affixes, t: poraui.theme.Theme, spec: Input, send: (move str) -> Msg)
 ```
 
 ### poraui.input_otp
@@ -7406,7 +7406,7 @@ pub fn input_group<Msg>(mut v: ui.View<Msg>, key: str, hint: str, value: str, af
 A code entry backed by one real text field for paste, selection and keyboard focus.
 
 ```text
-pub fn input_otp<Msg>(mut v: ui.View<Msg>, key: str, value: str, digits: u64, t: poraui.theme.Theme, spec: Input, send: (move str) -> Msg)
+pub fn poraui.input_otp<Msg>(mut v: ui.View<Msg>, key: str, value: str, digits: u64, t: poraui.theme.Theme, spec: Input, send: (move str) -> Msg)
 ```
 
 ### poraui.input_otp_grouped
@@ -7414,7 +7414,7 @@ pub fn input_otp<Msg>(mut v: ui.View<Msg>, key: str, value: str, digits: u64, t:
 A code entry with optional group separators matching PoraUI (`0` disables separators).
 
 ```text
-pub fn input_otp_grouped<Msg>(mut v: ui.View<Msg>, key: str, value: str, digits: u64, group_size: u64, t: poraui.theme.Theme, spec: Input, send: (move str) -> Msg)
+pub fn poraui.input_otp_grouped<Msg>(mut v: ui.View<Msg>, key: str, value: str, digits: u64, group_size: u64, t: poraui.theme.Theme, spec: Input, send: (move str) -> Msg)
 ```
 
 ### poraui.kbd
@@ -7422,7 +7422,7 @@ pub fn input_otp_grouped<Msg>(mut v: ui.View<Msg>, key: str, value: str, digits:
 A compact keyboard shortcut, with one accessible label for the whole chord.
 
 ```text
-pub fn kbd<Msg>(mut v: ui.View<Msg>, key: str, chord: str, t: poraui.theme.Theme)
+pub fn poraui.kbd<Msg>(mut v: ui.View<Msg>, key: str, chord: str, t: poraui.theme.Theme)
 ```
 
 ### poraui.kit
@@ -7430,7 +7430,7 @@ pub fn kbd<Msg>(mut v: ui.View<Msg>, key: str, chord: str, t: poraui.theme.Theme
 Resolve the appearance enum accepted by ui.kit widgets.
 
 ```text
-pub fn kit(t: poraui.theme.Theme) -> ui.tokens.Theme
+pub fn poraui.kit(t: poraui.theme.Theme) -> ui.tokens.Theme
 ```
 
 ### poraui.label
@@ -7438,7 +7438,7 @@ pub fn kit(t: poraui.theme.Theme) -> ui.tokens.Theme
 Emit the field label and a visible required marker.
 
 ```text
-pub fn label<Msg>(mut v: ui.View<Msg>, key: str, value: str, required: bool, t: poraui.theme.Theme)
+pub fn poraui.label<Msg>(mut v: ui.View<Msg>, key: str, value: str, required: bool, t: poraui.theme.Theme)
 ```
 
 ### poraui.line_chart
@@ -7446,7 +7446,7 @@ pub fn label<Msg>(mut v: ui.View<Msg>, key: str, value: str, required: bool, t: 
 Trend of one or more series over ordered categories.
 
 ```text
-pub fn line_chart<Msg>(mut v: ui.View<Msg>, key: str, title: str, data: ChartData, state: ChartState, t: poraui.theme.Theme, spec: Chart, send: (ChartEvent) -> Msg)
+pub fn poraui.line_chart<Msg>(mut v: ui.View<Msg>, key: str, title: str, data: ChartData, state: ChartState, t: poraui.theme.Theme, spec: Chart, send: (ChartEvent) -> Msg)
 ```
 
 ### poraui.link
@@ -7454,7 +7454,7 @@ pub fn line_chart<Msg>(mut v: ui.View<Msg>, key: str, title: str, data: ChartDat
 Inline link.
 
 ```text
-pub fn link<Msg>(mut v: ui.View<Msg>, key: str, label: str, color: poraui.core.Color, disabled: bool, t: poraui.theme.Theme, move open: Msg)
+pub fn poraui.link<Msg>(mut v: ui.View<Msg>, key: str, label: str, color: poraui.core.Color, disabled: bool, t: poraui.theme.Theme, move open: Msg)
 ```
 
 ### poraui.list_box
@@ -7462,7 +7462,7 @@ pub fn link<Msg>(mut v: ui.View<Msg>, key: str, label: str, color: poraui.core.C
 Render a virtualized, selectable list.
 
 ```text
-pub fn list_box<Msg: std.Clone>(mut v: ui.View<Msg>, key: str, c: Collection, t: poraui.theme.Theme, spec: ListBox, send: (ListEvent) -> Msg)
+pub fn poraui.list_box<Msg: std.Clone + std.Storable>(mut v: ui.View<Msg>, key: str, c: Collection, t: poraui.theme.Theme, spec: ListBox, send: (ListEvent) -> Msg)
 ```
 
 ### poraui.meter
@@ -7470,7 +7470,7 @@ pub fn list_box<Msg: std.Clone>(mut v: ui.View<Msg>, key: str, c: Collection, t:
 Read-only normalized gauge for a bounded quantity.
 
 ```text
-pub fn meter<Msg>(mut v: ui.View<Msg>, key: str, label: str, value: f32, t: poraui.theme.Theme, spec: Progress)
+pub fn poraui.meter<Msg>(mut v: ui.View<Msg>, key: str, label: str, value: f32, t: poraui.theme.Theme, spec: Progress)
 ```
 
 ### poraui.modal
@@ -7478,7 +7478,7 @@ pub fn meter<Msg>(mut v: ui.View<Msg>, key: str, label: str, value: f32, t: pora
 Center a keyboard-isolated dialog over a viewport-sized page.
 
 ```text
-pub fn modal<Msg: std.Clone + std.Storable>(mut v: ui.View<Msg>, key: str, title: str, t: poraui.theme.Theme, spec: Panel, move dismiss: Msg, body: (mut ui.View<Msg>) -> ())
+pub fn poraui.modal<Msg: std.Clone + std.Storable>(mut v: ui.View<Msg>, key: str, title: str, t: poraui.theme.Theme, spec: Panel, move dismiss: Msg, body: (mut ui.View<Msg>) -> ())
 ```
 
 ### poraui.next_enabled
@@ -7486,7 +7486,7 @@ pub fn modal<Msg: std.Clone + std.Storable>(mut v: ui.View<Msg>, key: str, title
 Wrap in a group and skip disabled entries.
 
 ```text
-pub fn next_enabled(items: [Item], current: u64, key: ui.KeyIn) -> Option<u64>
+pub fn poraui.next_enabled(items: [Item], current: u64, key: ui.KeyIn) -> Option<u64>
 ```
 
 ### poraui.number_field
@@ -7494,7 +7494,7 @@ pub fn next_enabled(items: [Item], current: u64, key: ui.KeyIn) -> Option<u64>
 Editable number with step buttons, Up and Down, Enter to commit and Escape to revert.
 
 ```text
-pub fn number_field<Msg>(mut v: ui.View<Msg>, key: str, name: str, s: NumberFieldState, t: poraui.theme.Theme, spec: Input, send: (move NumberEvent) -> Msg)
+pub fn poraui.number_field<Msg: std.Storable>(mut v: ui.View<Msg>, key: str, name: str, s: NumberFieldState, t: poraui.theme.Theme, spec: Input, send: (move NumberEvent) -> Msg)
 ```
 
 ### poraui.page
@@ -7502,7 +7502,7 @@ pub fn number_field<Msg>(mut v: ui.View<Msg>, key: str, name: str, s: NumberFiel
 Root background with the current page color, including unused viewport space.
 
 ```text
-pub fn page<Msg>(mut v: ui.View<Msg>, key: str, t: poraui.theme.Theme, body: (mut ui.View<Msg>) -> ())
+pub fn poraui.page<Msg>(mut v: ui.View<Msg>, key: str, t: poraui.theme.Theme, body: (mut ui.View<Msg>) -> ())
 ```
 
 ### poraui.pagination
@@ -7510,7 +7510,7 @@ pub fn page<Msg>(mut v: ui.View<Msg>, key: str, t: poraui.theme.Theme, body: (mu
 Compact bounded pagination.
 
 ```text
-pub fn pagination<Msg: std.Storable>(mut v: ui.View<Msg>, key: str, page: u64, total: u64, t: poraui.theme.Theme, send: (u64) -> Msg)
+pub fn poraui.pagination<Msg: std.Storable>(mut v: ui.View<Msg>, key: str, page: u64, total: u64, t: poraui.theme.Theme, send: (u64) -> Msg)
 ```
 
 ### poraui.paint_icon
@@ -7518,7 +7518,7 @@ pub fn pagination<Msg: std.Storable>(mut v: ui.View<Msg>, key: str, page: u64, t
 Draw Lucide into an existing canvas without a texture, a font or a per-frame SVG parser.
 
 ```text
-pub fn paint_icon(mut ctx: ui.canvas.Ctx, name: poraui.theme.IconName, size: f32, tint: poraui.core.RgbaColor)
+pub fn poraui.paint_icon(mut ctx: ui.canvas.Ctx, name: poraui.theme.IconName, size: f32, tint: poraui.core.RgbaColor)
 ```
 
 ### poraui.paint_icon_rotated
@@ -7526,7 +7526,7 @@ pub fn paint_icon(mut ctx: ui.canvas.Ctx, name: poraui.theme.IconName, size: f32
 Draw Lucide rotated clockwise around its center in canvas coordinates without heap allocations.
 
 ```text
-pub fn paint_icon_rotated(mut ctx: ui.canvas.Ctx, name: poraui.theme.IconName, size: f32, tint: poraui.core.RgbaColor, degrees: f32)
+pub fn poraui.paint_icon_rotated(mut ctx: ui.canvas.Ctx, name: poraui.theme.IconName, size: f32, tint: poraui.core.RgbaColor, degrees: f32)
 ```
 
 ### poraui.pie_chart
@@ -7534,7 +7534,7 @@ pub fn paint_icon_rotated(mut ctx: ui.canvas.Ctx, name: poraui.theme.IconName, s
 Shares of a whole as wedges.
 
 ```text
-pub fn pie_chart<Msg>(mut v: ui.View<Msg>, key: str, title: str, data: ChartData, state: ChartState, t: poraui.theme.Theme, spec: Pie, send: (ChartEvent) -> Msg)
+pub fn poraui.pie_chart<Msg>(mut v: ui.View<Msg>, key: str, title: str, data: ChartData, state: ChartState, t: poraui.theme.Theme, spec: Pie, send: (ChartEvent) -> Msg)
 ```
 
 ### poraui.popover
@@ -7542,7 +7542,7 @@ pub fn pie_chart<Msg>(mut v: ui.View<Msg>, key: str, title: str, data: ChartData
 Place a floating panel as the last child of the viewport stack.
 
 ```text
-pub fn popover<Msg: std.Clone + std.Storable>(mut v: ui.View<Msg>, key: str, t: poraui.theme.Theme, spec: Popover, move dismiss: Msg, body: (mut ui.View<Msg>) -> ())
+pub fn poraui.popover<Msg: std.Clone + std.Storable>(mut v: ui.View<Msg>, key: str, t: poraui.theme.Theme, spec: Popover, move dismiss: Msg, body: (mut ui.View<Msg>) -> ())
 ```
 
 ### poraui.pora_icon
@@ -7550,7 +7550,7 @@ pub fn popover<Msg: std.Clone + std.Storable>(mut v: ui.View<Msg>, key: str, t: 
 Emit a square Lucide glyph.
 
 ```text
-pub fn pora_icon<Msg>(mut v: ui.View<Msg>, key: str, name: poraui.theme.IconName, size: f32, tint: poraui.core.RgbaColor, label: str)
+pub fn poraui.pora_icon<Msg>(mut v: ui.View<Msg>, key: str, name: poraui.theme.IconName, size: f32, tint: poraui.core.RgbaColor, label: str)
 ```
 
 ### poraui.pora_icon_rotated
@@ -7558,7 +7558,7 @@ pub fn pora_icon<Msg>(mut v: ui.View<Msg>, key: str, name: poraui.theme.IconName
 Emit a square Lucide glyph rotated clockwise by degrees around its center.
 
 ```text
-pub fn pora_icon_rotated<Msg>(mut v: ui.View<Msg>, key: str, name: poraui.theme.IconName, size: f32, tint: poraui.core.RgbaColor, degrees: f32, label: str)
+pub fn poraui.pora_icon_rotated<Msg>(mut v: ui.View<Msg>, key: str, name: poraui.theme.IconName, size: f32, tint: poraui.core.RgbaColor, degrees: f32, label: str)
 ```
 
 ### poraui.pressable
@@ -7566,7 +7566,7 @@ pub fn pora_icon_rotated<Msg>(mut v: ui.View<Msg>, key: str, name: poraui.theme.
 Action exposing pointer-down state as well as activation.
 
 ```text
-pub fn pressable<Msg: std.Storable>(mut v: ui.View<Msg>, key: str, label: str, held: bool, t: poraui.theme.Theme, spec: Button, send: (PressEvent) -> Msg)
+pub fn poraui.pressable<Msg: std.Storable>(mut v: ui.View<Msg>, key: str, label: str, held: bool, t: poraui.theme.Theme, spec: Button, send: (PressEvent) -> Msg)
 ```
 
 ### poraui.progress_bar
@@ -7574,7 +7574,7 @@ pub fn pressable<Msg: std.Storable>(mut v: ui.View<Msg>, key: str, label: str, h
 Determinate or indeterminate progress.
 
 ```text
-pub fn progress_bar<Msg>(mut v: ui.View<Msg>, key: str, label: str, value: Option<f32>, t: poraui.theme.Theme, spec: Progress)
+pub fn poraui.progress_bar<Msg>(mut v: ui.View<Msg>, key: str, label: str, value: Option<f32>, t: poraui.theme.Theme, spec: Progress)
 ```
 
 ### poraui.progress_circle
@@ -7582,7 +7582,7 @@ pub fn progress_bar<Msg>(mut v: ui.View<Msg>, key: str, label: str, value: Optio
 Progress arc using a normalized fraction and a retargetable spring.
 
 ```text
-pub fn progress_circle<Msg>(mut v: ui.View<Msg>, key: str, label: str, value: f32, t: poraui.theme.Theme, spec: ProgressCircle)
+pub fn poraui.progress_circle<Msg>(mut v: ui.View<Msg>, key: str, label: str, value: f32, t: poraui.theme.Theme, spec: ProgressCircle)
 ```
 
 ### poraui.radar_chart
@@ -7590,7 +7590,7 @@ pub fn progress_circle<Msg>(mut v: ui.View<Msg>, key: str, label: str, value: f3
 Compare a few subjects across three or more measures that share one scale, such as scores out of ten.
 
 ```text
-pub fn radar_chart<Msg>(mut v: ui.View<Msg>, key: str, title: str, data: ChartData, state: ChartState, t: poraui.theme.Theme, spec: Radar, send: (ChartEvent) -> Msg)
+pub fn poraui.radar_chart<Msg>(mut v: ui.View<Msg>, key: str, title: str, data: ChartData, state: ChartState, t: poraui.theme.Theme, spec: Radar, send: (ChartEvent) -> Msg)
 ```
 
 ### poraui.radial_chart
@@ -7598,7 +7598,7 @@ pub fn radar_chart<Msg>(mut v: ui.View<Msg>, key: str, title: str, data: ChartDa
 One arc per category, each measured against the same full ring.
 
 ```text
-pub fn radial_chart<Msg>(mut v: ui.View<Msg>, key: str, title: str, data: ChartData, state: ChartState, t: poraui.theme.Theme, spec: Radial, send: (ChartEvent) -> Msg)
+pub fn poraui.radial_chart<Msg>(mut v: ui.View<Msg>, key: str, title: str, data: ChartData, state: ChartState, t: poraui.theme.Theme, spec: Radial, send: (ChartEvent) -> Msg)
 ```
 
 ### poraui.radio_group
@@ -7606,7 +7606,7 @@ pub fn radial_chart<Msg>(mut v: ui.View<Msg>, key: str, title: str, data: ChartD
 A single-selection group with wrapping arrow navigation and a controlled active index.
 
 ```text
-pub fn radio_group<Msg: std.Storable>(mut v: ui.View<Msg>, key: str, items: [Item], selected: u64, t: poraui.theme.Theme, spec: Choice, send: (Navigation) -> Msg)
+pub fn poraui.radio_group<Msg: std.Storable>(mut v: ui.View<Msg>, key: str, items: [Item], selected: u64, t: poraui.theme.Theme, spec: Choice, send: (Navigation) -> Msg)
 ```
 
 ### poraui.range_calendar
@@ -7614,7 +7614,7 @@ pub fn radio_group<Msg: std.Storable>(mut v: ui.View<Msg>, key: str, items: [Ite
 Inclusive two-endpoint calendar.
 
 ```text
-pub fn range_calendar<Msg: std.Storable>(mut v: ui.View<Msg>, key: str, nav: poraui.core.CalendarNavState, state: poraui.core.DateRangePickerState, t: poraui.theme.Theme, spec: Calendar, send: (CalendarEvent) -> Msg)
+pub fn poraui.range_calendar<Msg: std.Storable>(mut v: ui.View<Msg>, key: str, nav: poraui.core.CalendarNavState, state: poraui.core.DateRangePickerState, t: poraui.theme.Theme, spec: Calendar, send: (CalendarEvent) -> Msg)
 ```
 
 ### poraui.range_calendar_with_year_picker
@@ -7622,7 +7622,7 @@ pub fn range_calendar<Msg: std.Storable>(mut v: ui.View<Msg>, key: str, nav: por
 Range calendar with a toggleable PoraUI year-picker header trigger.
 
 ```text
-pub fn range_calendar_with_year_picker<Msg: std.Storable>( mut v: ui.View<Msg>, key: str, nav: poraui.core.CalendarNavState, state: poraui.core.DateRangePickerState, years: poraui.core.YearPickerState, t: poraui.theme.Theme, spec: Calendar, year_spec: CalendarYearPicker, send_day: (CalendarEvent) -> Msg, send_year: (YearPickerEvent) -> Msg )
+pub fn poraui.range_calendar_with_year_picker<Msg: std.Storable>( mut v: ui.View<Msg>, key: str, nav: poraui.core.CalendarNavState, state: poraui.core.DateRangePickerState, years: poraui.core.YearPickerState, t: poraui.theme.Theme, spec: Calendar, year_spec: CalendarYearPicker, send_day: (CalendarEvent) -> Msg, send_year: (YearPickerEvent) -> Msg )
 ```
 
 ### poraui.raster_icon
@@ -7630,7 +7630,7 @@ pub fn range_calendar_with_year_picker<Msg: std.Storable>( mut v: ui.View<Msg>, 
 Rasterize the original SVG with pkg/svg for export or a cached window texture.
 
 ```text
-pub fn raster_icon(name: poraui.theme.IconName, side_px: u64, tint: poraui.core.RgbaColor) -> svg.Surface fails { svg.Error }
+pub fn poraui.raster_icon(name: poraui.theme.IconName, side_px: u64, tint: poraui.core.RgbaColor) -> svg.Surface fails { svg.Error }
 ```
 
 ### poraui.resolve_cursor
@@ -7638,7 +7638,7 @@ pub fn raster_icon(name: poraui.theme.IconName, side_px: u64, tint: poraui.core.
 Resolve the native desktop pointer cursor for the scene's currently hovered control according to `t.cursor_policy`.
 
 ```text
-pub fn resolve_cursor<Msg>(scene: ui.Scene<Msg>, t: poraui.theme.Theme) -> ui.PointerCursor
+pub fn poraui.resolve_cursor<Msg>(scene: ui.Scene<Msg>, t: poraui.theme.Theme) -> ui.PointerCursor
 ```
 
 ### poraui.scene.Harness
@@ -7663,7 +7663,7 @@ pub struct Harness<A, Msg> {
 Deliver a real pointer sequence through layout hit testing.
 
 ```text
-pub fn Harness.click<A: ui.App<Msg>, Msg: std.Clone>(mut h: Harness<A, Msg>, path: str) -> bool
+pub fn poraui.scene.Harness.click<A: ui.App<Msg>, Msg: std.Clone>(mut h: Harness<A, Msg>, path: str) -> bool
 ```
 
 ### poraui.scene.Harness.find
@@ -7671,7 +7671,7 @@ pub fn Harness.click<A: ui.App<Msg>, Msg: std.Clone>(mut h: Harness<A, Msg>, pat
 Find a presented rectangle by slash-separated key path.
 
 ```text
-pub fn Harness.find<A, Msg>(h: Harness<A, Msg>, path: str) -> Option<ui.Rect>
+pub fn poraui.scene.Harness.find<A, Msg>(h: Harness<A, Msg>, path: str) -> Option<ui.Rect>
 ```
 
 ### poraui.scene.Harness.flags
@@ -7679,7 +7679,7 @@ pub fn Harness.find<A, Msg>(h: Harness<A, Msg>, path: str) -> Option<ui.Rect>
 Resolve semantic state flags without a label allocation.
 
 ```text
-pub fn Harness.flags<A, Msg>(h: Harness<A, Msg>, path: str) -> Option<u8>
+pub fn poraui.scene.Harness.flags<A, Msg>(h: Harness<A, Msg>, path: str) -> Option<u8>
 ```
 
 ### poraui.scene.Harness.frame
@@ -7687,7 +7687,7 @@ pub fn Harness.flags<A, Msg>(h: Harness<A, Msg>, path: str) -> Option<u8>
 Step by a relative duration, including ordered input, without sleeping or allocating a display.
 
 ```text
-pub fn Harness.frame<A: ui.App<Msg>, Msg: std.Clone + std.Storable>(mut h: Harness<A, Msg>, delta_ns: u64) -> ui.engine.FrameKind
+pub fn poraui.scene.Harness.frame<A: ui.App<Msg>, Msg: std.Clone + std.Storable>(mut h: Harness<A, Msg>, delta_ns: u64) -> ui.engine.FrameKind
 ```
 
 ### poraui.scene.Harness.input
@@ -7695,7 +7695,7 @@ pub fn Harness.frame<A: ui.App<Msg>, Msg: std.Clone + std.Storable>(mut h: Harne
 Deliver an event through Blood's ordinary input path.
 
 ```text
-pub fn Harness.input<A: ui.App<Msg>, Msg: std.Clone>(mut h: Harness<A, Msg>, move event: ui.Input)
+pub fn poraui.scene.Harness.input<A: ui.App<Msg>, Msg: std.Clone>(mut h: Harness<A, Msg>, move event: ui.Input)
 ```
 
 ### poraui.scene.Harness.key
@@ -7703,7 +7703,7 @@ pub fn Harness.input<A: ui.App<Msg>, Msg: std.Clone>(mut h: Harness<A, Msg>, mov
 Send a named key using the focused node and normal shortcut priority.
 
 ```text
-pub fn Harness.key<A: ui.App<Msg>, Msg: std.Clone>(mut h: Harness<A, Msg>, key: ui.KeyIn)
+pub fn poraui.scene.Harness.key<A: ui.App<Msg>, Msg: std.Clone>(mut h: Harness<A, Msg>, key: ui.KeyIn)
 ```
 
 ### poraui.scene.Harness.open
@@ -7711,7 +7711,7 @@ pub fn Harness.key<A: ui.App<Msg>, Msg: std.Clone>(mut h: Harness<A, Msg>, key: 
 Create a harness.
 
 ```text
-pub fn Harness.open<A, Msg>(move model: A, width: f32, height: f32, dark: bool) -> Harness<A, Msg>
+pub fn poraui.scene.Harness.open<A, Msg>(move model: A, width: f32, height: f32, dark: bool) -> Harness<A, Msg>
 ```
 
 ### poraui.scene.Harness.redraw
@@ -7719,7 +7719,7 @@ pub fn Harness.open<A, Msg>(move model: A, width: f32, height: f32, dark: bool) 
 Force a rebuild at the current simulation time.
 
 ```text
-pub fn Harness.redraw<A: ui.App<Msg>, Msg: std.Clone + std.Storable>(mut h: Harness<A, Msg>)
+pub fn poraui.scene.Harness.redraw<A: ui.App<Msg>, Msg: std.Clone + std.Storable>(mut h: Harness<A, Msg>)
 ```
 
 ### poraui.scene.Harness.settle
@@ -7727,7 +7727,7 @@ pub fn Harness.redraw<A: ui.App<Msg>, Msg: std.Clone + std.Storable>(mut h: Harn
 Settle finite animation.
 
 ```text
-pub fn Harness.settle<A: ui.App<Msg>, Msg: std.Clone + std.Storable>(mut h: Harness<A, Msg>, limit: u64) -> bool
+pub fn poraui.scene.Harness.settle<A: ui.App<Msg>, Msg: std.Clone + std.Storable>(mut h: Harness<A, Msg>, limit: u64) -> bool
 ```
 
 ### poraui.scene.Harness.speak
@@ -7735,7 +7735,7 @@ pub fn Harness.settle<A: ui.App<Msg>, Msg: std.Clone + std.Storable>(mut h: Harn
 Resolve the spoken accessibility description from the committed semantic tree.
 
 ```text
-pub fn Harness.speak<A, Msg>(h: Harness<A, Msg>, path: str) -> str
+pub fn poraui.scene.Harness.speak<A, Msg>(h: Harness<A, Msg>, path: str) -> str
 ```
 
 ### poraui.scene.id
@@ -7743,7 +7743,7 @@ pub fn Harness.speak<A, Msg>(h: Harness<A, Msg>, path: str) -> str
 Derive a stable control identifier from slash-separated keys and #index segments.
 
 ```text
-pub fn id(path: str) -> ui.Id
+pub fn poraui.scene.id(path: str) -> ui.Id
 ```
 
 ### poraui.scene.reserve_motion
@@ -7751,7 +7751,7 @@ pub fn id(path: str) -> ui.Id
 Reserve native spring slots once for interactive controls, including interrupted overlay exits.
 
 ```text
-pub fn reserve_motion<Msg>(mut scene: ui.Scene<Msg>)
+pub fn poraui.scene.reserve_motion<Msg>(mut scene: ui.Scene<Msg>)
 ```
 
 ### poraui.scroll_shadow
@@ -7759,7 +7759,7 @@ pub fn reserve_motion<Msg>(mut scene: ui.Scene<Msg>)
 Scrollable body with a stationary, noninteractive bottom gradient edge.
 
 ```text
-pub fn scroll_shadow<Msg>(mut v: ui.View<Msg>, key: str, t: poraui.theme.Theme, size: ui.Size, fade: f32, body: (mut ui.View<Msg>) -> ())
+pub fn poraui.scroll_shadow<Msg>(mut v: ui.View<Msg>, key: str, t: poraui.theme.Theme, size: ui.Size, fade: f32, body: (mut ui.View<Msg>) -> ())
 ```
 
 ### poraui.scroll_shadow_on
@@ -7767,7 +7767,7 @@ pub fn scroll_shadow<Msg>(mut v: ui.View<Msg>, key: str, t: poraui.theme.Theme, 
 Scrollable body with stationary, noninteractive gradient edges matched to the surrounding ground color.
 
 ```text
-pub fn scroll_shadow_on<Msg>(mut v: ui.View<Msg>, key: str, size: ui.Size, fade: f32, ground: poraui.core.RgbaColor, edges: ScrollFade, body: (mut ui.View<Msg>) -> ())
+pub fn poraui.scroll_shadow_on<Msg>(mut v: ui.View<Msg>, key: str, size: ui.Size, fade: f32, ground: poraui.core.RgbaColor, edges: ScrollFade, body: (mut ui.View<Msg>) -> ())
 ```
 
 ### poraui.search_field
@@ -7775,7 +7775,7 @@ pub fn scroll_shadow_on<Msg>(mut v: ui.View<Msg>, key: str, size: ui.Size, fade:
 Search affordance with Lucide icon, Escape clearing, and a named clear action.
 
 ```text
-pub fn search_field<Msg>(mut v: ui.View<Msg>, key: str, hint: str, value: str, t: poraui.theme.Theme, spec: Input, send: (move str) -> Msg)
+pub fn poraui.search_field<Msg: std.Storable>(mut v: ui.View<Msg>, key: str, hint: str, value: str, t: poraui.theme.Theme, spec: Input, send: (move str) -> Msg)
 ```
 
 ### poraui.select
@@ -7783,7 +7783,7 @@ pub fn search_field<Msg>(mut v: ui.View<Msg>, key: str, hint: str, value: str, t
 Single or multiple select using the persistent collection and a controlled disclosure.
 
 ```text
-pub fn select<Msg: std.Clone + std.Storable>(mut v: ui.View<Msg>, key: str, label: str, s: PickerState, t: poraui.theme.Theme, spec: Picker, send: (move PickerEvent) -> Msg)
+pub fn poraui.select<Msg: std.Clone + std.Storable>(mut v: ui.View<Msg>, key: str, label: str, s: PickerState, t: poraui.theme.Theme, spec: Picker, send: (move PickerEvent) -> Msg)
 ```
 
 ### poraui.separator
@@ -7791,7 +7791,7 @@ pub fn select<Msg: std.Clone + std.Storable>(mut v: ui.View<Msg>, key: str, labe
 A horizontal or vertical hairline within the supplied parent.
 
 ```text
-pub fn separator<Msg>(mut v: ui.View<Msg>, key: str, direction: poraui.core.Orientation, t: poraui.theme.Theme)
+pub fn poraui.separator<Msg>(mut v: ui.View<Msg>, key: str, direction: poraui.core.Orientation, t: poraui.theme.Theme)
 ```
 
 ### poraui.skeleton
@@ -7799,7 +7799,7 @@ pub fn separator<Msg>(mut v: ui.View<Msg>, key: str, direction: poraui.core.Orie
 Pulsing placeholder.
 
 ```text
-pub fn skeleton<Msg>(mut v: ui.View<Msg>, key: str, t: poraui.theme.Theme, width: f32, height: f32)
+pub fn poraui.skeleton<Msg>(mut v: ui.View<Msg>, key: str, t: poraui.theme.Theme, width: f32, height: f32)
 ```
 
 ### poraui.slider
@@ -7807,7 +7807,7 @@ pub fn skeleton<Msg>(mut v: ui.View<Msg>, key: str, t: poraui.theme.Theme, width
 Controlled slider with pointer capture, Home, End, page steps and RTL-aware arrow keys.
 
 ```text
-pub fn slider<Msg>(mut v: ui.View<Msg>, key: str, label: str, value: f32, t: poraui.theme.Theme, spec: Slider, send: (f32) -> Msg)
+pub fn poraui.slider<Msg>(mut v: ui.View<Msg>, key: str, label: str, value: f32, t: poraui.theme.Theme, spec: Slider, send: (f32) -> Msg)
 ```
 
 ### poraui.sparkline
@@ -7815,7 +7815,7 @@ pub fn slider<Msg>(mut v: ui.View<Msg>, key: str, label: str, value: f32, t: por
 The first series as a read-only trend scaled to its own range.
 
 ```text
-pub fn sparkline<Msg>(mut v: ui.View<Msg>, key: str, label: str, data: ChartData, t: poraui.theme.Theme, spec: Sparkline)
+pub fn poraui.sparkline<Msg>(mut v: ui.View<Msg>, key: str, label: str, data: ChartData, t: poraui.theme.Theme, spec: Sparkline)
 ```
 
 ### poraui.spinner
@@ -7823,7 +7823,7 @@ pub fn sparkline<Msg>(mut v: ui.View<Msg>, key: str, label: str, data: ChartData
 Indeterminate activity indicator.
 
 ```text
-pub fn spinner<Msg>(mut v: ui.View<Msg>, key: str, label: str, t: poraui.theme.Theme, color: poraui.core.Color, size: f32)
+pub fn poraui.spinner<Msg>(mut v: ui.View<Msg>, key: str, label: str, t: poraui.theme.Theme, color: poraui.core.Color, size: f32)
 ```
 
 ### poraui.surface
@@ -7831,7 +7831,7 @@ pub fn spinner<Msg>(mut v: ui.View<Msg>, key: str, label: str, t: poraui.theme.T
 A themed fill that preserves the caller's borders, shadows, clipping and layout.
 
 ```text
-pub fn surface<Msg>(mut v: ui.View<Msg>, key: str, t: poraui.theme.Theme, level: Surface, layout: ui.Box, body: (mut ui.View<Msg>) -> ())
+pub fn poraui.surface<Msg>(mut v: ui.View<Msg>, key: str, t: poraui.theme.Theme, level: Surface, layout: ui.Box, body: (mut ui.View<Msg>) -> ())
 ```
 
 ### poraui.surface_color
@@ -7839,7 +7839,7 @@ pub fn surface<Msg>(mut v: ui.View<Msg>, key: str, t: poraui.theme.Theme, level:
 Resolve a surface token to the corresponding linear fill.
 
 ```text
-pub fn surface_color(t: poraui.theme.Theme, level: Surface) -> poraui.core.RgbaColor
+pub fn poraui.surface_color(t: poraui.theme.Theme, level: Surface) -> poraui.core.RgbaColor
 ```
 
 ### poraui.switch
@@ -7847,7 +7847,7 @@ pub fn surface_color(t: poraui.theme.Theme, level: Surface) -> poraui.core.RgbaC
 Controlled switch.
 
 ```text
-pub fn switch<Msg>(mut v: ui.View<Msg>, key: str, label: str, checked: bool, t: poraui.theme.Theme, spec: Choice, move change: Msg)
+pub fn poraui.switch<Msg>(mut v: ui.View<Msg>, key: str, label: str, checked: bool, t: poraui.theme.Theme, spec: Choice, move change: Msg)
 ```
 
 ### poraui.switch_group
@@ -7855,7 +7855,7 @@ pub fn switch<Msg>(mut v: ui.View<Msg>, key: str, label: str, checked: bool, t: 
 Controlled group of switches keyed by stable item IDs, matching PoraUI SwitchGroup.
 
 ```text
-pub fn switch_group<Msg>(mut v: ui.View<Msg>, key: str, items: [Item], selected: poraui.core.SelectedKeys, t: poraui.theme.Theme, spec: SwitchGroup, send: (u64) -> Msg)
+pub fn poraui.switch_group<Msg: std.Storable>(mut v: ui.View<Msg>, key: str, items: [Item], selected: poraui.core.SelectedKeys, t: poraui.theme.Theme, spec: SwitchGroup, send: (u64) -> Msg)
 ```
 
 ### poraui.table
@@ -7863,7 +7863,7 @@ pub fn switch_group<Msg>(mut v: ui.View<Msg>, key: str, items: [Item], selected:
 Render column headers and virtualized rows.
 
 ```text
-pub fn table<Msg: std.Clone>(mut v: ui.View<Msg>, key: str, c: Collection, columns: [TableColumn], t: poraui.theme.Theme, spec: ListBox, send: (ListEvent) -> Msg)
+pub fn poraui.table<Msg: std.Clone + std.Storable>(mut v: ui.View<Msg>, key: str, c: Collection, columns: [TableColumn], t: poraui.theme.Theme, spec: ListBox, send: (ListEvent) -> Msg)
 ```
 
 ### poraui.tabs
@@ -7871,7 +7871,7 @@ pub fn table<Msg: std.Clone>(mut v: ui.View<Msg>, key: str, c: Collection, colum
 Roving tab strip.
 
 ```text
-pub fn tabs<Msg>(mut v: ui.View<Msg>, key: str, items: [Item], active: u64, t: poraui.theme.Theme, spec: Tabs, send: (Navigation) -> Msg)
+pub fn poraui.tabs<Msg>(mut v: ui.View<Msg>, key: str, items: [Item], active: u64, t: poraui.theme.Theme, spec: Tabs, send: (Navigation) -> Msg)
 ```
 
 ### poraui.tag_group
@@ -7879,7 +7879,7 @@ pub fn tabs<Msg>(mut v: ui.View<Msg>, key: str, items: [Item], active: u64, t: p
 A row of selectable tags keyed by stable item IDs.
 
 ```text
-pub fn tag_group<Msg: std.Storable>(mut v: ui.View<Msg>, key: str, items: [Item], selected: poraui.core.SelectedKeys, t: poraui.theme.Theme, send: (u64) -> Msg)
+pub fn poraui.tag_group<Msg: std.Storable>(mut v: ui.View<Msg>, key: str, items: [Item], selected: poraui.core.SelectedKeys, t: poraui.theme.Theme, send: (u64) -> Msg)
 ```
 
 ### poraui.terminal.apply
@@ -7887,7 +7887,7 @@ pub fn tag_group<Msg: std.Storable>(mut v: ui.View<Msg>, key: str, items: [Item]
 Update an existing terminal pane in the same model transaction as the surrounding UI.
 
 ```text
-pub fn apply(mut state: ui.terminal.PaneState, t: poraui.theme.Theme)
+pub fn poraui.terminal.apply(mut state: ui.terminal.PaneState, t: poraui.theme.Theme)
 ```
 
 ### poraui.terminal.palette
@@ -7895,7 +7895,7 @@ pub fn apply(mut state: ui.terminal.PaneState, t: poraui.theme.Theme)
 Project the page palette while retaining the platform's indexed ANSI colors.
 
 ```text
-pub fn palette(t: poraui.theme.Theme) -> ui.terminal.Theme
+pub fn poraui.terminal.palette(t: poraui.theme.Theme) -> ui.terminal.Theme
 ```
 
 ### poraui.text
@@ -7903,7 +7903,7 @@ pub fn palette(t: poraui.theme.Theme) -> ui.terminal.Theme
 Emit a native text label, wrapping to the requested width.
 
 ```text
-pub fn text<Msg>(mut v: ui.View<Msg>, key: str, value: str, t: poraui.theme.Theme, spec: Text)
+pub fn poraui.text<Msg>(mut v: ui.View<Msg>, key: str, value: str, t: poraui.theme.Theme, spec: Text)
 ```
 
 ### poraui.text_area
@@ -7911,7 +7911,7 @@ pub fn text<Msg>(mut v: ui.View<Msg>, key: str, value: str, t: poraui.theme.Them
 Multiline text with native field semantics.
 
 ```text
-pub fn text_area<Msg>(mut v: ui.View<Msg>, key: str, name: str, s: TextAreaState, height: f32, t: poraui.theme.Theme, spec: Input, send: (move ui.FieldChange) -> Msg)
+pub fn poraui.text_area<Msg>(mut v: ui.View<Msg>, key: str, name: str, s: TextAreaState, height: f32, t: poraui.theme.Theme, spec: Input, send: (move ui.FieldChange) -> Msg)
 ```
 
 ### poraui.theme.Appearance
@@ -7927,7 +7927,7 @@ pub enum Appearance { Light, Dark }
 Distinct series colors a theme provides.
 
 ```text
-pub const CHART_COLORS: u64
+pub const poraui.theme.CHART_COLORS: u64
 ```
 
 ### poraui.theme.CursorPolicy
@@ -7943,7 +7943,7 @@ pub enum CursorPolicy { Auto, Default, Pointer }
 Read a cursor policy ID from a gallery command or URL.
 
 ```text
-pub fn CursorPolicy.parse(value: str) -> Option<CursorPolicy>
+pub fn poraui.theme.CursorPolicy.parse(value: str) -> Option<CursorPolicy>
 ```
 
 ### poraui.theme.Elevation
@@ -7966,7 +7966,7 @@ pub struct Elevation {
 Number of entries in the embedded table.
 
 ```text
-pub const ICON_COUNT: u64
+pub const poraui.theme.ICON_COUNT: u64
 ```
 
 ### poraui.theme.IconName
@@ -8473,7 +8473,7 @@ pub enum IconName {
 Resolve an index in the alphabetic catalogue.
 
 ```text
-pub fn IconName.at(index: u64) -> Option<IconName>
+pub fn poraui.theme.IconName.at(index: u64) -> Option<IconName>
 ```
 
 ### poraui.theme.IconName.index
@@ -8481,7 +8481,7 @@ pub fn IconName.at(index: u64) -> Option<IconName>
 Index of this symbol in the pinned alphabetical catalog.
 
 ```text
-pub fn IconName.index(icon: IconName) -> u64
+pub fn poraui.theme.IconName.index(icon: IconName) -> u64
 ```
 
 ### poraui.theme.IconName.name
@@ -8489,7 +8489,7 @@ pub fn IconName.index(icon: IconName) -> u64
 Return the original Lucide file stem.
 
 ```text
-pub fn IconName.name(icon: IconName) -> str
+pub fn poraui.theme.IconName.name(icon: IconName) -> str
 ```
 
 ### poraui.theme.IconName.parse
@@ -8497,7 +8497,7 @@ pub fn IconName.name(icon: IconName) -> str
 Look up an exact Lucide file stem.
 
 ```text
-pub fn IconName.parse(name: str) -> Option<IconName>
+pub fn poraui.theme.IconName.parse(name: str) -> Option<IconName>
 ```
 
 ### poraui.theme.IconName.svg
@@ -8505,7 +8505,7 @@ pub fn IconName.parse(name: str) -> Option<IconName>
 Complete SVG, for export or a pkg/svg raster pass.
 
 ```text
-pub fn IconName.svg(icon: IconName) -> str
+pub fn poraui.theme.IconName.svg(icon: IconName) -> str
 ```
 
 ### poraui.theme.IconName.symbol
@@ -8513,7 +8513,7 @@ pub fn IconName.svg(icon: IconName) -> str
 Return the Blood enum variant spelling for use in source code.
 
 ```text
-pub fn IconName.symbol(icon: IconName) -> str
+pub fn poraui.theme.IconName.symbol(icon: IconName) -> str
 ```
 
 ### poraui.theme.IconName.with_path
@@ -8521,7 +8521,7 @@ pub fn IconName.symbol(icon: IconName) -> str
 Borrow the compiled path stream for the duration of a canvas emission.
 
 ```text
-pub fn IconName.with_path(icon: IconName, emit: (str) -> ())
+pub fn poraui.theme.IconName.with_path(icon: IconName, emit: (str) -> ())
 ```
 
 ### poraui.theme.LUCIDE_VERSION
@@ -8529,7 +8529,7 @@ pub fn IconName.with_path(icon: IconName, emit: (str) -> ())
 Version of the vendored Lucide SVG originals.
 
 ```text
-pub const LUCIDE_VERSION: str
+pub const poraui.theme.LUCIDE_VERSION: str
 ```
 
 ### poraui.theme.Preset
@@ -8545,7 +8545,7 @@ pub enum Preset { Default, Poracode, Emerald, Rose, Amber, Violet, Cyan, BloodRe
 Preset accent expressed in D65 OKLCH.
 
 ```text
-pub fn Preset.accent(p: Preset, dark: bool) -> poraui.core.RgbaColor
+pub fn poraui.theme.Preset.accent(p: Preset, dark: bool) -> poraui.core.RgbaColor
 ```
 
 ### poraui.theme.Preset.parse
@@ -8553,7 +8553,7 @@ pub fn Preset.accent(p: Preset, dark: bool) -> poraui.core.RgbaColor
 Read a preset ID from a gallery command or website URL.
 
 ```text
-pub fn Preset.parse(value: str) -> Option<Preset>
+pub fn poraui.theme.Preset.parse(value: str) -> Option<Preset>
 ```
 
 ### poraui.theme.RoleColor
@@ -8584,7 +8584,7 @@ pub enum ScrollBehavior { Smooth, Instant }
 Read a scroll behavior ID from a gallery command or URL.
 
 ```text
-pub fn ScrollBehavior.parse(value: str) -> Option<ScrollBehavior>
+pub fn poraui.theme.ScrollBehavior.parse(value: str) -> Option<ScrollBehavior>
 ```
 
 ### poraui.theme.Theme
@@ -8727,7 +8727,7 @@ pub struct Theme {
 Inverse page background for high-contrast surfaces and tooltips.
 
 ```text
-pub fn Theme.background_inverse(t: Theme) -> poraui.core.RgbaColor
+pub fn poraui.theme.Theme.background_inverse(t: Theme) -> poraui.core.RgbaColor
 ```
 
 ### poraui.theme.Theme.background_secondary
@@ -8735,7 +8735,7 @@ pub fn Theme.background_inverse(t: Theme) -> poraui.core.RgbaColor
 Low-emphasis page background.
 
 ```text
-pub fn Theme.background_secondary(t: Theme) -> poraui.core.RgbaColor
+pub fn poraui.theme.Theme.background_secondary(t: Theme) -> poraui.core.RgbaColor
 ```
 
 ### poraui.theme.Theme.background_tertiary
@@ -8743,7 +8743,7 @@ pub fn Theme.background_secondary(t: Theme) -> poraui.core.RgbaColor
 High-emphasis page background.
 
 ```text
-pub fn Theme.background_tertiary(t: Theme) -> poraui.core.RgbaColor
+pub fn poraui.theme.Theme.background_tertiary(t: Theme) -> poraui.core.RgbaColor
 ```
 
 ### poraui.theme.Theme.capped
@@ -8751,7 +8751,7 @@ pub fn Theme.background_tertiary(t: Theme) -> poraui.core.RgbaColor
 Cap large corner radii at PoraUI's 32-point overlay/card limit.
 
 ```text
-pub fn Theme.capped(_t: Theme, radius: f32) -> f32
+pub fn poraui.theme.Theme.capped(_t: Theme, radius: f32) -> f32
 ```
 
 ### poraui.theme.Theme.chart
@@ -8759,7 +8759,7 @@ pub fn Theme.capped(_t: Theme, radius: f32) -> f32
 Color for one chart series.
 
 ```text
-pub fn Theme.chart(t: Theme, index: u64) -> poraui.core.RgbaColor
+pub fn poraui.theme.Theme.chart(t: Theme, index: u64) -> poraui.core.RgbaColor
 ```
 
 ### poraui.theme.Theme.chart_grid
@@ -8767,7 +8767,7 @@ pub fn Theme.chart(t: Theme, index: u64) -> poraui.core.RgbaColor
 Gridline ink: a hairline that recedes behind the data.
 
 ```text
-pub fn Theme.chart_grid(t: Theme) -> poraui.core.RgbaColor
+pub fn poraui.theme.Theme.chart_grid(t: Theme) -> poraui.core.RgbaColor
 ```
 
 ### poraui.theme.Theme.chart_wash
@@ -8775,7 +8775,7 @@ pub fn Theme.chart_grid(t: Theme) -> poraui.core.RgbaColor
 Ink for the translucent area under a series.
 
 ```text
-pub fn Theme.chart_wash(t: Theme, color: poraui.core.RgbaColor) -> poraui.core.RgbaColor
+pub fn poraui.theme.Theme.chart_wash(t: Theme, color: poraui.core.RgbaColor) -> poraui.core.RgbaColor
 ```
 
 ### poraui.theme.Theme.corner
@@ -8783,7 +8783,7 @@ pub fn Theme.chart_wash(t: Theme, color: poraui.core.RgbaColor) -> poraui.core.R
 Resolve a corner token to points for the current base radius.
 
 ```text
-pub fn Theme.corner(t: Theme, radius: poraui.core.Radius) -> f32
+pub fn poraui.theme.Theme.corner(t: Theme, radius: poraui.core.Radius) -> f32
 ```
 
 ### poraui.theme.Theme.dark
@@ -8791,7 +8791,7 @@ pub fn Theme.corner(t: Theme, radius: poraui.core.Radius) -> f32
 Begin with the default dark palette.
 
 ```text
-pub fn Theme.dark() -> Theme
+pub fn poraui.theme.Theme.dark() -> Theme
 ```
 
 ### poraui.theme.Theme.divider
@@ -8799,7 +8799,7 @@ pub fn Theme.dark() -> Theme
 Secondary and tertiary separators, derived from the surface pair.
 
 ```text
-pub fn Theme.divider(t: Theme, tertiary: bool) -> poraui.core.RgbaColor
+pub fn poraui.theme.Theme.divider(t: Theme, tertiary: bool) -> poraui.core.RgbaColor
 ```
 
 ### poraui.theme.Theme.edge
@@ -8807,7 +8807,7 @@ pub fn Theme.divider(t: Theme, tertiary: bool) -> poraui.core.RgbaColor
 Secondary and tertiary borders, derived from the surface pair.
 
 ```text
-pub fn Theme.edge(t: Theme, tertiary: bool) -> poraui.core.RgbaColor
+pub fn poraui.theme.Theme.edge(t: Theme, tertiary: bool) -> poraui.core.RgbaColor
 ```
 
 ### poraui.theme.Theme.elevation
@@ -8815,7 +8815,7 @@ pub fn Theme.edge(t: Theme, tertiary: bool) -> poraui.core.RgbaColor
 PoraUI elevation layers.
 
 ```text
-pub fn Theme.elevation(t: Theme, overlay: bool) -> [Elevation; 3]
+pub fn poraui.theme.Theme.elevation(t: Theme, overlay: bool) -> [Elevation; 3]
 ```
 
 ### poraui.theme.Theme.field_edge
@@ -8823,7 +8823,7 @@ pub fn Theme.elevation(t: Theme, overlay: bool) -> [Elevation; 3]
 Field border for hover or keyboard focus.
 
 ```text
-pub fn Theme.field_edge(t: Theme, focused: bool) -> poraui.core.RgbaColor
+pub fn poraui.theme.Theme.field_edge(t: Theme, focused: bool) -> poraui.core.RgbaColor
 ```
 
 ### poraui.theme.Theme.field_focus
@@ -8831,7 +8831,7 @@ pub fn Theme.field_edge(t: Theme, focused: bool) -> poraui.core.RgbaColor
 Focused input fill matching PoraUI.
 
 ```text
-pub fn Theme.field_focus(t: Theme) -> poraui.core.RgbaColor
+pub fn poraui.theme.Theme.field_focus(t: Theme) -> poraui.core.RgbaColor
 ```
 
 ### poraui.theme.Theme.field_hover
@@ -8839,7 +8839,7 @@ pub fn Theme.field_focus(t: Theme) -> poraui.core.RgbaColor
 Hovered input fill with normalized CSS weights.
 
 ```text
-pub fn Theme.field_hover(t: Theme) -> poraui.core.RgbaColor
+pub fn poraui.theme.Theme.field_hover(t: Theme) -> poraui.core.RgbaColor
 ```
 
 ### poraui.theme.Theme.hover
@@ -8847,7 +8847,7 @@ pub fn Theme.field_hover(t: Theme) -> poraui.core.RgbaColor
 Derive hover in OKLab, preserving bright labels on Blood Red unless overridden.
 
 ```text
-pub fn Theme.hover(t: Theme, role: poraui.core.Color) -> poraui.core.RgbaColor
+pub fn poraui.theme.Theme.hover(t: Theme, role: poraui.core.Color) -> poraui.core.RgbaColor
 ```
 
 ### poraui.theme.Theme.is_dark
@@ -8855,7 +8855,7 @@ pub fn Theme.hover(t: Theme, role: poraui.core.Color) -> poraui.core.RgbaColor
 True for the dark palette.
 
 ```text
-pub fn Theme.is_dark(t: Theme) -> bool
+pub fn poraui.theme.Theme.is_dark(t: Theme) -> bool
 ```
 
 ### poraui.theme.Theme.light
@@ -8863,7 +8863,7 @@ pub fn Theme.is_dark(t: Theme) -> bool
 Begin with the default light palette.
 
 ```text
-pub fn Theme.light() -> Theme
+pub fn poraui.theme.Theme.light() -> Theme
 ```
 
 ### poraui.theme.Theme.pressed
@@ -8871,7 +8871,7 @@ pub fn Theme.light() -> Theme
 Pressed fill derived in OKLab, preserving foreground contrast and staying distinct from hover.
 
 ```text
-pub fn Theme.pressed(t: Theme, role: poraui.core.Color) -> poraui.core.RgbaColor
+pub fn poraui.theme.Theme.pressed(t: Theme, role: poraui.core.Color) -> poraui.core.RgbaColor
 ```
 
 ### poraui.theme.Theme.role
@@ -8879,7 +8879,7 @@ pub fn Theme.pressed(t: Theme, role: poraui.core.Color) -> poraui.core.RgbaColor
 Resolve a semantic role without looking up strings or allocating.
 
 ```text
-pub fn Theme.role(t: Theme, role: poraui.core.Color) -> RoleColor
+pub fn poraui.theme.Theme.role(t: Theme, role: poraui.core.Color) -> RoleColor
 ```
 
 ### poraui.theme.Theme.skin
@@ -8887,7 +8887,7 @@ pub fn Theme.role(t: Theme, role: poraui.core.Color) -> RoleColor
 Resolve a built-in skin for an appearance.
 
 ```text
-pub fn Theme.skin(appearance: Appearance, preset: Preset) -> Theme
+pub fn poraui.theme.Theme.skin(appearance: Appearance, preset: Preset) -> Theme
 ```
 
 ### poraui.theme.Theme.soft
@@ -8895,7 +8895,7 @@ pub fn Theme.skin(appearance: Appearance, preset: Preset) -> Theme
 Translucent role with the v3 appearance-specific weights.
 
 ```text
-pub fn Theme.soft(t: Theme, role: poraui.core.Color, hovered: bool) -> poraui.core.RgbaColor
+pub fn poraui.theme.Theme.soft(t: Theme, role: poraui.core.Color, hovered: bool) -> poraui.core.RgbaColor
 ```
 
 ### poraui.theme.Theme.soft_foreground
@@ -8903,7 +8903,7 @@ pub fn Theme.soft(t: Theme, role: poraui.core.Color, hovered: bool) -> poraui.co
 Ink for translucent controls.
 
 ```text
-pub fn Theme.soft_foreground(t: Theme, role: poraui.core.Color) -> poraui.core.RgbaColor
+pub fn poraui.theme.Theme.soft_foreground(t: Theme, role: poraui.core.Color) -> poraui.core.RgbaColor
 ```
 
 ### poraui.theme.Theme.surface_hover
@@ -8911,7 +8911,7 @@ pub fn Theme.soft_foreground(t: Theme, role: poraui.core.Color) -> poraui.core.R
 Hovered card or surface fill mixed 8% toward surface foreground.
 
 ```text
-pub fn Theme.surface_hover(t: Theme) -> poraui.core.RgbaColor
+pub fn poraui.theme.Theme.surface_hover(t: Theme) -> poraui.core.RgbaColor
 ```
 
 ### poraui.theme.Theme.surface_ring
@@ -8919,7 +8919,7 @@ pub fn Theme.surface_hover(t: Theme) -> poraui.core.RgbaColor
 Translucent 1-point ring approximating PoraUI surface and field shadows.
 
 ```text
-pub fn Theme.surface_ring(t: Theme) -> poraui.core.RgbaColor
+pub fn poraui.theme.Theme.surface_ring(t: Theme) -> poraui.core.RgbaColor
 ```
 
 ### poraui.theme.ThemeBuilder
@@ -8938,7 +8938,7 @@ pub struct ThemeBuilder {
 Replace the accent, allowing its text and focus colors to follow unless overridden.
 
 ```text
-pub fn ThemeBuilder.accent(mut b: ThemeBuilder, value: poraui.core.RgbaColor)
+pub fn poraui.theme.ThemeBuilder.accent(mut b: ThemeBuilder, value: poraui.core.RgbaColor)
 ```
 
 ### poraui.theme.ThemeBuilder.build
@@ -8946,7 +8946,7 @@ pub fn ThemeBuilder.accent(mut b: ThemeBuilder, value: poraui.core.RgbaColor)
 Resolve the current document.
 
 ```text
-pub fn ThemeBuilder.build(b: ThemeBuilder) -> Theme
+pub fn poraui.theme.ThemeBuilder.build(b: ThemeBuilder) -> Theme
 ```
 
 ### poraui.theme.ThemeBuilder.cursor_policy
@@ -8954,7 +8954,7 @@ pub fn ThemeBuilder.build(b: ThemeBuilder) -> Theme
 Set the global pointer cursor policy (Auto = desktop Default arrow, web Pointer).
 
 ```text
-pub fn ThemeBuilder.cursor_policy(mut b: ThemeBuilder, policy: CursorPolicy)
+pub fn poraui.theme.ThemeBuilder.cursor_policy(mut b: ThemeBuilder, policy: CursorPolicy)
 ```
 
 ### poraui.theme.ThemeBuilder.new
@@ -8962,7 +8962,7 @@ pub fn ThemeBuilder.cursor_policy(mut b: ThemeBuilder, policy: CursorPolicy)
 Start from an appearance and accent family.
 
 ```text
-pub fn ThemeBuilder.new(appearance: Appearance, preset: Preset) -> ThemeBuilder
+pub fn poraui.theme.ThemeBuilder.new(appearance: Appearance, preset: Preset) -> ThemeBuilder
 ```
 
 ### poraui.theme.ThemeBuilder.radius
@@ -8970,7 +8970,7 @@ pub fn ThemeBuilder.new(appearance: Appearance, preset: Preset) -> ThemeBuilder
 Set the base corner unit.
 
 ```text
-pub fn ThemeBuilder.radius(mut b: ThemeBuilder, points: f32)
+pub fn poraui.theme.ThemeBuilder.radius(mut b: ThemeBuilder, points: f32)
 ```
 
 ### poraui.theme.ThemeBuilder.scroll_behavior
@@ -8978,7 +8978,7 @@ pub fn ThemeBuilder.radius(mut b: ThemeBuilder, points: f32)
 Set the global scroll interpolation policy (Smooth or Instant).
 
 ```text
-pub fn ThemeBuilder.scroll_behavior(mut b: ThemeBuilder, behavior: ScrollBehavior)
+pub fn poraui.theme.ThemeBuilder.scroll_behavior(mut b: ThemeBuilder, behavior: ScrollBehavior)
 ```
 
 ### poraui.theme.ThemeDocument
@@ -9121,7 +9121,7 @@ pub struct ThemeDocument {
 Decode a sparse theme.
 
 ```text
-pub fn ThemeDocument.from_json(source: str) -> ThemeDocument fails { std.json.Bad }
+pub fn poraui.theme.ThemeDocument.from_json(source: str) -> ThemeDocument fails { std.json.Bad }
 ```
 
 ### poraui.theme.ThemeDocument.from_theme
@@ -9129,7 +9129,7 @@ pub fn ThemeDocument.from_json(source: str) -> ThemeDocument fails { std.json.Ba
 Capture differences against a skin, excluding dependent defaults.
 
 ```text
-pub fn ThemeDocument.from_theme(t: Theme) -> ThemeDocument
+pub fn poraui.theme.ThemeDocument.from_theme(t: Theme) -> ThemeDocument
 ```
 
 ### poraui.theme.ThemeDocument.resolve
@@ -9137,7 +9137,7 @@ pub fn ThemeDocument.from_theme(t: Theme) -> ThemeDocument
 Resolve base tokens in dependency order.
 
 ```text
-pub fn ThemeDocument.resolve(d: ThemeDocument) -> Theme
+pub fn poraui.theme.ThemeDocument.resolve(d: ThemeDocument) -> Theme
 ```
 
 ### poraui.theme.ThemeDocument.to_json
@@ -9145,7 +9145,7 @@ pub fn ThemeDocument.resolve(d: ThemeDocument) -> Theme
 Encode base tokens and explicit overrides only.
 
 ```text
-pub fn ThemeDocument.to_json(doc: ThemeDocument) -> str
+pub fn poraui.theme.ThemeDocument.to_json(doc: ThemeDocument) -> str
 ```
 
 ### poraui.time_field
@@ -9153,7 +9153,7 @@ pub fn ThemeDocument.to_json(doc: ThemeDocument) -> str
 Hour, minute and optional seconds or meridiem control.
 
 ```text
-pub fn time_field<Msg: std.Storable>(mut v: ui.View<Msg>, key: str, state: poraui.core.TimeFieldState, display_mode: TimeField, t: poraui.theme.Theme, spec: Input, send: (move SegmentEvent) -> Msg)
+pub fn poraui.time_field<Msg: std.Storable>(mut v: ui.View<Msg>, key: str, state: poraui.core.TimeFieldState, display_mode: TimeField, t: poraui.theme.Theme, spec: Input, send: (move SegmentEvent) -> Msg)
 ```
 
 ### poraui.toast
@@ -9161,7 +9161,7 @@ pub fn time_field<Msg: std.Storable>(mut v: ui.View<Msg>, key: str, state: porau
 Emit one notification, reserving a labelled close action.
 
 ```text
-pub fn toast<Msg>(mut v: ui.View<Msg>, notice: Toast, t: poraui.theme.Theme, move dismiss: Msg)
+pub fn poraui.toast<Msg>(mut v: ui.View<Msg>, notice: Toast, t: poraui.theme.Theme, move dismiss: Msg)
 ```
 
 ### poraui.toast_region
@@ -9169,7 +9169,7 @@ pub fn toast<Msg>(mut v: ui.View<Msg>, notice: Toast, t: poraui.theme.Theme, mov
 A trailing notification stack.
 
 ```text
-pub fn toast_region<Msg: std.Storable>(mut v: ui.View<Msg>, key: str, messages: [Toast], t: poraui.theme.Theme, send: (str) -> Msg)
+pub fn poraui.toast_region<Msg: std.Storable>(mut v: ui.View<Msg>, key: str, messages: [Toast], t: poraui.theme.Theme, send: (str) -> Msg)
 ```
 
 ### poraui.toggle_button
@@ -9177,7 +9177,7 @@ pub fn toast_region<Msg: std.Storable>(mut v: ui.View<Msg>, key: str, messages: 
 Pressable state with native selection semantics and a semantic tint.
 
 ```text
-pub fn toggle_button<Msg>(mut v: ui.View<Msg>, key: str, label: str, selected: bool, t: poraui.theme.Theme, spec: Button, move toggle: Msg)
+pub fn poraui.toggle_button<Msg>(mut v: ui.View<Msg>, key: str, label: str, selected: bool, t: poraui.theme.Theme, spec: Button, move toggle: Msg)
 ```
 
 ### poraui.toggle_button_group
@@ -9185,7 +9185,7 @@ pub fn toggle_button<Msg>(mut v: ui.View<Msg>, key: str, label: str, selected: b
 Coordinated single- or multiple-selection toggle button group matching PoraUI ToggleButtonGroup.
 
 ```text
-pub fn toggle_button_group<Msg: std.Storable>( mut v: ui.View<Msg>, key: str, items: [Item], selected: poraui.core.SelectedKeys, t: poraui.theme.Theme, spec: ToggleButtonGroup, send: (ToggleGroupEvent) -> Msg, )
+pub fn poraui.toggle_button_group<Msg: std.Storable>( mut v: ui.View<Msg>, key: str, items: [Item], selected: poraui.core.SelectedKeys, t: poraui.theme.Theme, spec: ToggleButtonGroup, send: (ToggleGroupEvent) -> Msg, )
 ```
 
 ### poraui.toolbar
@@ -9193,7 +9193,7 @@ pub fn toggle_button_group<Msg: std.Storable>( mut v: ui.View<Msg>, key: str, it
 A labelled toolbar region for related commands.
 
 ```text
-pub fn toolbar<Msg>(mut v: ui.View<Msg>, key: str, name: str, t: poraui.theme.Theme, body: (mut ui.View<Msg>) -> ())
+pub fn poraui.toolbar<Msg>(mut v: ui.View<Msg>, key: str, name: str, t: poraui.theme.Theme, body: (mut ui.View<Msg>) -> ())
 ```
 
 ### poraui.tooltip
@@ -9201,7 +9201,7 @@ pub fn toolbar<Msg>(mut v: ui.View<Msg>, key: str, name: str, t: poraui.theme.Th
 Tooltip panel.
 
 ```text
-pub fn tooltip<Msg: std.Clone + std.Storable>(mut v: ui.View<Msg>, key: str, message: str, t: poraui.theme.Theme, spec: Popover, move dismiss: Msg)
+pub fn poraui.tooltip<Msg: std.Clone + std.Storable>(mut v: ui.View<Msg>, key: str, message: str, t: poraui.theme.Theme, spec: Popover, move dismiss: Msg)
 ```
 
 ### poraui.typography
@@ -9209,7 +9209,7 @@ pub fn tooltip<Msg: std.Clone + std.Storable>(mut v: ui.View<Msg>, key: str, mes
 Compose a semantic heading, body copy, secondary text and an inline code expression.
 
 ```text
-pub fn typography<Msg>(mut v: ui.View<Msg>, key: str, t: poraui.theme.Theme, spec: Typography)
+pub fn poraui.typography<Msg>(mut v: ui.View<Msg>, key: str, t: poraui.theme.Theme, spec: Typography)
 ```
 
 ### poraui.ui_theme
@@ -9217,7 +9217,7 @@ pub fn typography<Msg>(mut v: ui.View<Msg>, key: str, t: poraui.theme.Theme, spe
 The seven-slot Blood palette.
 
 ```text
-pub fn ui_theme(t: poraui.theme.Theme) -> ui.Theme
+pub fn poraui.ui_theme(t: poraui.theme.Theme) -> ui.Theme
 ```
 
 ### poraui.year_cell_id
@@ -9225,7 +9225,7 @@ pub fn ui_theme(t: poraui.theme.Theme) -> ui.Theme
 Compute the stable row-major ui.Id for a year cell inside a year grid.
 
 ```text
-pub fn year_cell_id(grid: ui.Id, state: poraui.core.YearPickerState, year: i32, clip_to_bounds: bool) -> ui.Id
+pub fn poraui.year_cell_id(grid: ui.Id, state: poraui.core.YearPickerState, year: i32, clip_to_bounds: bool) -> ui.Id
 ```
 
 ### poraui.year_picker_change
@@ -9233,5 +9233,5 @@ pub fn year_cell_id(grid: ui.Id, state: poraui.core.YearPickerState, year: i32, 
 Apply a year picker event and return the chosen year on activation.
 
 ```text
-pub fn year_picker_change<Msg>(mut state: poraui.core.YearPickerState, event: YearPickerEvent, mut cmds: ui.Cmds<Msg>) -> Option<i32>
+pub fn poraui.year_picker_change<Msg>(mut state: poraui.core.YearPickerState, event: YearPickerEvent, mut cmds: ui.Cmds<Msg>) -> Option<i32>
 ```

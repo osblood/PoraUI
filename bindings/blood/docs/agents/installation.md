@@ -1,6 +1,6 @@
 # Standalone packages
 
-Use one example per directory outside the library workspace. Save its manifest as `package.blood` and its implementation as `main.blood`. Install Blood 0.0.25, keep `BLOOD_DB` outside the directory, run `blood pkg lock` and commit the resulting `package.lock`. Then run `blood load .`, `blood check`, `blood lint` and `blood run`. For Linux host setup see [platforms](https://github.com/Porabuild/PoraUI/blob/main/bindings/blood/docs/platforms.md).
+Use one example per directory outside the library workspace. Save its manifest as `package.blood` and its implementation as `main.blood`. Install Blood 0.0.28, keep `BLOOD_DB` outside the directory, run `blood pkg lock` and commit the resulting `package.lock`. Then run `blood load .`, `blood check`, `blood lint` and `blood run`. For Linux host setup see [platforms](https://github.com/Porabuild/PoraUI/blob/main/bindings/blood/docs/platforms.md).
 
 The core and theme manifests have no OS capabilities or FFI. The hostless scene harness needs the official UI library and its relayout callback, with an empty OS capability set. The optional CLI uses a host window, reads arguments and scripts, writes images and runs FFmpeg for videos. Its Git dependency must declare the delegated window and system effects. Adding those flags to ordinary controls is unnecessary.
 
@@ -107,11 +107,11 @@ Package {
         Dep { name: "poraui.terminal", source: .Git { url: "https://github.com/Porabuild/PoraUI.git", tag: "v0.3.0", path: "bindings/blood/adapters/terminal" }, caps: [.Clock, .Fs, .Net, .Process, .Random, .Scheduler] }
     ]
     grants: [
-        Grant { via: ["ui.terminal", "http"], caps: [.Clock, .Fs, .Net, .Process, .Random, .Scheduler] }
-        Grant { via: ["ui.terminal", "pty"], allow_ffi: true }
-        Grant { via: ["ui.terminal", "http", "schedule"], caps: [.Clock] }
-        Grant { via: ["ui.terminal", "http", "tls"], caps: [.Fs] }
-        Grant { via: ["ui.terminal", "http", "tls.io"], caps: [.Fs, .Net] }
+        Grant { source: .Blood, via: ["ui.terminal", "http"], caps: [.Clock, .Fs, .Net, .Process, .Random, .Scheduler] }
+        Grant { source: .Blood, via: ["ui.terminal", "pty"], allow_ffi: true }
+        Grant { source: .Blood, via: ["ui.terminal", "http", "schedule"], caps: [.Clock] }
+        Grant { source: .Blood, via: ["ui.terminal", "http", "tls"], caps: [.Fs] }
+        Grant { source: .Blood, via: ["ui.terminal", "http", "tls.io"], caps: [.Fs, .Net] }
     ]
 }
 ```

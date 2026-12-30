@@ -1,12 +1,12 @@
 # PoraUI (Blood Canonical Core)
 
-Canonical Blood (`0.0.25`) UI component library, `poraui.bridge` 82/82 dual-tier C-ABI host (backed by standalone [`Porabuild/blood-bridge`](https://github.com/Porabuild/blood-bridge) `blood_bridge` `v0.1.2`), native gallery, and WebAssembly/WebGPU showcase for **PoraUI**.
+Canonical Blood (`0.0.28`) UI component library, `poraui.bridge` 82/82 dual-tier C-ABI host (backed by standalone [`Porabuild/blood-bridge`](https://github.com/Porabuild/blood-bridge) `blood_bridge` `v0.1.2`), native gallery, and WebAssembly/WebGPU showcase for **PoraUI**.
 
 See the [repository README](../../README.md) for the full monorepo overview (Blood, Rune, and GPUI) and [`docs/platforms.md`](docs/platforms.md) for host prerequisites.
 
 ## Install
 
-Install the [Blood 0.0.25 toolchain](https://github.com/anomalyco/blood/releases/tag/v0.0.25). In a new folder outside this repository, save this as `package.blood`. PoraUI is not on a package registry, so the manifest pins the unified release tag. The `v0.2.0` tag and older ones predate this layout and do not work with these paths.
+Install the [Blood 0.0.28 toolchain](https://github.com/anomalyco/blood/releases/tag/v0.0.28). In a new folder outside this repository, save this as `package.blood`. PoraUI is not on a package registry, so the manifest pins the unified release tag. The `v0.2.0` tag and older ones predate this layout and do not work with these paths.
 
 ```blood
 Package {

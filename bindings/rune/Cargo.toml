@@ -41,8 +41,8 @@ serde = { version = "1.0", features = ["derive"], optional = true }
 serde_json = { version = "1.0", optional = true }
 
 # Single-Blood-source-of-truth bridge and generated 82/82 widget protocol.
-blood-bridge = { git = "https://github.com/Porabuild/blood-bridge.git", tag = "v0.1.2", optional = true }
-blood-bridge-rune = { git = "https://github.com/Porabuild/blood-bridge.git", tag = "v0.1.2", optional = true }
+blood-bridge = { git = "https://github.com/Porabuild/blood-bridge.git", tag = "v0.2.0", optional = true }
+blood-bridge-rune = { git = "https://github.com/Porabuild/blood-bridge.git", tag = "v0.2.0", optional = true }
 poraui-protocol = { path = "../../core/poraui-protocol", optional = true }
 
 [dev-dependencies]

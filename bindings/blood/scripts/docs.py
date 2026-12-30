@@ -20,7 +20,7 @@ from snippets import example
 VERSION = "0.3.0"
 INTRO = """# PoraUI (Blood)
 
-Use Blood 0.0.25 and qualified names in the poraui namespace.
+Use Blood 0.0.28 and qualified names in the poraui namespace.
 Blood has no import statement. Desktop main provides ui.WindowHost.
 
 ## Start
@@ -422,7 +422,7 @@ def compile_programs(programs, link):
         docs = base / "programs"
         docs.mkdir()
         (base / "workspace.blood").write_text(
-            'Workspace { toolchain: "0.0.25", members: ["packages/core", "packages/theme", "packages/components", "packages/scene", "programs"] }\n'
+            'Workspace { toolchain: "0.0.28", members: ["packages/core", "packages/theme", "packages/components", "packages/scene", "programs"] }\n'
         )
         # Exercise only the packages granted by the minimal install manifest.
         readme = ROOT / "README.md"

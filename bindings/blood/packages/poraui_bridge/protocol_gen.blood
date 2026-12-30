@@ -2,6 +2,9 @@
 /// Generated binary bridge protocol for `poraui_widgets`.
 namespace poraui.bridge
 
+/// Identifies this wire format. Hosts refuse a module whose fingerprint differs from theirs.
+pub const SCHEMA_FINGERPRINT: u64 = 0x26894a195765e59cu64
+
 // Semantic event tags emitted through `blood_bridge.EventOutbox`.
 /// Fired when a button, close button, link, or form submit activates.
 pub const EV_BUTTON_PRESS: u32 = 1u32
@@ -219,11 +222,11 @@ pub enum SemanticColor {
 /// Convert `SemanticColor` to its wire `u8` tag.
 pub fn SemanticColor.to_u8(v: SemanticColor) -> u8 {
     match v {
-        .Default => 0u8
-        .Accent => 1u8
-        .Success => 2u8
-        .Warning => 3u8
-        .Danger => 4u8
+        .Default => 0u8,
+        .Accent => 1u8,
+        .Success => 2u8,
+        .Warning => 3u8,
+        .Danger => 4u8,
     }
 }
 
@@ -254,13 +257,13 @@ pub enum ButtonVariant {
 /// Convert `ButtonVariant` to its wire `u8` tag.
 pub fn ButtonVariant.to_u8(v: ButtonVariant) -> u8 {
     match v {
-        .Primary => 0u8
-        .Secondary => 1u8
-        .Tertiary => 2u8
-        .Outline => 3u8
-        .Ghost => 4u8
-        .Danger => 5u8
-        .DangerSoft => 6u8
+        .Primary => 0u8,
+        .Secondary => 1u8,
+        .Tertiary => 2u8,
+        .Outline => 3u8,
+        .Ghost => 4u8,
+        .Danger => 5u8,
+        .DangerSoft => 6u8,
     }
 }
 
@@ -290,10 +293,10 @@ pub enum ChipVariant {
 /// Convert `ChipVariant` to its wire `u8` tag.
 pub fn ChipVariant.to_u8(v: ChipVariant) -> u8 {
     match v {
-        .Soft => 0u8
-        .Primary => 1u8
-        .Secondary => 2u8
-        .Tertiary => 3u8
+        .Soft => 0u8,
+        .Primary => 1u8,
+        .Secondary => 2u8,
+        .Tertiary => 3u8,
     }
 }
 
@@ -319,9 +322,9 @@ pub enum ControlSize {
 /// Convert `ControlSize` to its wire `u8` tag.
 pub fn ControlSize.to_u8(v: ControlSize) -> u8 {
     match v {
-        .Sm => 0u8
-        .Md => 1u8
-        .Lg => 2u8
+        .Sm => 0u8,
+        .Md => 1u8,
+        .Lg => 2u8,
     }
 }
 
@@ -348,11 +351,11 @@ pub enum RadiusKind {
 /// Convert `RadiusKind` to its wire `u8` tag.
 pub fn RadiusKind.to_u8(v: RadiusKind) -> u8 {
     match v {
-        .Full => 0u8
-        .None => 1u8
-        .Sm => 2u8
-        .Md => 3u8
-        .Lg => 4u8
+        .Full => 0u8,
+        .None => 1u8,
+        .Sm => 2u8,
+        .Md => 3u8,
+        .Lg => 4u8,
     }
 }
 
@@ -378,8 +381,8 @@ pub enum Orientation {
 /// Convert `Orientation` to its wire `u8` tag.
 pub fn Orientation.to_u8(v: Orientation) -> u8 {
     match v {
-        .Horizontal => 0u8
-        .Vertical => 1u8
+        .Horizontal => 0u8,
+        .Vertical => 1u8,
     }
 }
 
@@ -404,10 +407,10 @@ pub enum SurfaceLevel {
 /// Convert `SurfaceLevel` to its wire `u8` tag.
 pub fn SurfaceLevel.to_u8(v: SurfaceLevel) -> u8 {
     match v {
-        .Default => 0u8
-        .Secondary => 1u8
-        .Tertiary => 2u8
-        .Transparent => 3u8
+        .Default => 0u8,
+        .Secondary => 1u8,
+        .Tertiary => 2u8,
+        .Transparent => 3u8,
     }
 }
 
@@ -436,12 +439,12 @@ pub enum HeadingLevel {
 /// Convert `HeadingLevel` to its wire `u8` tag.
 pub fn HeadingLevel.to_u8(v: HeadingLevel) -> u8 {
     match v {
-        .H1 => 0u8
-        .H2 => 1u8
-        .H3 => 2u8
-        .H4 => 3u8
-        .H5 => 4u8
-        .H6 => 5u8
+        .H1 => 0u8,
+        .H2 => 1u8,
+        .H3 => 2u8,
+        .H4 => 3u8,
+        .H5 => 4u8,
+        .H6 => 5u8,
     }
 }
 
@@ -469,9 +472,9 @@ pub enum SelectionMode {
 /// Convert `SelectionMode` to its wire `u8` tag.
 pub fn SelectionMode.to_u8(v: SelectionMode) -> u8 {
     match v {
-        .Single => 0u8
-        .Multiple => 1u8
-        .None => 2u8
+        .Single => 0u8,
+        .Multiple => 1u8,
+        .None => 2u8,
     }
 }
 
@@ -497,10 +500,10 @@ pub enum DrawerSide {
 /// Convert `DrawerSide` to its wire `u8` tag.
 pub fn DrawerSide.to_u8(v: DrawerSide) -> u8 {
     match v {
-        .Right => 0u8
-        .Left => 1u8
-        .Top => 2u8
-        .Bottom => 3u8
+        .Right => 0u8,
+        .Left => 1u8,
+        .Top => 2u8,
+        .Bottom => 3u8,
     }
 }
 
@@ -526,9 +529,9 @@ pub enum BackdropKind {
 /// Convert `BackdropKind` to its wire `u8` tag.
 pub fn BackdropKind.to_u8(v: BackdropKind) -> u8 {
     match v {
-        .Opaque => 0u8
-        .Blur => 1u8
-        .Transparent => 2u8
+        .Opaque => 0u8,
+        .Blur => 1u8,
+        .Transparent => 2u8,
     }
 }
 
@@ -558,14 +561,14 @@ pub enum Placement {
 /// Convert `Placement` to its wire `u8` tag.
 pub fn Placement.to_u8(v: Placement) -> u8 {
     match v {
-        .BottomStart => 0u8
-        .Bottom => 1u8
-        .BottomEnd => 2u8
-        .TopStart => 3u8
-        .Top => 4u8
-        .TopEnd => 5u8
-        .Left => 6u8
-        .Right => 7u8
+        .BottomStart => 0u8,
+        .Bottom => 1u8,
+        .BottomEnd => 2u8,
+        .TopStart => 3u8,
+        .Top => 4u8,
+        .TopEnd => 5u8,
+        .Left => 6u8,
+        .Right => 7u8,
     }
 }
 
@@ -595,9 +598,9 @@ pub enum ChartCurve {
 /// Convert `ChartCurve` to its wire `u8` tag.
 pub fn ChartCurve.to_u8(v: ChartCurve) -> u8 {
     match v {
-        .Smooth => 0u8
-        .Linear => 1u8
-        .Step => 2u8
+        .Smooth => 0u8,
+        .Linear => 1u8,
+        .Step => 2u8,
     }
 }
 
@@ -622,9 +625,9 @@ pub enum ChartStacking {
 /// Convert `ChartStacking` to its wire `u8` tag.
 pub fn ChartStacking.to_u8(v: ChartStacking) -> u8 {
     match v {
-        .Off => 0u8
-        .Sum => 1u8
-        .Share => 2u8
+        .Off => 0u8,
+        .Sum => 1u8,
+        .Share => 2u8,
     }
 }
 
@@ -649,9 +652,9 @@ pub enum ColorSpace {
 /// Convert `ColorSpace` to its wire `u8` tag.
 pub fn ColorSpace.to_u8(v: ColorSpace) -> u8 {
     match v {
-        .Hsb => 0u8
-        .Hsl => 1u8
-        .Rgb => 2u8
+        .Hsb => 0u8,
+        .Hsl => 1u8,
+        .Rgb => 2u8,
     }
 }
 
@@ -681,14 +684,14 @@ pub enum ColorChannel {
 /// Convert `ColorChannel` to its wire `u8` tag.
 pub fn ColorChannel.to_u8(v: ColorChannel) -> u8 {
     match v {
-        .Hue => 0u8
-        .Saturation => 1u8
-        .Brightness => 2u8
-        .Lightness => 3u8
-        .Alpha => 4u8
-        .Red => 5u8
-        .Green => 6u8
-        .Blue => 7u8
+        .Hue => 0u8,
+        .Saturation => 1u8,
+        .Brightness => 2u8,
+        .Lightness => 3u8,
+        .Alpha => 4u8,
+        .Red => 5u8,
+        .Green => 6u8,
+        .Blue => 7u8,
     }
 }
 
@@ -763,7 +766,7 @@ pub fn ItemSpec.decode(mut r: blood_bridge.BinReader, data: [u8]) -> Option<Item
     }
     let .Some(__bg_len_0___bg_f_cells) = r.read_u32(data) else { return .None }
     if __bg_len_0___bg_f_cells.to_u64() > r.remaining(data) { return .None }
-    let __bg_f_cells = Vec.with_capacity<str>(__bg_len_0___bg_f_cells.to_u64())
+    let __bg_f_cells = Vec.with_capacity<str>(std.num.min(__bg_len_0___bg_f_cells.to_u64(), 1024u64))
     for _ in 0..__bg_len_0___bg_f_cells.to_u64() {
         let .Some(__bg_el_0___bg_f_cells) = r.read_str(data) else { return .None }
         __bg_f_cells.push(move __bg_el_0___bg_f_cells)
@@ -842,7 +845,7 @@ pub fn ChartSeriesSpec.decode(mut r: blood_bridge.BinReader, data: [u8]) -> Opti
     let .Some(__bg_f_label) = r.read_str(data) else { return .None }
     let .Some(__bg_len_0___bg_f_values) = r.read_u32(data) else { return .None }
     if __bg_len_0___bg_f_values.to_u64() > r.remaining(data) { return .None }
-    let __bg_f_values = Vec.with_capacity<f64>(__bg_len_0___bg_f_values.to_u64())
+    let __bg_f_values = Vec.with_capacity<f64>(std.num.min(__bg_len_0___bg_f_values.to_u64(), 1024u64))
     for _ in 0..__bg_len_0___bg_f_values.to_u64() {
         let .Some(__bg_el_0___bg_f_values) = r.read_f64(data) else { return .None }
         __bg_f_values.push(__bg_el_0___bg_f_values)
@@ -1131,7 +1134,7 @@ pub fn SelectChangeEvent.encode(v: SelectChangeEvent, mut w: blood_bridge.BinWri
 pub fn SelectChangeEvent.decode(mut r: blood_bridge.BinReader, data: [u8]) -> Option<SelectChangeEvent> {
     let .Some(__bg_len_0___bg_f_selected_keys) = r.read_u32(data) else { return .None }
     if __bg_len_0___bg_f_selected_keys.to_u64() > r.remaining(data) { return .None }
-    let __bg_f_selected_keys = Vec.with_capacity<str>(__bg_len_0___bg_f_selected_keys.to_u64())
+    let __bg_f_selected_keys = Vec.with_capacity<str>(std.num.min(__bg_len_0___bg_f_selected_keys.to_u64(), 1024u64))
     for _ in 0..__bg_len_0___bg_f_selected_keys.to_u64() {
         let .Some(__bg_el_0___bg_f_selected_keys) = r.read_str(data) else { return .None }
         __bg_f_selected_keys.push(move __bg_el_0___bg_f_selected_keys)
@@ -2183,21 +2186,21 @@ pub fn TableProps.encode(v: TableProps, mut w: blood_bridge.BinWriter) {
 pub fn TableProps.decode(mut r: blood_bridge.BinReader, data: [u8]) -> Option<TableProps> {
     let .Some(__bg_len_0___bg_f_columns) = r.read_u32(data) else { return .None }
     if __bg_len_0___bg_f_columns.to_u64() > r.remaining(data) { return .None }
-    let __bg_f_columns = Vec.with_capacity<TableColumnSpec>(__bg_len_0___bg_f_columns.to_u64())
+    let __bg_f_columns = Vec.with_capacity<TableColumnSpec>(std.num.min(__bg_len_0___bg_f_columns.to_u64(), 1024u64))
     for _ in 0..__bg_len_0___bg_f_columns.to_u64() {
         let .Some(__bg_el_0___bg_f_columns) = TableColumnSpec.decode(mut r, data) else { return .None }
         __bg_f_columns.push(move __bg_el_0___bg_f_columns)
     }
     let .Some(__bg_len_0___bg_f_rows) = r.read_u32(data) else { return .None }
     if __bg_len_0___bg_f_rows.to_u64() > r.remaining(data) { return .None }
-    let __bg_f_rows = Vec.with_capacity<ItemSpec>(__bg_len_0___bg_f_rows.to_u64())
+    let __bg_f_rows = Vec.with_capacity<ItemSpec>(std.num.min(__bg_len_0___bg_f_rows.to_u64(), 1024u64))
     for _ in 0..__bg_len_0___bg_f_rows.to_u64() {
         let .Some(__bg_el_0___bg_f_rows) = ItemSpec.decode(mut r, data) else { return .None }
         __bg_f_rows.push(move __bg_el_0___bg_f_rows)
     }
     let .Some(__bg_len_0___bg_f_selected_keys) = r.read_u32(data) else { return .None }
     if __bg_len_0___bg_f_selected_keys.to_u64() > r.remaining(data) { return .None }
-    let __bg_f_selected_keys = Vec.with_capacity<str>(__bg_len_0___bg_f_selected_keys.to_u64())
+    let __bg_f_selected_keys = Vec.with_capacity<str>(std.num.min(__bg_len_0___bg_f_selected_keys.to_u64(), 1024u64))
     for _ in 0..__bg_len_0___bg_f_selected_keys.to_u64() {
         let .Some(__bg_el_0___bg_f_selected_keys) = r.read_str(data) else { return .None }
         __bg_f_selected_keys.push(move __bg_el_0___bg_f_selected_keys)
@@ -2431,14 +2434,14 @@ pub fn AccordionProps.encode(v: AccordionProps, mut w: blood_bridge.BinWriter) {
 pub fn AccordionProps.decode(mut r: blood_bridge.BinReader, data: [u8]) -> Option<AccordionProps> {
     let .Some(__bg_len_0___bg_f_items) = r.read_u32(data) else { return .None }
     if __bg_len_0___bg_f_items.to_u64() > r.remaining(data) { return .None }
-    let __bg_f_items = Vec.with_capacity<ItemSpec>(__bg_len_0___bg_f_items.to_u64())
+    let __bg_f_items = Vec.with_capacity<ItemSpec>(std.num.min(__bg_len_0___bg_f_items.to_u64(), 1024u64))
     for _ in 0..__bg_len_0___bg_f_items.to_u64() {
         let .Some(__bg_el_0___bg_f_items) = ItemSpec.decode(mut r, data) else { return .None }
         __bg_f_items.push(move __bg_el_0___bg_f_items)
     }
     let .Some(__bg_len_0___bg_f_expanded_keys) = r.read_u32(data) else { return .None }
     if __bg_len_0___bg_f_expanded_keys.to_u64() > r.remaining(data) { return .None }
-    let __bg_f_expanded_keys = Vec.with_capacity<str>(__bg_len_0___bg_f_expanded_keys.to_u64())
+    let __bg_f_expanded_keys = Vec.with_capacity<str>(std.num.min(__bg_len_0___bg_f_expanded_keys.to_u64(), 1024u64))
     for _ in 0..__bg_len_0___bg_f_expanded_keys.to_u64() {
         let .Some(__bg_el_0___bg_f_expanded_keys) = r.read_str(data) else { return .None }
         __bg_f_expanded_keys.push(move __bg_el_0___bg_f_expanded_keys)
@@ -2517,7 +2520,7 @@ pub fn BreadcrumbsProps.encode(v: BreadcrumbsProps, mut w: blood_bridge.BinWrite
 pub fn BreadcrumbsProps.decode(mut r: blood_bridge.BinReader, data: [u8]) -> Option<BreadcrumbsProps> {
     let .Some(__bg_len_0___bg_f_items) = r.read_u32(data) else { return .None }
     if __bg_len_0___bg_f_items.to_u64() > r.remaining(data) { return .None }
-    let __bg_f_items = Vec.with_capacity<ItemSpec>(__bg_len_0___bg_f_items.to_u64())
+    let __bg_f_items = Vec.with_capacity<ItemSpec>(std.num.min(__bg_len_0___bg_f_items.to_u64(), 1024u64))
     for _ in 0..__bg_len_0___bg_f_items.to_u64() {
         let .Some(__bg_el_0___bg_f_items) = ItemSpec.decode(mut r, data) else { return .None }
         __bg_f_items.push(move __bg_el_0___bg_f_items)
@@ -2843,14 +2846,14 @@ pub fn DisclosureGroupProps.encode(v: DisclosureGroupProps, mut w: blood_bridge.
 pub fn DisclosureGroupProps.decode(mut r: blood_bridge.BinReader, data: [u8]) -> Option<DisclosureGroupProps> {
     let .Some(__bg_len_0___bg_f_items) = r.read_u32(data) else { return .None }
     if __bg_len_0___bg_f_items.to_u64() > r.remaining(data) { return .None }
-    let __bg_f_items = Vec.with_capacity<ItemSpec>(__bg_len_0___bg_f_items.to_u64())
+    let __bg_f_items = Vec.with_capacity<ItemSpec>(std.num.min(__bg_len_0___bg_f_items.to_u64(), 1024u64))
     for _ in 0..__bg_len_0___bg_f_items.to_u64() {
         let .Some(__bg_el_0___bg_f_items) = ItemSpec.decode(mut r, data) else { return .None }
         __bg_f_items.push(move __bg_el_0___bg_f_items)
     }
     let .Some(__bg_len_0___bg_f_expanded_keys) = r.read_u32(data) else { return .None }
     if __bg_len_0___bg_f_expanded_keys.to_u64() > r.remaining(data) { return .None }
-    let __bg_f_expanded_keys = Vec.with_capacity<str>(__bg_len_0___bg_f_expanded_keys.to_u64())
+    let __bg_f_expanded_keys = Vec.with_capacity<str>(std.num.min(__bg_len_0___bg_f_expanded_keys.to_u64(), 1024u64))
     for _ in 0..__bg_len_0___bg_f_expanded_keys.to_u64() {
         let .Some(__bg_el_0___bg_f_expanded_keys) = r.read_str(data) else { return .None }
         __bg_f_expanded_keys.push(move __bg_el_0___bg_f_expanded_keys)
@@ -3015,7 +3018,7 @@ pub fn TabsProps.encode(v: TabsProps, mut w: blood_bridge.BinWriter) {
 pub fn TabsProps.decode(mut r: blood_bridge.BinReader, data: [u8]) -> Option<TabsProps> {
     let .Some(__bg_len_0___bg_f_items) = r.read_u32(data) else { return .None }
     if __bg_len_0___bg_f_items.to_u64() > r.remaining(data) { return .None }
-    let __bg_f_items = Vec.with_capacity<ItemSpec>(__bg_len_0___bg_f_items.to_u64())
+    let __bg_f_items = Vec.with_capacity<ItemSpec>(std.num.min(__bg_len_0___bg_f_items.to_u64(), 1024u64))
     for _ in 0..__bg_len_0___bg_f_items.to_u64() {
         let .Some(__bg_el_0___bg_f_items) = ItemSpec.decode(mut r, data) else { return .None }
         __bg_f_items.push(move __bg_el_0___bg_f_items)
@@ -3075,14 +3078,14 @@ pub fn TagGroupProps.encode(v: TagGroupProps, mut w: blood_bridge.BinWriter) {
 pub fn TagGroupProps.decode(mut r: blood_bridge.BinReader, data: [u8]) -> Option<TagGroupProps> {
     let .Some(__bg_len_0___bg_f_items) = r.read_u32(data) else { return .None }
     if __bg_len_0___bg_f_items.to_u64() > r.remaining(data) { return .None }
-    let __bg_f_items = Vec.with_capacity<ItemSpec>(__bg_len_0___bg_f_items.to_u64())
+    let __bg_f_items = Vec.with_capacity<ItemSpec>(std.num.min(__bg_len_0___bg_f_items.to_u64(), 1024u64))
     for _ in 0..__bg_len_0___bg_f_items.to_u64() {
         let .Some(__bg_el_0___bg_f_items) = ItemSpec.decode(mut r, data) else { return .None }
         __bg_f_items.push(move __bg_el_0___bg_f_items)
     }
     let .Some(__bg_len_0___bg_f_selected_keys) = r.read_u32(data) else { return .None }
     if __bg_len_0___bg_f_selected_keys.to_u64() > r.remaining(data) { return .None }
-    let __bg_f_selected_keys = Vec.with_capacity<str>(__bg_len_0___bg_f_selected_keys.to_u64())
+    let __bg_f_selected_keys = Vec.with_capacity<str>(std.num.min(__bg_len_0___bg_f_selected_keys.to_u64(), 1024u64))
     for _ in 0..__bg_len_0___bg_f_selected_keys.to_u64() {
         let .Some(__bg_el_0___bg_f_selected_keys) = r.read_str(data) else { return .None }
         __bg_f_selected_keys.push(move __bg_el_0___bg_f_selected_keys)
@@ -3224,14 +3227,14 @@ pub fn ToggleButtonGroupProps.encode(v: ToggleButtonGroupProps, mut w: blood_bri
 pub fn ToggleButtonGroupProps.decode(mut r: blood_bridge.BinReader, data: [u8]) -> Option<ToggleButtonGroupProps> {
     let .Some(__bg_len_0___bg_f_items) = r.read_u32(data) else { return .None }
     if __bg_len_0___bg_f_items.to_u64() > r.remaining(data) { return .None }
-    let __bg_f_items = Vec.with_capacity<ItemSpec>(__bg_len_0___bg_f_items.to_u64())
+    let __bg_f_items = Vec.with_capacity<ItemSpec>(std.num.min(__bg_len_0___bg_f_items.to_u64(), 1024u64))
     for _ in 0..__bg_len_0___bg_f_items.to_u64() {
         let .Some(__bg_el_0___bg_f_items) = ItemSpec.decode(mut r, data) else { return .None }
         __bg_f_items.push(move __bg_el_0___bg_f_items)
     }
     let .Some(__bg_len_0___bg_f_selected_keys) = r.read_u32(data) else { return .None }
     if __bg_len_0___bg_f_selected_keys.to_u64() > r.remaining(data) { return .None }
-    let __bg_f_selected_keys = Vec.with_capacity<str>(__bg_len_0___bg_f_selected_keys.to_u64())
+    let __bg_f_selected_keys = Vec.with_capacity<str>(std.num.min(__bg_len_0___bg_f_selected_keys.to_u64(), 1024u64))
     for _ in 0..__bg_len_0___bg_f_selected_keys.to_u64() {
         let .Some(__bg_el_0___bg_f_selected_keys) = r.read_str(data) else { return .None }
         __bg_f_selected_keys.push(move __bg_el_0___bg_f_selected_keys)
@@ -3395,14 +3398,14 @@ pub fn CheckboxGroupProps.encode(v: CheckboxGroupProps, mut w: blood_bridge.BinW
 pub fn CheckboxGroupProps.decode(mut r: blood_bridge.BinReader, data: [u8]) -> Option<CheckboxGroupProps> {
     let .Some(__bg_len_0___bg_f_items) = r.read_u32(data) else { return .None }
     if __bg_len_0___bg_f_items.to_u64() > r.remaining(data) { return .None }
-    let __bg_f_items = Vec.with_capacity<ItemSpec>(__bg_len_0___bg_f_items.to_u64())
+    let __bg_f_items = Vec.with_capacity<ItemSpec>(std.num.min(__bg_len_0___bg_f_items.to_u64(), 1024u64))
     for _ in 0..__bg_len_0___bg_f_items.to_u64() {
         let .Some(__bg_el_0___bg_f_items) = ItemSpec.decode(mut r, data) else { return .None }
         __bg_f_items.push(move __bg_el_0___bg_f_items)
     }
     let .Some(__bg_len_0___bg_f_selected_keys) = r.read_u32(data) else { return .None }
     if __bg_len_0___bg_f_selected_keys.to_u64() > r.remaining(data) { return .None }
-    let __bg_f_selected_keys = Vec.with_capacity<str>(__bg_len_0___bg_f_selected_keys.to_u64())
+    let __bg_f_selected_keys = Vec.with_capacity<str>(std.num.min(__bg_len_0___bg_f_selected_keys.to_u64(), 1024u64))
     for _ in 0..__bg_len_0___bg_f_selected_keys.to_u64() {
         let .Some(__bg_el_0___bg_f_selected_keys) = r.read_str(data) else { return .None }
         __bg_f_selected_keys.push(move __bg_el_0___bg_f_selected_keys)
@@ -3785,14 +3788,14 @@ pub fn ListBoxProps.encode(v: ListBoxProps, mut w: blood_bridge.BinWriter) {
 pub fn ListBoxProps.decode(mut r: blood_bridge.BinReader, data: [u8]) -> Option<ListBoxProps> {
     let .Some(__bg_len_0___bg_f_items) = r.read_u32(data) else { return .None }
     if __bg_len_0___bg_f_items.to_u64() > r.remaining(data) { return .None }
-    let __bg_f_items = Vec.with_capacity<ItemSpec>(__bg_len_0___bg_f_items.to_u64())
+    let __bg_f_items = Vec.with_capacity<ItemSpec>(std.num.min(__bg_len_0___bg_f_items.to_u64(), 1024u64))
     for _ in 0..__bg_len_0___bg_f_items.to_u64() {
         let .Some(__bg_el_0___bg_f_items) = ItemSpec.decode(mut r, data) else { return .None }
         __bg_f_items.push(move __bg_el_0___bg_f_items)
     }
     let .Some(__bg_len_0___bg_f_selected_keys) = r.read_u32(data) else { return .None }
     if __bg_len_0___bg_f_selected_keys.to_u64() > r.remaining(data) { return .None }
-    let __bg_f_selected_keys = Vec.with_capacity<str>(__bg_len_0___bg_f_selected_keys.to_u64())
+    let __bg_f_selected_keys = Vec.with_capacity<str>(std.num.min(__bg_len_0___bg_f_selected_keys.to_u64(), 1024u64))
     for _ in 0..__bg_len_0___bg_f_selected_keys.to_u64() {
         let .Some(__bg_el_0___bg_f_selected_keys) = r.read_str(data) else { return .None }
         __bg_f_selected_keys.push(move __bg_el_0___bg_f_selected_keys)
@@ -4036,7 +4039,7 @@ pub fn RadioGroupProps.encode(v: RadioGroupProps, mut w: blood_bridge.BinWriter)
 pub fn RadioGroupProps.decode(mut r: blood_bridge.BinReader, data: [u8]) -> Option<RadioGroupProps> {
     let .Some(__bg_len_0___bg_f_items) = r.read_u32(data) else { return .None }
     if __bg_len_0___bg_f_items.to_u64() > r.remaining(data) { return .None }
-    let __bg_f_items = Vec.with_capacity<ItemSpec>(__bg_len_0___bg_f_items.to_u64())
+    let __bg_f_items = Vec.with_capacity<ItemSpec>(std.num.min(__bg_len_0___bg_f_items.to_u64(), 1024u64))
     for _ in 0..__bg_len_0___bg_f_items.to_u64() {
         let .Some(__bg_el_0___bg_f_items) = ItemSpec.decode(mut r, data) else { return .None }
         __bg_f_items.push(move __bg_el_0___bg_f_items)
@@ -4282,14 +4285,14 @@ pub fn SwitchGroupProps.decode(mut r: blood_bridge.BinReader, data: [u8]) -> Opt
     let .Some(__bg_f_error) = r.read_str(data) else { return .None }
     let .Some(__bg_len_0___bg_f_items) = r.read_u32(data) else { return .None }
     if __bg_len_0___bg_f_items.to_u64() > r.remaining(data) { return .None }
-    let __bg_f_items = Vec.with_capacity<ItemSpec>(__bg_len_0___bg_f_items.to_u64())
+    let __bg_f_items = Vec.with_capacity<ItemSpec>(std.num.min(__bg_len_0___bg_f_items.to_u64(), 1024u64))
     for _ in 0..__bg_len_0___bg_f_items.to_u64() {
         let .Some(__bg_el_0___bg_f_items) = ItemSpec.decode(mut r, data) else { return .None }
         __bg_f_items.push(move __bg_el_0___bg_f_items)
     }
     let .Some(__bg_len_0___bg_f_selected_keys) = r.read_u32(data) else { return .None }
     if __bg_len_0___bg_f_selected_keys.to_u64() > r.remaining(data) { return .None }
-    let __bg_f_selected_keys = Vec.with_capacity<str>(__bg_len_0___bg_f_selected_keys.to_u64())
+    let __bg_f_selected_keys = Vec.with_capacity<str>(std.num.min(__bg_len_0___bg_f_selected_keys.to_u64(), 1024u64))
     for _ in 0..__bg_len_0___bg_f_selected_keys.to_u64() {
         let .Some(__bg_el_0___bg_f_selected_keys) = r.read_str(data) else { return .None }
         __bg_f_selected_keys.push(move __bg_el_0___bg_f_selected_keys)
@@ -4476,7 +4479,7 @@ pub fn AutocompleteProps.decode(mut r: blood_bridge.BinReader, data: [u8]) -> Op
     let .Some(__bg_f_label) = r.read_str(data) else { return .None }
     let .Some(__bg_len_0___bg_f_items) = r.read_u32(data) else { return .None }
     if __bg_len_0___bg_f_items.to_u64() > r.remaining(data) { return .None }
-    let __bg_f_items = Vec.with_capacity<ItemSpec>(__bg_len_0___bg_f_items.to_u64())
+    let __bg_f_items = Vec.with_capacity<ItemSpec>(std.num.min(__bg_len_0___bg_f_items.to_u64(), 1024u64))
     for _ in 0..__bg_len_0___bg_f_items.to_u64() {
         let .Some(__bg_el_0___bg_f_items) = ItemSpec.decode(mut r, data) else { return .None }
         __bg_f_items.push(move __bg_el_0___bg_f_items)
@@ -4555,7 +4558,7 @@ pub fn ComboBoxProps.decode(mut r: blood_bridge.BinReader, data: [u8]) -> Option
     let .Some(__bg_f_label) = r.read_str(data) else { return .None }
     let .Some(__bg_len_0___bg_f_items) = r.read_u32(data) else { return .None }
     if __bg_len_0___bg_f_items.to_u64() > r.remaining(data) { return .None }
-    let __bg_f_items = Vec.with_capacity<ItemSpec>(__bg_len_0___bg_f_items.to_u64())
+    let __bg_f_items = Vec.with_capacity<ItemSpec>(std.num.min(__bg_len_0___bg_f_items.to_u64(), 1024u64))
     for _ in 0..__bg_len_0___bg_f_items.to_u64() {
         let .Some(__bg_el_0___bg_f_items) = ItemSpec.decode(mut r, data) else { return .None }
         __bg_f_items.push(move __bg_el_0___bg_f_items)
@@ -4621,7 +4624,7 @@ pub fn CommandPaletteProps.encode(v: CommandPaletteProps, mut w: blood_bridge.Bi
 pub fn CommandPaletteProps.decode(mut r: blood_bridge.BinReader, data: [u8]) -> Option<CommandPaletteProps> {
     let .Some(__bg_len_0___bg_f_items) = r.read_u32(data) else { return .None }
     if __bg_len_0___bg_f_items.to_u64() > r.remaining(data) { return .None }
-    let __bg_f_items = Vec.with_capacity<ItemSpec>(__bg_len_0___bg_f_items.to_u64())
+    let __bg_f_items = Vec.with_capacity<ItemSpec>(std.num.min(__bg_len_0___bg_f_items.to_u64(), 1024u64))
     for _ in 0..__bg_len_0___bg_f_items.to_u64() {
         let .Some(__bg_el_0___bg_f_items) = ItemSpec.decode(mut r, data) else { return .None }
         __bg_f_items.push(move __bg_el_0___bg_f_items)
@@ -4736,7 +4739,7 @@ pub fn DropdownProps.decode(mut r: blood_bridge.BinReader, data: [u8]) -> Option
     let .Some(__bg_f_label) = r.read_str(data) else { return .None }
     let .Some(__bg_len_0___bg_f_items) = r.read_u32(data) else { return .None }
     if __bg_len_0___bg_f_items.to_u64() > r.remaining(data) { return .None }
-    let __bg_f_items = Vec.with_capacity<ItemSpec>(__bg_len_0___bg_f_items.to_u64())
+    let __bg_f_items = Vec.with_capacity<ItemSpec>(std.num.min(__bg_len_0___bg_f_items.to_u64(), 1024u64))
     for _ in 0..__bg_len_0___bg_f_items.to_u64() {
         let .Some(__bg_el_0___bg_f_items) = ItemSpec.decode(mut r, data) else { return .None }
         __bg_f_items.push(move __bg_el_0___bg_f_items)
@@ -4955,7 +4958,7 @@ pub fn SelectProps.decode(mut r: blood_bridge.BinReader, data: [u8]) -> Option<S
     let .Some(__bg_f_label) = r.read_str(data) else { return .None }
     let .Some(__bg_len_0___bg_f_items) = r.read_u32(data) else { return .None }
     if __bg_len_0___bg_f_items.to_u64() > r.remaining(data) { return .None }
-    let __bg_f_items = Vec.with_capacity<ItemSpec>(__bg_len_0___bg_f_items.to_u64())
+    let __bg_f_items = Vec.with_capacity<ItemSpec>(std.num.min(__bg_len_0___bg_f_items.to_u64(), 1024u64))
     for _ in 0..__bg_len_0___bg_f_items.to_u64() {
         let .Some(__bg_el_0___bg_f_items) = ItemSpec.decode(mut r, data) else { return .None }
         __bg_f_items.push(move __bg_el_0___bg_f_items)
@@ -5334,7 +5337,7 @@ pub fn ColorSwatchPickerProps.encode(v: ColorSwatchPickerProps, mut w: blood_bri
 pub fn ColorSwatchPickerProps.decode(mut r: blood_bridge.BinReader, data: [u8]) -> Option<ColorSwatchPickerProps> {
     let .Some(__bg_len_0___bg_f_palette) = r.read_u32(data) else { return .None }
     if __bg_len_0___bg_f_palette.to_u64() > r.remaining(data) { return .None }
-    let __bg_f_palette = Vec.with_capacity<ColorHsbSpec>(__bg_len_0___bg_f_palette.to_u64())
+    let __bg_f_palette = Vec.with_capacity<ColorHsbSpec>(std.num.min(__bg_len_0___bg_f_palette.to_u64(), 1024u64))
     for _ in 0..__bg_len_0___bg_f_palette.to_u64() {
         let .Some(__bg_el_0___bg_f_palette) = ColorHsbSpec.decode(mut r, data) else { return .None }
         __bg_f_palette.push(__bg_el_0___bg_f_palette)
@@ -5793,14 +5796,14 @@ pub fn LineChartProps.decode(mut r: blood_bridge.BinReader, data: [u8]) -> Optio
     let .Some(__bg_f_title) = r.read_str(data) else { return .None }
     let .Some(__bg_len_0___bg_f_categories) = r.read_u32(data) else { return .None }
     if __bg_len_0___bg_f_categories.to_u64() > r.remaining(data) { return .None }
-    let __bg_f_categories = Vec.with_capacity<str>(__bg_len_0___bg_f_categories.to_u64())
+    let __bg_f_categories = Vec.with_capacity<str>(std.num.min(__bg_len_0___bg_f_categories.to_u64(), 1024u64))
     for _ in 0..__bg_len_0___bg_f_categories.to_u64() {
         let .Some(__bg_el_0___bg_f_categories) = r.read_str(data) else { return .None }
         __bg_f_categories.push(move __bg_el_0___bg_f_categories)
     }
     let .Some(__bg_len_0___bg_f_series) = r.read_u32(data) else { return .None }
     if __bg_len_0___bg_f_series.to_u64() > r.remaining(data) { return .None }
-    let __bg_f_series = Vec.with_capacity<ChartSeriesSpec>(__bg_len_0___bg_f_series.to_u64())
+    let __bg_f_series = Vec.with_capacity<ChartSeriesSpec>(std.num.min(__bg_len_0___bg_f_series.to_u64(), 1024u64))
     for _ in 0..__bg_len_0___bg_f_series.to_u64() {
         let .Some(__bg_el_0___bg_f_series) = ChartSeriesSpec.decode(mut r, data) else { return .None }
         __bg_f_series.push(move __bg_el_0___bg_f_series)
@@ -5879,14 +5882,14 @@ pub fn AreaChartProps.decode(mut r: blood_bridge.BinReader, data: [u8]) -> Optio
     let .Some(__bg_f_title) = r.read_str(data) else { return .None }
     let .Some(__bg_len_0___bg_f_categories) = r.read_u32(data) else { return .None }
     if __bg_len_0___bg_f_categories.to_u64() > r.remaining(data) { return .None }
-    let __bg_f_categories = Vec.with_capacity<str>(__bg_len_0___bg_f_categories.to_u64())
+    let __bg_f_categories = Vec.with_capacity<str>(std.num.min(__bg_len_0___bg_f_categories.to_u64(), 1024u64))
     for _ in 0..__bg_len_0___bg_f_categories.to_u64() {
         let .Some(__bg_el_0___bg_f_categories) = r.read_str(data) else { return .None }
         __bg_f_categories.push(move __bg_el_0___bg_f_categories)
     }
     let .Some(__bg_len_0___bg_f_series) = r.read_u32(data) else { return .None }
     if __bg_len_0___bg_f_series.to_u64() > r.remaining(data) { return .None }
-    let __bg_f_series = Vec.with_capacity<ChartSeriesSpec>(__bg_len_0___bg_f_series.to_u64())
+    let __bg_f_series = Vec.with_capacity<ChartSeriesSpec>(std.num.min(__bg_len_0___bg_f_series.to_u64(), 1024u64))
     for _ in 0..__bg_len_0___bg_f_series.to_u64() {
         let .Some(__bg_el_0___bg_f_series) = ChartSeriesSpec.decode(mut r, data) else { return .None }
         __bg_f_series.push(move __bg_el_0___bg_f_series)
@@ -5967,14 +5970,14 @@ pub fn BarChartProps.decode(mut r: blood_bridge.BinReader, data: [u8]) -> Option
     let .Some(__bg_f_title) = r.read_str(data) else { return .None }
     let .Some(__bg_len_0___bg_f_categories) = r.read_u32(data) else { return .None }
     if __bg_len_0___bg_f_categories.to_u64() > r.remaining(data) { return .None }
-    let __bg_f_categories = Vec.with_capacity<str>(__bg_len_0___bg_f_categories.to_u64())
+    let __bg_f_categories = Vec.with_capacity<str>(std.num.min(__bg_len_0___bg_f_categories.to_u64(), 1024u64))
     for _ in 0..__bg_len_0___bg_f_categories.to_u64() {
         let .Some(__bg_el_0___bg_f_categories) = r.read_str(data) else { return .None }
         __bg_f_categories.push(move __bg_el_0___bg_f_categories)
     }
     let .Some(__bg_len_0___bg_f_series) = r.read_u32(data) else { return .None }
     if __bg_len_0___bg_f_series.to_u64() > r.remaining(data) { return .None }
-    let __bg_f_series = Vec.with_capacity<ChartSeriesSpec>(__bg_len_0___bg_f_series.to_u64())
+    let __bg_f_series = Vec.with_capacity<ChartSeriesSpec>(std.num.min(__bg_len_0___bg_f_series.to_u64(), 1024u64))
     for _ in 0..__bg_len_0___bg_f_series.to_u64() {
         let .Some(__bg_el_0___bg_f_series) = ChartSeriesSpec.decode(mut r, data) else { return .None }
         __bg_f_series.push(move __bg_el_0___bg_f_series)
@@ -6050,14 +6053,14 @@ pub fn PieChartProps.decode(mut r: blood_bridge.BinReader, data: [u8]) -> Option
     let .Some(__bg_f_title) = r.read_str(data) else { return .None }
     let .Some(__bg_len_0___bg_f_categories) = r.read_u32(data) else { return .None }
     if __bg_len_0___bg_f_categories.to_u64() > r.remaining(data) { return .None }
-    let __bg_f_categories = Vec.with_capacity<str>(__bg_len_0___bg_f_categories.to_u64())
+    let __bg_f_categories = Vec.with_capacity<str>(std.num.min(__bg_len_0___bg_f_categories.to_u64(), 1024u64))
     for _ in 0..__bg_len_0___bg_f_categories.to_u64() {
         let .Some(__bg_el_0___bg_f_categories) = r.read_str(data) else { return .None }
         __bg_f_categories.push(move __bg_el_0___bg_f_categories)
     }
     let .Some(__bg_len_0___bg_f_series) = r.read_u32(data) else { return .None }
     if __bg_len_0___bg_f_series.to_u64() > r.remaining(data) { return .None }
-    let __bg_f_series = Vec.with_capacity<ChartSeriesSpec>(__bg_len_0___bg_f_series.to_u64())
+    let __bg_f_series = Vec.with_capacity<ChartSeriesSpec>(std.num.min(__bg_len_0___bg_f_series.to_u64(), 1024u64))
     for _ in 0..__bg_len_0___bg_f_series.to_u64() {
         let .Some(__bg_el_0___bg_f_series) = ChartSeriesSpec.decode(mut r, data) else { return .None }
         __bg_f_series.push(move __bg_el_0___bg_f_series)
@@ -6131,14 +6134,14 @@ pub fn DonutChartProps.decode(mut r: blood_bridge.BinReader, data: [u8]) -> Opti
     let .Some(__bg_f_title) = r.read_str(data) else { return .None }
     let .Some(__bg_len_0___bg_f_categories) = r.read_u32(data) else { return .None }
     if __bg_len_0___bg_f_categories.to_u64() > r.remaining(data) { return .None }
-    let __bg_f_categories = Vec.with_capacity<str>(__bg_len_0___bg_f_categories.to_u64())
+    let __bg_f_categories = Vec.with_capacity<str>(std.num.min(__bg_len_0___bg_f_categories.to_u64(), 1024u64))
     for _ in 0..__bg_len_0___bg_f_categories.to_u64() {
         let .Some(__bg_el_0___bg_f_categories) = r.read_str(data) else { return .None }
         __bg_f_categories.push(move __bg_el_0___bg_f_categories)
     }
     let .Some(__bg_len_0___bg_f_series) = r.read_u32(data) else { return .None }
     if __bg_len_0___bg_f_series.to_u64() > r.remaining(data) { return .None }
-    let __bg_f_series = Vec.with_capacity<ChartSeriesSpec>(__bg_len_0___bg_f_series.to_u64())
+    let __bg_f_series = Vec.with_capacity<ChartSeriesSpec>(std.num.min(__bg_len_0___bg_f_series.to_u64(), 1024u64))
     for _ in 0..__bg_len_0___bg_f_series.to_u64() {
         let .Some(__bg_el_0___bg_f_series) = ChartSeriesSpec.decode(mut r, data) else { return .None }
         __bg_f_series.push(move __bg_el_0___bg_f_series)
@@ -6217,14 +6220,14 @@ pub fn RadarChartProps.decode(mut r: blood_bridge.BinReader, data: [u8]) -> Opti
     let .Some(__bg_f_title) = r.read_str(data) else { return .None }
     let .Some(__bg_len_0___bg_f_categories) = r.read_u32(data) else { return .None }
     if __bg_len_0___bg_f_categories.to_u64() > r.remaining(data) { return .None }
-    let __bg_f_categories = Vec.with_capacity<str>(__bg_len_0___bg_f_categories.to_u64())
+    let __bg_f_categories = Vec.with_capacity<str>(std.num.min(__bg_len_0___bg_f_categories.to_u64(), 1024u64))
     for _ in 0..__bg_len_0___bg_f_categories.to_u64() {
         let .Some(__bg_el_0___bg_f_categories) = r.read_str(data) else { return .None }
         __bg_f_categories.push(move __bg_el_0___bg_f_categories)
     }
     let .Some(__bg_len_0___bg_f_series) = r.read_u32(data) else { return .None }
     if __bg_len_0___bg_f_series.to_u64() > r.remaining(data) { return .None }
-    let __bg_f_series = Vec.with_capacity<ChartSeriesSpec>(__bg_len_0___bg_f_series.to_u64())
+    let __bg_f_series = Vec.with_capacity<ChartSeriesSpec>(std.num.min(__bg_len_0___bg_f_series.to_u64(), 1024u64))
     for _ in 0..__bg_len_0___bg_f_series.to_u64() {
         let .Some(__bg_el_0___bg_f_series) = ChartSeriesSpec.decode(mut r, data) else { return .None }
         __bg_f_series.push(move __bg_el_0___bg_f_series)
@@ -6302,14 +6305,14 @@ pub fn RadialChartProps.decode(mut r: blood_bridge.BinReader, data: [u8]) -> Opt
     let .Some(__bg_f_title) = r.read_str(data) else { return .None }
     let .Some(__bg_len_0___bg_f_categories) = r.read_u32(data) else { return .None }
     if __bg_len_0___bg_f_categories.to_u64() > r.remaining(data) { return .None }
-    let __bg_f_categories = Vec.with_capacity<str>(__bg_len_0___bg_f_categories.to_u64())
+    let __bg_f_categories = Vec.with_capacity<str>(std.num.min(__bg_len_0___bg_f_categories.to_u64(), 1024u64))
     for _ in 0..__bg_len_0___bg_f_categories.to_u64() {
         let .Some(__bg_el_0___bg_f_categories) = r.read_str(data) else { return .None }
         __bg_f_categories.push(move __bg_el_0___bg_f_categories)
     }
     let .Some(__bg_len_0___bg_f_series) = r.read_u32(data) else { return .None }
     if __bg_len_0___bg_f_series.to_u64() > r.remaining(data) { return .None }
-    let __bg_f_series = Vec.with_capacity<ChartSeriesSpec>(__bg_len_0___bg_f_series.to_u64())
+    let __bg_f_series = Vec.with_capacity<ChartSeriesSpec>(std.num.min(__bg_len_0___bg_f_series.to_u64(), 1024u64))
     for _ in 0..__bg_len_0___bg_f_series.to_u64() {
         let .Some(__bg_el_0___bg_f_series) = ChartSeriesSpec.decode(mut r, data) else { return .None }
         __bg_f_series.push(move __bg_el_0___bg_f_series)
@@ -6385,14 +6388,14 @@ pub fn SparklineProps.decode(mut r: blood_bridge.BinReader, data: [u8]) -> Optio
     let .Some(__bg_f_label) = r.read_str(data) else { return .None }
     let .Some(__bg_len_0___bg_f_categories) = r.read_u32(data) else { return .None }
     if __bg_len_0___bg_f_categories.to_u64() > r.remaining(data) { return .None }
-    let __bg_f_categories = Vec.with_capacity<str>(__bg_len_0___bg_f_categories.to_u64())
+    let __bg_f_categories = Vec.with_capacity<str>(std.num.min(__bg_len_0___bg_f_categories.to_u64(), 1024u64))
     for _ in 0..__bg_len_0___bg_f_categories.to_u64() {
         let .Some(__bg_el_0___bg_f_categories) = r.read_str(data) else { return .None }
         __bg_f_categories.push(move __bg_el_0___bg_f_categories)
     }
     let .Some(__bg_len_0___bg_f_series) = r.read_u32(data) else { return .None }
     if __bg_len_0___bg_f_series.to_u64() > r.remaining(data) { return .None }
-    let __bg_f_series = Vec.with_capacity<ChartSeriesSpec>(__bg_len_0___bg_f_series.to_u64())
+    let __bg_f_series = Vec.with_capacity<ChartSeriesSpec>(std.num.min(__bg_len_0___bg_f_series.to_u64(), 1024u64))
     for _ in 0..__bg_len_0___bg_f_series.to_u64() {
         let .Some(__bg_el_0___bg_f_series) = ChartSeriesSpec.decode(mut r, data) else { return .None }
         __bg_f_series.push(move __bg_el_0___bg_f_series)

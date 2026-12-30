@@ -18,8 +18,8 @@ test-support = []
 gpui.workspace = true
 poraui-gpui-core.workspace = true
 poraui-gpui-theme.workspace = true
-blood-bridge = { git = "https://github.com/Porabuild/blood-bridge.git", tag = "v0.1.2" }
-blood-bridge-gpui = { git = "https://github.com/Porabuild/blood-bridge.git", tag = "v0.1.2" }
+blood-bridge = { git = "https://github.com/Porabuild/blood-bridge.git", tag = "v0.2.0" }
+blood-bridge-gpui = { git = "https://github.com/Porabuild/blood-bridge.git", tag = "v0.2.0" }
 poraui-protocol = { path = "../../../../core/poraui-protocol" }
 
 [dev-dependencies]

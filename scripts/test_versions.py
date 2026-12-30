@@ -59,7 +59,7 @@ class CheckVersionsTests(unittest.TestCase):
             ci_yml = clone / ".github/workflows/ci.yml"
             ci_yml.write_text(
                 ci_yml.read_text(encoding="utf-8").replace(
-                    "blood-bridge.git@v0.1.2", "blood-bridge.git@v0.0.1"
+                    "blood-bridge.git@v0.2.0", "blood-bridge.git@v0.0.1"
                 ),
                 encoding="utf-8",
             )

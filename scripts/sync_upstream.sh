@@ -38,7 +38,9 @@ else
     git merge --no-edit upstream/main
 fi
 
-export PATH="$HOME/.local/blood:$PATH"
+# The Blood that workspace.blood names, whatever the default of this machine is.
+blood_version=$(sed -n 's/.*toolchain: "\(.*\)".*/\1/p' bindings/blood/workspace.blood)
+export PATH="$HOME/.blood/toolchains/v$blood_version:$HOME/.local/blood:$PATH"
 echo "→ checking Blood packages with $(blood --version)..."
 (cd bindings/blood && blood pkg lock && blood --all-errors check)
 
