@@ -168,7 +168,15 @@ impl PoraSurface {
         request: &[u8],
         tx: Option<&mut Tx>,
     ) -> Result<(Vec<u8>, Vec<BridgeEvent>), BridgeError> {
-        self.inner.rpc_with_tx(op, request, tx)
+        let call = |session: &mut BridgeSession| {
+            let reply = session.rpc(op, request)?;
+            Ok((reply, session.drain_events()))
+        };
+        if let Some(tx) = tx {
+            return self.inner.with_session(tx, call);
+        }
+        let reply = self.inner.rpc(op, request)?;
+        Ok((reply, self.inner.session_mut().drain_events()))
     }
 
     /// Commit a Mode B [`WidgetTree`] to `poraui.bridge`, refreshing Tier 1 GPU
@@ -185,9 +193,7 @@ impl PoraSurface {
         tx: Option<&mut Tx>,
     ) -> Result<(u32, Vec<ModuleEvent>), BridgeError> {
         let bytes = tree.finish();
-        let (rep, raw) = self
-            .inner
-            .rpc_with_tx(blood_bridge::OP_COMMIT_TREE, &bytes, tx)?;
+        let (rep, raw) = self.rpc_with_tx(blood_bridge::OP_COMMIT_TREE, &bytes, tx)?;
         if rep.len() != 4 {
             return Err(BridgeError::MalformedReply {
                 op: blood_bridge::OP_COMMIT_TREE,
@@ -230,7 +236,13 @@ impl PoraSurface {
         is_down: Option<bool>,
         tx: Option<&mut Tx>,
     ) -> Result<Vec<BridgeEvent>, BridgeError> {
-        self.inner.handle_pointer(now_ns, ev, mods, is_down, tx)
+        let (x, y, button) = (ev.x, ev.y, blood_bridge::keys::BUTTON_LEFT);
+        let input = match is_down {
+            Some(true) => BloodInput::PointerDown { x, y, button, mods },
+            Some(false) => BloodInput::PointerUp { x, y, button, mods },
+            None => BloodInput::PointerMove { x, y, mods },
+        };
+        self.inner.dispatch_input(now_ns, &input, tx)
     }
 
     /// Forward a Rune [`WheelEvent`] into Blood.
@@ -332,10 +344,10 @@ impl PoraSurface {
         self.inner.cursor()
     }
 
-    /// Return the latest UTF-8 clipboard write mirrored from Blood (Copy/Cut).
-    #[must_use]
-    pub fn last_clipboard_write(&self) -> Option<&str> {
-        self.inner.last_clipboard_write()
+    /// Take the text that Blood copied or cut when no [`Tx`] was given: with one, it is on the
+    /// clipboard already.
+    pub fn take_clipboard(&mut self) -> Result<Option<String>, BridgeError> {
+        self.inner.session_mut().take_clipboard()
     }
 
     /// Drain all queued raw [`BridgeEvent`]s emitted through [`Self::view_interactive`]

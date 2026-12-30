@@ -7,6 +7,7 @@
 
 #![cfg(feature = "components")]
 
+use blood_bridge_rune::RuneBridgeSurface;
 use std::sync::Arc;
 use std::time::Instant;
 
@@ -230,10 +231,7 @@ fn rune_wave5_full_interaction_matrix_and_idle_cpu_proof() {
             None,
         )
         .expect("copy to clipboard");
-    let mirrored = surf
-        .last_clipboard_write()
-        .map(str::to_owned)
-        .or_else(|| surf.session_mut().take_clipboard().expect("take clipboard"));
+    let mirrored = surf.take_clipboard().expect("take clipboard");
     assert_eq!(
         mirrored.as_deref(),
         Some("Pora.UI"),
@@ -511,24 +509,30 @@ fn rune_wave5_visual_pixel_parity_and_performance_proof() {
         Arc::new(DynamicTransport::load(&poraui_lib).expect("load poraui_bridge cdylib"));
     let showcase = poraui_rune::bridge::protocol::catalog::wave5_showcase_tree();
 
+    // An RPC carries the real time, so the two commits are not at the same moment and what moves
+    // forever, such as a spinner, would differ. Light, preset 0, reduced motion.
+    let still = [0u8, 0, 0, 0, 0, 1];
     let mut blood_widgets = blood_bridge::BridgeSession::open(
         Arc::clone(&poraui_transport),
         w,
         h,
         scale,
         RenderTier::GpuPixels,
-        &[],
+        &still,
     )
     .expect("open Blood native Mode B");
-    let mut rune_widgets = PoraSurface::from_transport(
-        Arc::clone(&poraui_transport),
-        w,
-        h,
-        scale,
-        RenderTier::GpuPixels,
+    let mut rune_widgets = PoraSurface::from_bridge(RuneBridgeSurface::new(
+        blood_bridge::BridgeSession::open(
+            Arc::clone(&poraui_transport),
+            w,
+            h,
+            scale,
+            RenderTier::GpuPixels,
+            &still,
+        )
+        .expect("open Rune Mode B"),
         502,
-    )
-    .expect("open Rune Mode B");
+    ));
 
     let _ = showcase
         .commit(&mut blood_widgets)
