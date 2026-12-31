@@ -1,0 +1,2392 @@
+/// Generic `BridgeHost<Msg>` runtime backing both:
+/// - **Mode A** (Whole-Module Embed: any Blood `ui.App<Msg>` + fast native backend logic)
+/// - **Mode B** (Schema-Generated Binary Widget Protocol driven by `blood-bindgen`)
+///
+/// Supports dual-tier rendering:
+/// - **Tier 1 (`TIER_GPU_PIXELS`)**: Blood's native headless GPU renderer (`SurfaceMode.Headless`
+///   -> D3D12 / Metal / wgpu `present_offscreen` + tight BGRA8 `read_pixels`).
+/// - **Tier 2 (`TIER_VECTOR_POD`)**: Platform-independent POD display-list planes
+///   (`Quad`, `Tri`, `Stroke`, `TextRun`, `ClipRect`, `A11yNode`, `NativeSlot`).
+///
+/// Completely design-system-agnostic (zero dependency on any specific UI kit).
+namespace blood_bridge
+
+/// Queued semantic event pushed from Blood to the host during `step`, `edit`, or `rpc`.
+@derive(Copy)
+pub struct EventItem {
+    pub tag: u32
+    pub action_id: u32
+    pub payload_off: u32
+    pub payload_len: u32
+}
+
+/// Reusable typed binary event outbox drained non-destructively by the host.
+pub struct EventOutbox {
+    pub items: Vec<EventItem> = []
+    pub payload: Vec<u8> = []
+    /// Events refused because the outbox was full. Hosts see it in the header.
+    pub dropped: u32 = 0u32
+}
+
+pub fn EventOutbox.new() -> EventOutbox {
+    EventOutbox { items: [], payload: [] }
+}
+
+pub fn EventOutbox.clear(mut o: EventOutbox) {
+    o.items.clear()
+    o.payload.clear()
+}
+
+// Hosts drain after every call, so these only stop a runaway loop from exhausting memory.
+pub const MAX_OUTBOX_ITEMS: u64 = 65536u64
+pub const MAX_OUTBOX_BYTES: u64 = 67108864u64
+
+pub fn EventOutbox.push(mut o: EventOutbox, tag: u32, action_id: u32, data: [u8]) {
+    let len = data.len()
+    if o.items.len() >= MAX_OUTBOX_ITEMS || o.payload.len() + len > MAX_OUTBOX_BYTES {
+        o.dropped = o.dropped.saturating_add(1u32)
+        return
+    }
+    let off = o.payload.len().to_u32()
+    for i in 0..len {
+        o.payload.push(data[i])
+    }
+    o.items.push(EventItem {
+        tag
+        action_id
+        payload_off: off
+        payload_len: len.to_u32()
+    })
+}
+
+pub fn EventOutbox.push_str(mut o: EventOutbox, tag: u32, action_id: u32, text: str) {
+    let raw = std.bytes.of_str(text)
+    o.push(tag, action_id, raw.view_of())
+}
+
+/// Non-destructive drain: only items whose metadata and payload fit in `out_u32` / `out_payload`
+/// are removed; remaining items stay queued in order for the next drain call.
+pub fn EventOutbox.drain(mut o: EventOutbox, mut out_u32: [u32], mut out_payload: [u8]) -> u32 {
+    let total = o.items.len()
+    if total == 0u64 { return 0u32 }
+    let max_n = std.num.min(total, out_u32.len() / EVENT_STRIDE_U32)
+    let p_cap = out_payload.len()
+    let drained: u64 = 0u64
+    let p_used: u64 = 0u64
+    while drained < max_n {
+        let ev = o.items[drained]
+        let plen = ev.payload_len.to_u64()
+        if plen > 0u64 && p_used + plen > p_cap {
+            break
+        }
+        let src_off = ev.payload_off.to_u64()
+        let b: u64 = 0u64
+        while b < plen {
+            out_payload[p_used + b] = o.payload[src_off + b]
+            b += 1u64
+        }
+        let uo = drained * EVENT_STRIDE_U32
+        out_u32[uo + 0u64] = ev.tag
+        out_u32[uo + 1u64] = ev.action_id
+        out_u32[uo + 2u64] = if plen > 0u64 { p_used.to_u32() } else { 0u32 }
+        out_u32[uo + 3u64] = ev.payload_len
+        p_used += plen
+        drained += 1u64
+    }
+    if drained == total {
+        o.items.clear()
+        o.payload.clear()
+    } else if drained > 0u64 {
+        let rem_items: Vec<EventItem> = []
+        let rem_payload: Vec<u8> = []
+        let idx = drained
+        while idx < total {
+            let ev = o.items[idx]
+            let new_off = rem_payload.len().to_u32()
+            let plen = ev.payload_len.to_u64()
+            let src_off = ev.payload_off.to_u64()
+            let b: u64 = 0u64
+            while b < plen {
+                rem_payload.push(o.payload[src_off + b])
+                b += 1u64
+            }
+            rem_items.push(EventItem {
+                tag: ev.tag
+                action_id: ev.action_id
+                payload_off: new_off
+                payload_len: ev.payload_len
+            })
+            idx += 1u64
+        }
+        o.items = move rem_items
+        o.payload = move rem_payload
+    }
+    drained.to_u32()
+}
+
+/// Size of a headless GPU window in points, and its scale in thousandths.
+@derive(Copy, Eq)
+priv struct GpuSize { w: u32, h: u32, scale: u32 }
+
+/// Generic host session wrapping `ui.web.Surface<Msg>`, optional headless GPU `ui.Window`,
+/// `HostVTable` state (wakeup, cursor, IME, clipboard, intrinsic bounds), and binary events.
+pub struct BridgeHost<Msg> {
+    pub surface: ui.web.Surface<Msg>
+    pub width: f32
+    pub height: f32
+    pub scale: f32
+    pub dark: bool
+    pub tier: u32
+    pub last_now_ns: u64 = 0u64
+    pub frame_seq: u32 = 0u32
+    pub outbox: EventOutbox = EventOutbox {}
+    pub pending_clipboard: Option<str> = .None
+    pub last_header: BridgeHeader = BridgeHeader {}
+    pub gpu_win: Option<ui.Window> = .None
+    pub gpu_bgra: Vec<u8> = []
+    pub gpu_pixel_w: u32 = 0u32
+    pub gpu_pixel_h: u32 = 0u32
+    /// What `gpu_win` was opened for.
+    priv gpu_size: Option<GpuSize> = .None
+    pub gpu_dirty: bool = true
+    /// The event of the current step scrolled something.
+    priv scrolled: bool = false
+    /// The Tab key of the current step left the surface.
+    priv tab_out: bool = false
+    /// The accessibility tree of the last header, packed when `a11y_rev` changes.
+    priv a11y_nodes: Vec<ui.engine.A11yNode> = []
+    priv a11y_removed: Vec<u64> = []
+    priv a11y_names: Vec<u8> = []
+    priv a11y_rev: u64 = 0xffffffffffffffffu64
+    /// Content size of the frame in `gpu_bgra`.
+    priv gpu_content_w: f32 = 0.0
+    priv gpu_content_h: f32 = 0.0
+    /// Separate scene and reusable frame buffer used only by `step_gpu_split` to measure `draw_pod`
+    /// with host fonts without overwriting `surface.win` or ping-ponging `TextMeasureCache`.
+    priv gpu_measure_win: Option<ui.Scene<Msg>> = .None
+    priv gpu_measure_dirty: bool = false
+    priv gpu_measure_fb: ui.engine.FrameBuffers
+    /// True when `surface.win` currently holds the `draw_gpu` tree from `step_gpu_split`.
+    pub last_draw_gpu: bool = false
+    /// What no headless GPU window could be opened for.
+    priv gpu_refused: Option<GpuSize> = .None
+    pub pixel_seq: u32 = 0u32
+    pub pending_resize: bool = false
+    pub last_rpc_reply: Vec<u8> = []
+}
+
+/// Open a new generic `BridgeHost<Msg>` in POD vector mode (zero OS window).
+/// `BridgeHost.configure` switches to the headless GPU target.
+pub fn BridgeHost.open<Msg>(
+    width: f32,
+    height: f32,
+    scale: f32,
+    reduced_motion: bool,
+) -> BridgeHost<Msg> {
+    let w = clamp_dim(width, 640.0)
+    let h = clamp_dim(height, 420.0)
+    let sc = if scale == scale && scale >= 0.5 && scale <= 4.0 { scale } else { 1.0 }
+    let surf = ui.web.Surface.open_with_capacity<Msg>(512u64, w, h, reduced_motion)
+    surf.win.set_pixel_scale(sc)
+    BridgeHost<Msg> {
+        surface: move surf
+        width: w
+        height: h
+        scale: sc
+        dark: false
+        tier: TIER_VECTOR_POD
+        gpu_measure_fb: ui.engine.FrameBuffers.empty()
+    }
+}
+
+/// Close any attached headless GPU window and release owned buffers.
+pub fn BridgeHost.close<Msg>(mut host: BridgeHost<Msg>) needs { ui.WindowHost } {
+    host.close_gpu()
+}
+
+/// Release the Tier 1 headless GPU window and pixel buffer (safe to call repeatedly).
+pub fn BridgeHost.close_gpu<Msg>(mut host: BridgeHost<Msg>) needs { ui.WindowHost } {
+    let old = std.mem.replace(mut host.gpu_win, Option<ui.Window>.None)
+    if old is .Some(sh) {
+        sh.close()
+    }
+    host.gpu_measure_win = .None
+    host.gpu_measure_fb = ui.engine.FrameBuffers.empty()
+    host.gpu_measure_dirty = true
+    host.close_pod()
+    host.gpu_dirty = true
+}
+
+/// Close a vector-only `BridgeHost<Msg>` without requiring `ui.WindowHost`.
+pub fn BridgeHost.close_pod<Msg>(mut host: BridgeHost<Msg>) {
+    host.gpu_bgra.clear()
+    host.gpu_pixel_w = 0u32
+    host.gpu_pixel_h = 0u32
+    host.gpu_size = .None
+}
+
+priv fn ensure_gpu_window<Msg>(mut host: BridgeHost<Msg>) -> bool needs { ui.WindowHost } {
+    if host.tier != TIER_GPU_PIXELS {
+        host.close_gpu()
+        return false
+    }
+    // Headless targets have a 1x or 2x backing; the UI scale covers the rest, so a 1.25x or
+    // 1.5x display gets one rendered pixel per screen pixel.
+    let retina = host.scale * 1000.0 > ui.UI_SCALE_MAX_MILLI.to_f32()
+    let backing: ui.BackingScale = if retina { .Retina2x } else { .Scale1x }
+    let target_scale = (host.scale * 1000.0 + 0.5).to_u32()
+    let ui_milli = std.num.clamp<u64>(
+        if retina { target_scale.to_u64() / 2u64 } else { target_scale.to_u64() },
+        ui.UI_SCALE_MIN_MILLI,
+        ui.UI_SCALE_MAX_MILLI,
+    )
+    let size = GpuSize {
+        w: std.num.max<u32>(1u32, (host.width + 0.5).to_u32())
+        h: std.num.max<u32>(1u32, (host.height + 0.5).to_u32())
+        scale: target_scale
+    }
+    let open = if host.gpu_win is .Some(sh) { sh.is_open() } else { false }
+    if !open || host.gpu_size != .Some(size) {
+        if host.gpu_refused == .Some(size) { return false }
+        host.close_gpu()
+        let theme: ui.tokens.Theme = if host.dark { .Dark } else { .Light }
+        let opened = ui.Window.open(size.w.to_f32(), size.h.to_f32(), "blood_bridge", theme, ui.SurfaceMode.Headless { scale: backing })
+        if !opened.is_open() {
+            // The host shows the vector planes instead. Try again when the size changes.
+            host.gpu_refused = .Some(size)
+            return false
+        }
+        if ui_milli != 1000u64 { let _ = opened.set_ui_scale(ui_milli) }
+        let dim = opened.pixel_size()
+        host.gpu_pixel_w = dim.w
+        host.gpu_pixel_h = dim.h
+        host.gpu_size = .Some(size)
+        let total_bytes = dim.w.to_u64() * dim.h.to_u64() * 4u64
+        host.gpu_bgra = Vec.filled<u8>(total_bytes, 0u8)
+        host.gpu_win = .Some(move opened)
+        host.gpu_dirty = true
+    }
+    true
+}
+
+/// Switch between `TIER_VECTOR_POD` (0) and `TIER_GPU_PIXELS` (1), updating dark/scale hints.
+pub fn BridgeHost.configure<Msg>(
+    mut host: BridgeHost<Msg>,
+    dark: bool,
+    scale: f32,
+    tier: u32,
+) {
+    let sc = if scale == scale && scale >= 0.5 && scale <= 4.0 { scale } else { host.scale }
+    let norm_tier = if tier == TIER_GPU_PIXELS { TIER_GPU_PIXELS } else { TIER_VECTOR_POD }
+    if host.dark != dark || host.scale != sc || host.tier != norm_tier {
+        host.dark = dark
+        host.scale = sc
+        host.tier = norm_tier
+        host.surface.win.set_pixel_scale(sc)
+        host.surface.shell.core.theme = if dark { .Dark } else { .Light }
+        host.invalidate()
+    }
+}
+
+/// Redraw on the next step, in both tiers. Call it after changing the model outside `step` or `edit`.
+pub fn BridgeHost.invalidate<Msg>(mut host: BridgeHost<Msg>) {
+    host.surface.win.invalidate()
+    host.gpu_measure_dirty = true
+    host.gpu_dirty = true
+}
+
+/// Resize the logical surface viewport in points.
+pub fn BridgeHost.resize<Msg>(mut host: BridgeHost<Msg>, width: f32, height: f32) {
+    let w = clamp_dim(width, host.width)
+    let h = clamp_dim(height, host.height)
+    if w != host.width || h != host.height {
+        host.width = w
+        host.height = h
+        host.pending_resize = true
+        host.invalidate()
+    }
+}
+
+/// Push host OS clipboard text into Blood's scene clipboard (e.g. before Paste).
+pub fn BridgeHost.set_clipboard<Msg>(mut host: BridgeHost<Msg>, text: str) {
+    host.surface.win.clipboard = text.clone()
+    host.surface.win.clipboard_dirty = false
+}
+
+/// Take pending clipboard text written by Blood's scene (Copy/Cut), clearing the dirty bit.
+pub fn BridgeHost.take_clipboard<Msg>(mut host: BridgeHost<Msg>) -> Option<str> {
+    let prev = std.mem.replace(mut host.pending_clipboard, Option<str>.None)
+    if prev is .Some(s) {
+        return .Some(move s)
+    }
+    if host.surface.win.clipboard_dirty {
+        host.surface.win.clipboard_dirty = false
+        return .Some(host.surface.win.clipboard.clone())
+    }
+    .None
+}
+
+/// Update active host IME preedit/marked text on the currently focused Blood field.
+pub fn BridgeHost.set_preedit<Msg>(
+    mut host: BridgeHost<Msg>,
+    utf8: [u8],
+    cursor_start: u32,
+    cursor_end: u32,
+) -> bool {
+    let fid = host.surface.win.eph.focus
+    if fid.is_none() { return false }
+    let changed = host.surface.win.eph.set_preedit(fid, utf8, cursor_start, cursor_end)
+    if changed {
+        host.invalidate()
+    }
+    changed
+}
+
+/// Clear active host IME preedit text.
+pub fn BridgeHost.clear_preedit<Msg>(mut host: BridgeHost<Msg>) -> bool {
+    let cleared = host.surface.win.eph.clear_preedit()
+    if cleared {
+        host.invalidate()
+    }
+    cleared
+}
+
+/// Non-destructive clipboard copy: copies pending clipboard bytes into `out` and
+/// returns the exact required byte length. Only clears `pending_clipboard` once
+/// the full UTF-8 string fits into `out` so a short buffer never truncates or splits UTF-8.
+pub fn BridgeHost.copy_clipboard<Msg>(mut host: BridgeHost<Msg>, mut out: [u8]) -> u32 {
+    if host.pending_clipboard is .None && host.surface.win.clipboard_dirty {
+        host.pending_clipboard = .Some(host.surface.win.clipboard.clone())
+        host.surface.win.clipboard_dirty = false
+    }
+    let copied_str = match host.pending_clipboard {
+        .Some(s) => s.clone()
+        .None => return 0u32
+    }
+    let raw = std.bytes.of_str(copied_str)
+    let needed = raw.len()
+    if out.len() < needed {
+        return needed.to_u32()
+    }
+    for i in 0..needed {
+        out[i] = raw[i]
+    }
+    host.pending_clipboard = .None
+    needed.to_u32()
+}
+
+/// Infer OS pointer cursor from hovered Blood control / editable field semantics.
+/// Guards against disabled/read-only controls and full-viewport modal backdrop buttons.
+priv fn infer_cursor<Msg>(s: ui.web.Surface<Msg>, view_w: f32, view_h: f32) -> u32 {
+    let hid = s.win.hovered()
+    if hid.is_none() { return CURSOR_DEFAULT }
+    if s.win.a11y.node(hid) is .Some(sem) {
+        if (sem.flags & ui.DISABLED) != 0u8 || (sem.flags & ui.READ_ONLY) != 0u8 {
+            return CURSOR_DEFAULT
+        }
+        // Full-viewport backdrop buttons should keep the default arrow cursor.
+        for ctrl in s.controls {
+            if ctrl.id == hid.bits
+                && ctrl.w >= view_w - 2.0
+                && ctrl.h >= view_h - 2.0
+                && sem.role == ui.engine.Role.Button
+            {
+                return CURSOR_DEFAULT
+            }
+        }
+        return match sem.role {
+            .TextField => CURSOR_TEXT
+            .Button | .Switch | .RadioButton | .ListItem => CURSOR_POINTER
+            _ => CURSOR_DEFAULT
+        }
+    }
+    for f in s.win.slab.v.fields {
+        let idx = f.node.to_u64()
+        if idx < s.win.slab.v.decl.id.len() && s.win.slab.v.decl.id[idx] == hid {
+            return if f.read_only { CURSOR_DEFAULT } else { CURSOR_TEXT }
+        }
+    }
+    CURSOR_DEFAULT
+}
+
+priv fn clipped_extent(rx: f32, ry: f32, rw: f32, rh: f32, clip: [f32; 4]) -> (f32, f32) {
+    let x0 = rx
+    let y0 = ry
+    let x1 = rx + rw
+    let y1 = ry + rh
+    if clip[2u64] > 0.0 && clip[3u64] > 0.0 {
+        let cx0 = clip[0u64]
+        let cy0 = clip[1u64]
+        let cx1 = cx0 + clip[2u64]
+        let cy1 = cy0 + clip[3u64]
+        if cx0 > x0 { x0 = cx0 }
+        if cy0 > y0 { y0 = cy0 }
+        if cx1 < x1 { x1 = cx1 }
+        if cy1 < y1 { y1 = cy1 }
+        if x1 <= x0 || y1 <= y0 { return (0.0, 0.0) }
+    }
+    (if x1 > 0.0 { x1 } else { 0.0 }, if y1 > 0.0 { y1 } else { 0.0 })
+}
+
+priv fn resolve_run_clip(run: ui.engine.TextRun, fb: ui.engine.FrameBuffers) -> [f32; 4] {
+    let clip_raw = std.simd.f32x4.to_array(run.clip)
+    if (run.align & ui.engine.RUN_CLIP_INDEX) != 0u8 {
+        let clips = fb.clips
+        let slot = std.f32.to_bits(clip_raw[0u64])
+        if slot != 0xFFFF_FFFFu32 && slot.to_u64() < clips.len() {
+            let cr = std.simd.f32x4.to_array(clips[slot.to_u64()].rect)
+            return sanitize_clip(cr[0u64], cr[1u64], cr[2u64], cr[3u64])
+        }
+        return [0.0, 0.0, 0.0, 0.0]
+    }
+    sanitize_clip(clip_raw[0u64], clip_raw[1u64], clip_raw[2u64], clip_raw[3u64])
+}
+
+/// Compute the intrinsic bounding box `(max_x, max_y)` of painted base-layer primitives
+/// for host `measure()` so opening a dropdown/popover/tooltip overlay does not reflow
+/// inline sibling layouts, scroll overscan never inflates bounds past its clip rect,
+/// vector/slot-only widgets report their true extent, and overlay-only surfaces report `(0, 0)`.
+priv fn measure_scene_bounds(fb: ui.engine.FrameBuffers, surfaces: [ui.engine.SurfacePlacement]) -> (f32, f32) {
+    let base_x: f32 = 0.0
+    let base_y: f32 = 0.0
+    let quads = fb.quads
+    let clips = fb.clips
+    for i in 0..quads.len() {
+        let q = quads[i]
+        if (q.flags & ui.engine.QUAD_OVERLAY) != 0u32 { continue }
+        let r = std.simd.f32x4.to_array(q.rect)
+        let clip_raw = std.simd.f32x4.to_array(q.clip)
+        let clip = sanitize_clip(clip_raw[0u64], clip_raw[1u64], clip_raw[2u64], clip_raw[3u64])
+        if (q.flags & 32u32) != 0u32 {
+            let slot = (q.flags >> 16u32).to_u64()
+            if slot < clips.len() {
+                let cr = std.simd.f32x4.to_array(clips[slot].rect)
+                clip = sanitize_clip(cr[0u64], cr[1u64], cr[2u64], cr[3u64])
+            }
+        }
+        let (ex, ey) = clipped_extent(finite_or_zero(r[0u64]), finite_or_zero(r[1u64]), finite_or_zero(r[2u64]), finite_or_zero(r[3u64]), clip)
+        if ex > base_x { base_x = ex }
+        if ey > base_y { base_y = ey }
+    }
+    let runs = fb.runs
+    for i in 0..runs.len() {
+        let run = runs[i]
+        if (run.align & ui.engine.RUN_OVERLAY) != 0u8 { continue }
+        let r = std.simd.f32x4.to_array(run.rect)
+        let clip = resolve_run_clip(run, fb)
+        let (ex, ey) = clipped_extent(finite_or_zero(r[0u64]), finite_or_zero(r[1u64]), finite_or_zero(r[2u64]), finite_or_zero(r[3u64]), clip)
+        if ex > base_x { base_x = ex }
+        if ey > base_y { base_y = ey }
+    }
+    let tris = fb.tris
+    for i in 0..tris.len() {
+        let tr = tris[i]
+        let meta = std.simd.u32x4.to_array(tr.meta)
+        if (meta[1u64] & ui.engine.QUAD_OVERLAY) != 0u32 { continue }
+        let a = std.simd.f32x2.to_array(tr.a)
+        let b = std.simd.f32x2.to_array(tr.b)
+        let c = std.simd.f32x2.to_array(tr.c)
+        let ax = finite_or_zero(a[0u64])
+        let ay = finite_or_zero(a[1u64])
+        let bx = finite_or_zero(b[0u64])
+        let by = finite_or_zero(b[1u64])
+        let cx = finite_or_zero(c[0u64])
+        let cy = finite_or_zero(c[1u64])
+        let min_x = std.f32.min(ax, std.f32.min(bx, cx))
+        let min_y = std.f32.min(ay, std.f32.min(by, cy))
+        let max_x = std.f32.max(ax, std.f32.max(bx, cx))
+        let max_y = std.f32.max(ay, std.f32.max(by, cy))
+        let clip: [f32; 4] = [0.0, 0.0, 0.0, 0.0]
+        if meta[0u64] != 0xFFFF_FFFFu32 {
+            let slot = meta[0u64].to_u64()
+            if slot < clips.len() {
+                let cr = std.simd.f32x4.to_array(clips[slot].rect)
+                clip = sanitize_clip(cr[0u64], cr[1u64], cr[2u64], cr[3u64])
+            }
+        }
+        let (ex, ey) = clipped_extent(min_x, min_y, max_x - min_x, max_y - min_y, clip)
+        if ex > base_x { base_x = ex }
+        if ey > base_y { base_y = ey }
+    }
+    let strokes = fb.strokes
+    for i in 0..strokes.len() {
+        let st = strokes[i]
+        let meta = std.simd.u32x4.to_array(st.meta)
+        if (meta[2u64] & ui.engine.QUAD_OVERLAY) != 0u32 { continue }
+        let ctrl = std.simd.f32x4.to_array(st.ctrl)
+        let end_w = std.simd.f32x4.to_array(st.end_w)
+        let hw = finite_or_zero(end_w[2u64])
+        let kind = meta[3u64]
+        let min_x: f32 = 0.0
+        let min_y: f32 = 0.0
+        let max_x: f32 = 0.0
+        let max_y: f32 = 0.0
+        if kind == 2u32 {
+            let cx = finite_or_zero(ctrl[0u64])
+            let cy = finite_or_zero(ctrl[1u64])
+            let rad = std.f32.max(finite_or_zero(end_w[0u64]), 0.0) + hw
+            min_x = cx - rad
+            min_y = cy - rad
+            max_x = cx + rad
+            max_y = cy + rad
+        } else if kind == 1u32 {
+            let x0 = finite_or_zero(ctrl[0u64])
+            let y0 = finite_or_zero(ctrl[1u64])
+            let x1 = finite_or_zero(ctrl[2u64])
+            let y1 = finite_or_zero(ctrl[3u64])
+            let x2 = finite_or_zero(end_w[0u64])
+            let y2 = finite_or_zero(end_w[1u64])
+            min_x = std.f32.min(x0, std.f32.min(x1, x2)) - hw
+            min_y = std.f32.min(y0, std.f32.min(y1, y2)) - hw
+            max_x = std.f32.max(x0, std.f32.max(x1, x2)) + hw
+            max_y = std.f32.max(y0, std.f32.max(y1, y2)) + hw
+        } else {
+            let x0 = finite_or_zero(ctrl[0u64])
+            let y0 = finite_or_zero(ctrl[1u64])
+            let x1 = finite_or_zero(ctrl[2u64])
+            let y1 = finite_or_zero(ctrl[3u64])
+            min_x = std.f32.min(x0, x1) - hw
+            min_y = std.f32.min(y0, y1) - hw
+            max_x = std.f32.max(x0, x1) + hw
+            max_y = std.f32.max(y0, y1) + hw
+        }
+        let clip: [f32; 4] = [0.0, 0.0, 0.0, 0.0]
+        if meta[0u64] != 0xFFFF_FFFFu32 {
+            let slot = meta[0u64].to_u64()
+            if slot < clips.len() {
+                let cr = std.simd.f32x4.to_array(clips[slot].rect)
+                clip = sanitize_clip(cr[0u64], cr[1u64], cr[2u64], cr[3u64])
+            }
+        }
+        let (ex, ey) = clipped_extent(min_x, min_y, max_x - min_x, max_y - min_y, clip)
+        if ex > base_x { base_x = ex }
+        if ey > base_y { base_y = ey }
+    }
+    for i in 0..surfaces.len() {
+        let sf = surfaces[i]
+        if !sf.visible || sf.overlay { continue }
+        let clip = sanitize_clip(sf.clip.x, sf.clip.y, sf.clip.w, sf.clip.h)
+        let (ex, ey) = clipped_extent(finite_or_zero(sf.rect.x), finite_or_zero(sf.rect.y), finite_or_zero(sf.rect.w), finite_or_zero(sf.rect.h), clip)
+        if ex > base_x { base_x = ex }
+        if ey > base_y { base_y = ey }
+    }
+    (base_x, base_y)
+}
+
+priv fn measure_content_bounds<Msg>(s: ui.web.Surface<Msg>) -> (f32, f32) {
+    measure_scene_bounds(s.shell.core.fb, s.win.surfaces())
+}
+
+priv fn clamp_u32(v: u64) -> u32 {
+    if v > 0xFFFF_FFFFu64 { 0xFFFF_FFFFu32 } else { v.to_u32() }
+}
+
+/// True when a visible semantic `Role.Dialog` node sits inside an active modal backdrop.
+priv fn has_active_modal_dialog<Msg>(win: ui.Scene<Msg>) -> bool {
+    let n = shown_end(win)
+    if n == 0u64 { return false }
+    let decl = win.slab.v.decl
+    let shown = win.slab.shown
+    let k = 0u64
+    while k < n {
+        if ui.engine.modal_backdrop_cover(decl, shown, k) is .None {
+            k = k + 1u64
+            continue
+        }
+        let end = std.num.min<u64>(decl.end[k].to_u64(), n)
+        for i in k..end {
+            let a = shown.alpha[i]
+            if !std.f32.is_finite(a) || !(a > 0.0) { continue }
+            let id = decl.id[i]
+            if shown.id[i] != id { continue }
+            if win.a11y.node(id) is .Some(sem) && sem.role is .Dialog {
+                return true
+            }
+        }
+        k = if end > k { end } else { k + 1u64 }
+    }
+    false
+}
+
+priv fn capture_clipboard<Msg>(mut host: BridgeHost<Msg>) {
+    if host.surface.win.clipboard_dirty {
+        host.pending_clipboard = .Some(host.surface.win.clipboard.clone())
+        host.surface.win.clipboard_dirty = false
+    }
+}
+
+/// Build the 48-word `BridgeHeader` directly from `host.surface` after a step.
+priv fn build_header<Msg>(
+    mut host: BridgeHost<Msg>,
+    gpu_ready: bool,
+) -> BridgeHeader {
+    capture_clipboard(mut host)
+    let quit = host.surface.win.quit
+    let flags: u32 = 0u32
+    let deadline_ns: u64 = 0u64
+    let focus_id: u64 = 0u64
+    let focus_rev: u64 = 0u64
+    let anchor: u32 = 0u32
+    let caret: u32 = 0u32
+    let focus_value_at: u32 = 0u32
+    let focus_value_len: u32 = 0u32
+    if quit {
+        flags = flags | FLAG_QUIT
+    } else {
+        let eph = host.surface.win.eph
+        let focus = eph.focus
+        focus_id = focus.bits
+        if host.surface.win.slab.shown.focus_anchor != ui.NO_NODE { flags = flags | FLAG_RING }
+        if has_active_modal_dialog(host.surface.win) { flags = flags | FLAG_MODAL }
+        let decl = host.surface.win.slab.v.decl
+        let focus_editable = false
+        let focus_node = ui.NO_NODE
+        let focus_val_len: u32 = 0u32
+        for field in host.surface.win.slab.v.fields {
+            if field.kind is .MultiLine { continue }
+            let node = field.node.to_u64()
+            if node >= decl.id.len() || decl.id[node] != focus { continue }
+            focus_rev = field.text_rev
+            anchor = clamp_u32(field.selection.anchor)
+            caret = clamp_u32(field.selection.caret)
+            if !field.read_only {
+                focus_editable = true
+                focus_node = field.node
+                focus_val_len = field.value_len
+                let most = field.value_len
+                if eph.selection is .Some(sel) && sel.field == field.id {
+                    anchor = std.num.min<u32>(sel.anchor, most)
+                    caret = std.num.min<u32>(sel.head, most)
+                } else if eph.caret is .Some(c) && c.field == field.id {
+                    let at = std.num.min<u32>(c.at, most)
+                    anchor = at
+                    caret = at
+                }
+            }
+            break
+        }
+        if focus_editable && !focus.is_none() {
+            let focus_in_controls = for ctrl in host.surface.controls {
+                if ctrl.id == focus.bits { break true }
+            } else {
+                false
+            }
+            if !focus_in_controls {
+                if host.surface.win.field_route(focus) is .Some(fr) && fr.kind is .SingleLine {
+                    if focus_val_len == 0u32 {
+                        flags = flags | FLAG_HAS_FOCUS_VALUE
+                    } else {
+                        let node = focus_node.to_u64()
+                        if node < decl.text_at.len() {
+                            let at = decl.text_at[node]
+                            let at64 = at.to_u64()
+                            let len64 = focus_val_len.to_u64()
+                            let bytes_len = decl.bytes.len()
+                            if at64 <= bytes_len && len64 <= bytes_len - at64 {
+                                flags = flags | FLAG_HAS_FOCUS_VALUE
+                                focus_value_at = at
+                                focus_value_len = focus_val_len
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        match host.surface.wakeup() {
+            .Idle => ()
+            .At { deadline_ns: due } => {
+                flags = flags | FLAG_BUSY | FLAG_HAS_DEADLINE
+                deadline_ns = due
+            }
+            .Now => {
+                flags = flags | FLAG_BUSY | FLAG_ANIMATING
+            }
+        }
+    }
+    if host.pending_clipboard.is_some() {
+        flags = flags | FLAG_CLIPBOARD_DIRTY
+    }
+    let ime = host.surface.shell.core.ime_cursor
+    if ime.active != 0u32 {
+        flags = flags | FLAG_IME_ACTIVE
+    }
+    if host.surface.shell.core.cancel_ime {
+        flags = flags | FLAG_IME_CANCEL
+        host.surface.shell.core.cancel_ime = false
+    }
+    if gpu_ready && host.gpu_pixel_w > 0u32 && host.gpu_pixel_h > 0u32 {
+        flags = flags | FLAG_GPU_PIXELS_READY
+    }
+    if host.dark {
+        flags = flags | FLAG_DARK
+    }
+    if host.scrolled {
+        flags = flags | FLAG_SCROLLED
+    }
+    if host.tab_out {
+        flags = flags | FLAG_TAB_OUT
+    }
+    if !quit && popup_backdrop(host) is .Some {
+        flags = flags | FLAG_POPUP
+    }
+    let (cw, ch) = if gpu_ready { (host.gpu_content_w, host.gpu_content_h) } else { measure_content_bounds(host.surface) }
+    host.frame_seq += 1u32
+    let fb = host.surface.shell.core.fb
+    let text_len = if fb.text.len() > 0u64 { fb.text.len() } else { host.surface.win.slab.v.decl.bytes.len() }
+    if host.a11y_rev != host.surface.win.a11y.diffs {
+        host.a11y_rev = host.surface.win.a11y.diffs
+        let _ = host.surface.win.a11y.pack_full(mut host.a11y_nodes, mut host.a11y_removed, mut host.a11y_names)
+    }
+    let out = BridgeHeader {
+        flags
+        quads: fb.quads.len().to_u32()
+        tris: fb.tris.len().to_u32()
+        strokes: fb.strokes.len().to_u32()
+        runs: fb.runs.len().to_u32()
+        clips: fb.clips.len().to_u32()
+        a11y: host.a11y_nodes.len().to_u32()
+        slots: host.surface.surfaces.len().to_u32()
+        text_bytes: text_len.to_u32()
+        name_bytes: host.a11y_names.len().to_u32()
+        events: host.outbox.items.len().to_u32()
+        event_bytes: host.outbox.payload.len().to_u32()
+        events_dropped: host.outbox.dropped
+        glass_layers: fb.glass_layers.to_u32()
+        glyph_layers: fb.glyph_layers.to_u32()
+        pixel_w: if gpu_ready { host.gpu_pixel_w } else { 0u32 }
+        pixel_h: if gpu_ready { host.gpu_pixel_h } else { 0u32 }
+        pixel_bytes: if gpu_ready { host.gpu_bgra.len().to_u32() } else { 0u32 }
+        pixel_format: if gpu_ready { PIXEL_FMT_BGRA8 } else { PIXEL_FMT_NONE }
+        wakeup_deadline_ns: deadline_ns
+        cursor_kind: infer_cursor(host.surface, host.width, host.height)
+        focus_id
+        focus_rev
+        selection_anchor: anchor
+        selection_caret: caret
+        ime_x: finite_or_zero(ime.x)
+        ime_y: finite_or_zero(ime.y)
+        ime_w: finite_or_zero(ime.w)
+        ime_h: finite_or_zero(ime.h)
+        ime_sel_start: ime.sel_start
+        ime_sel_end: ime.sel_end
+        content_w: cw
+        content_h: ch
+        focus_value_at
+        focus_value_len
+        frame_seq: host.frame_seq
+        pixel_seq: if gpu_ready { host.pixel_seq } else { 0u32 }
+    }
+    host.last_header = move out
+    host.last_header
+}
+
+// ---------------------------------------------------------------------------
+// Proportional Tier 2 POD text metrics (`PodText`, zero alloc, effect-free)
+// ---------------------------------------------------------------------------
+// Exact design-unit vertical metrics & ASCII 32..126 per-em advances from
+// Windows DirectWrite `Segoe UI Variable Text` (weights 300/400/500/600/700)
+// and `Cascadia Mono` (upm = 2048), eliminating `ui.OutlineText` fixed-width
+// layout distortion in Tier 2 vector POD surfaces without opening an OS window
+// or GPU device.
+
+priv const POD_SANS_ASCENT: f32 = 2210.0 / 2048.0
+priv const POD_SANS_LINE: f32 = 2724.0 / 2048.0
+priv const POD_SANS_CAP: f32 = 1434.0 / 2048.0
+
+priv const POD_MONO_ASCENT: f32 = 1900.0 / 2048.0
+priv const POD_MONO_LINE: f32 = 2380.0 / 2048.0
+priv const POD_MONO_CAP: f32 = 1420.0 / 2048.0
+priv const POD_MONO_ADV: f32 = 1200.0 / 2048.0
+
+priv const POD_ADV_REGULAR: [f32; 95] = [
+    0.2739, 0.2842, 0.3921, 0.5908, 0.5391, 0.8184, 0.8003, 0.2300,
+    0.3018, 0.3018, 0.4170, 0.6841, 0.2168, 0.3999, 0.2168, 0.3896,
+    0.5391, 0.3789, 0.5391, 0.5391, 0.5391, 0.5391, 0.5391, 0.5391,
+    0.5391, 0.5391, 0.2168, 0.2168, 0.6841, 0.6841, 0.6841, 0.4482,
+    0.9551, 0.6450, 0.5732, 0.6191, 0.7012, 0.5059, 0.4883, 0.6860,
+    0.7100, 0.2661, 0.3569, 0.5801, 0.4707, 0.8979, 0.7480, 0.7539,
+    0.5601, 0.7539, 0.5981, 0.5312, 0.5239, 0.6870, 0.6211, 0.9341,
+    0.5898, 0.5527, 0.5703, 0.3018, 0.3789, 0.3018, 0.6841, 0.4150,
+    0.2681, 0.5088, 0.5879, 0.4619, 0.5889, 0.5229, 0.3130, 0.5889,
+    0.5659, 0.2422, 0.2422, 0.4971, 0.2422, 0.8613, 0.5659, 0.5859,
+    0.5879, 0.5889, 0.3477, 0.4243, 0.3389, 0.5659, 0.4790, 0.7227,
+    0.4590, 0.4839, 0.4521, 0.3018, 0.2393, 0.3018, 0.6841,
+]
+
+priv const POD_ADV_MEDIUM: [f32; 95] = [
+    0.2744, 0.2939, 0.4150, 0.5913, 0.5474, 0.8296, 0.7578, 0.2441,
+    0.3169, 0.3169, 0.4258, 0.6895, 0.2290, 0.4009, 0.2290, 0.4019,
+    0.5474, 0.3916, 0.5474, 0.5474, 0.5576, 0.5474, 0.5488, 0.5376,
+    0.5474, 0.5488, 0.2290, 0.2290, 0.6895, 0.6895, 0.6895, 0.4463,
+    0.9551, 0.6582, 0.5889, 0.6201, 0.7095, 0.5117, 0.4956, 0.6919,
+    0.7227, 0.2788, 0.3770, 0.5957, 0.4800, 0.9111, 0.7578, 0.7549,
+    0.5723, 0.7549, 0.6104, 0.5381, 0.5381, 0.6953, 0.6313, 0.9502,
+    0.6045, 0.5649, 0.5786, 0.3169, 0.3921, 0.3169, 0.6895, 0.4150,
+    0.2783, 0.5156, 0.5952, 0.4663, 0.5957, 0.5273, 0.3291, 0.5957,
+    0.5742, 0.2520, 0.2520, 0.5112, 0.2520, 0.8735, 0.5747, 0.5918,
+    0.5952, 0.5957, 0.3589, 0.4277, 0.3501, 0.5747, 0.4932, 0.7397,
+    0.4800, 0.4961, 0.4585, 0.3169, 0.2588, 0.3169, 0.6895,
+]
+
+priv const POD_ADV_SEMIBOLD: [f32; 95] = [
+    0.2749, 0.3037, 0.4375, 0.5913, 0.5552, 0.8403, 0.7153, 0.2583,
+    0.3320, 0.3320, 0.4341, 0.6943, 0.2412, 0.4019, 0.2412, 0.4136,
+    0.5552, 0.4043, 0.5552, 0.5552, 0.5762, 0.5552, 0.5581, 0.5361,
+    0.5552, 0.5581, 0.2412, 0.2412, 0.6943, 0.6943, 0.6943, 0.4438,
+    0.9546, 0.6714, 0.6040, 0.6211, 0.7173, 0.5176, 0.5024, 0.6973,
+    0.7354, 0.2915, 0.3965, 0.6108, 0.4888, 0.9243, 0.7671, 0.7559,
+    0.5845, 0.7559, 0.6226, 0.5444, 0.5518, 0.7031, 0.6416, 0.9658,
+    0.6191, 0.5771, 0.5869, 0.3320, 0.4048, 0.3320, 0.6943, 0.4150,
+    0.2886, 0.5220, 0.6025, 0.4702, 0.6025, 0.5312, 0.3447, 0.6025,
+    0.5820, 0.2612, 0.2612, 0.5249, 0.2612, 0.8857, 0.5835, 0.5972,
+    0.6025, 0.6025, 0.3701, 0.4312, 0.3613, 0.5835, 0.5073, 0.7563,
+    0.5010, 0.5083, 0.4644, 0.3320, 0.2783, 0.3320, 0.6943,
+]
+
+priv const POD_ADV_BOLD: [f32; 95] = [
+    0.2759, 0.3271, 0.4932, 0.5923, 0.5752, 0.8672, 0.8496, 0.2930,
+    0.3691, 0.3691, 0.4551, 0.7070, 0.2710, 0.4043, 0.2710, 0.4434,
+    0.5752, 0.4351, 0.5752, 0.5752, 0.5752, 0.5752, 0.5752, 0.5752,
+    0.5752, 0.5752, 0.2710, 0.2710, 0.7070, 0.7070, 0.7070, 0.4380,
+    0.9541, 0.7031, 0.6411, 0.6240, 0.7373, 0.5322, 0.5200, 0.7109,
+    0.7661, 0.3169, 0.4453, 0.6489, 0.5112, 0.9570, 0.7900, 0.7583,
+    0.6143, 0.7583, 0.6528, 0.5605, 0.5859, 0.7231, 0.6670, 1.0049,
+    0.6553, 0.6069, 0.6069, 0.3691, 0.4360, 0.3691, 0.7070, 0.4150,
+    0.3140, 0.5381, 0.6201, 0.4800, 0.6191, 0.5410, 0.3833, 0.6191,
+    0.6021, 0.2842, 0.2842, 0.5591, 0.2842, 0.9160, 0.6050, 0.6113,
+    0.6201, 0.6191, 0.3979, 0.4399, 0.3892, 0.6050, 0.5420, 0.7974,
+    0.5522, 0.5381, 0.4790, 0.3691, 0.3262, 0.3691, 0.7070,
+]
+
+priv const POD_ADV_LIGHT: [f32; 95] = [
+    0.2739, 0.2842, 0.3350, 0.6040, 0.5151, 0.7842, 0.6968, 0.2139,
+    0.2822, 0.2822, 0.4058, 0.6499, 0.2222, 0.3979, 0.2222, 0.3662,
+    0.5151, 0.3687, 0.5151, 0.5151, 0.5308, 0.5151, 0.5151, 0.4990,
+    0.5151, 0.5151, 0.2222, 0.2222, 0.6499, 0.6499, 0.6499, 0.4302,
+    0.9438, 0.6289, 0.5439, 0.6211, 0.6738, 0.5000, 0.4648, 0.6680,
+    0.6768, 0.2280, 0.3242, 0.5269, 0.4580, 0.8330, 0.7090, 0.7612,
+    0.5439, 0.7539, 0.5552, 0.4971, 0.5112, 0.6479, 0.6040, 0.8950,
+    0.5630, 0.5400, 0.5698, 0.2822, 0.3662, 0.2822, 0.6499, 0.4150,
+    0.2480, 0.4941, 0.5601, 0.4438, 0.5601, 0.5049, 0.2759, 0.5601,
+    0.5352, 0.2051, 0.2051, 0.4438, 0.2051, 0.8218, 0.5352, 0.5610,
+    0.5601, 0.5601, 0.3301, 0.3882, 0.2969, 0.5352, 0.4531, 0.6768,
+    0.4209, 0.4531, 0.4639, 0.2822, 0.2261, 0.2822, 0.6499,
+]
+
+@derive(Copy)
+priv struct PodText {}
+
+priv fn pod_is_mono(face: u8) -> bool {
+    face == ui.FACE_MONO || face == ui.FACE_TABULAR_MONO
+}
+
+priv fn pod_clamp_span(n: u64, at: u32, len: u32) -> (u64, u64) {
+    let raw_from = at.to_u64()
+    let from = if raw_from <= n { raw_from } else { n }
+    let rem = n - from
+    let take = if len.to_u64() <= rem { len.to_u64() } else { rem }
+    (from, from + take)
+}
+
+priv fn pod_ascii_em(face: u8, idx: u64) -> f32 {
+    if face == ui.FACE_MEDIUM {
+        POD_ADV_MEDIUM[idx]
+    } else if face == ui.FACE_SEMIBOLD {
+        POD_ADV_SEMIBOLD[idx]
+    } else if face == ui.FACE_BOLD {
+        POD_ADV_BOLD[idx]
+    } else if face == ui.FACE_LIGHT {
+        POD_ADV_LIGHT[idx]
+    } else {
+        POD_ADV_REGULAR[idx]
+    }
+}
+
+priv fn pod_scalar_advance(bytes: [u8], pos: u64, to: u64, face: u8, em: f32, tracking: f32) -> f32 {
+    let c = bytes[pos]
+    if (c & 0xC0u8) == 0x80u8 { return 0.0 }
+    if pod_is_mono(face) {
+        if c == 9u8 { return (POD_MONO_ADV * em + tracking) * 4.0 }
+        if c < 32u8 { return 0.0 }
+        return POD_MONO_ADV * em + tracking
+    }
+    if c >= 32u8 && c <= 126u8 {
+        return pod_ascii_em(face, (c - 32u8).to_u64()) * em + tracking
+    }
+    if c == 9u8 {
+        return pod_ascii_em(face, 0u64) * em * 4.0 + tracking
+    }
+    if c < 32u8 { return 0.0 }
+    if c >= 0xF0u8 {
+        return 1.05 * em + tracking
+    }
+    if c == 0xE2u8 && pos + 2u64 < to && bytes[pos + 1u64] == 0x80u8 {
+        let b2 = bytes[pos + 2u64]
+        if b2 == 0x94u8 { return 1.0 * em + tracking }
+        if b2 == 0xA6u8 { return 0.73 * em + tracking }
+        if b2 == 0xA2u8 { return 0.40 * em + tracking }
+        return 0.56 * em + tracking
+    }
+    if c >= 0xE4u8 && c <= 0xE9u8 {
+        return 1.0 * em + tracking
+    }
+    if c >= 0xE0u8 {
+        return 0.62 * em + tracking
+    }
+    0.56 * em + tracking
+}
+
+priv fn pod_vertical(face: u8, em: f32) -> (f32, f32, f32) {
+    if pod_is_mono(face) {
+        (POD_MONO_LINE * em, POD_MONO_ASCENT * em, POD_MONO_CAP * em)
+    } else {
+        (POD_SANS_LINE * em, POD_SANS_ASCENT * em, POD_SANS_CAP * em)
+    }
+}
+
+priv fn pod_line_inset(pitch: f32, natural: f32, baseline: f32) -> f32 {
+    if natural <= 0.0 { return 0.0 }
+    let ratio = baseline / natural
+    let extra = pitch - natural
+    extra * (if extra >= 0.0 { ratio } else { 1.0 - ratio })
+}
+
+priv fn pod_set_lines(f: ui.Font, m: ui.engine.GlyphMetrics, lines: u64) -> ui.engine.GlyphMetrics {
+    if !(f.line_height > 0.0) { return m }
+    let natural = m.h / std.num.max<u64>(1u64, lines).to_f32()
+    let raw_lh = if std.f32.is_finite(f.line_height) && f.line_height > 0.0 { f.line_height } else { 0.0 }
+    let pitch = std.f32.round(std.num.min<f32>(raw_lh, 255.9375) * 16.0) / 16.0
+    let base = if f.trim_line_height || natural <= 0.0 { m.base } else { m.base + pod_line_inset(pitch, natural, m.base) }
+    ui.engine.GlyphMetrics { h: f.block_height(natural, lines), base, ..m }
+}
+
+priv fn pod_flush_word(
+    mut cur_w: f32,
+    mut widest: f32,
+    mut lines: u64,
+    mut sp_count: u64,
+    sp_adv: f32,
+    word_w: f32,
+    limit: f32,
+) {
+    if word_w <= 0.0 { return }
+    let sp_w = sp_adv * sp_count.to_f32()
+    if sp_count > 0u64 {
+        if cur_w + sp_w + word_w <= limit {
+            cur_w = cur_w + sp_w
+            sp_count = 0u64
+        } else {
+            if cur_w > widest { widest = cur_w }
+            lines += 1u64
+            let rem = sp_count - 1u64
+            cur_w = sp_adv * rem.to_f32()
+            sp_count = 0u64
+        }
+    }
+    if cur_w > 0.0 && cur_w + word_w > limit {
+        if cur_w > widest { widest = cur_w }
+        lines += 1u64
+        cur_w = 0.0
+    }
+    cur_w = cur_w + word_w
+}
+
+impl ui.engine.TextSystem for PodText {
+    fn line(t: PodText, font: ui.Font, bytes: Vec<u8>, at: u32, len: u32) -> ui.engine.GlyphMetrics {
+        let _ = t
+        let em = font.effective_pt()
+        let (line_h, ascent, cap) = pod_vertical(font.face, em)
+        if !(em > 0.0) {
+            return pod_set_lines(font, ui.engine.GlyphMetrics { w: 0.0, h: 0.0, base: 0.0, cap: 0.0 }, 1u64)
+        }
+        let tracking = if std.f32.is_finite(font.letter_spacing) { font.letter_spacing } else { 0.0 }
+        let (from, to) = pod_clamp_span(bytes.len(), at, len)
+        let view = bytes.view_of()
+        let w: f32 = 0.0
+        for i in from..to {
+            w = w + pod_scalar_advance(view, i, to, font.face, em, tracking)
+        }
+        pod_set_lines(font, ui.engine.GlyphMetrics { w: std.f32.max(w, 0.0), h: line_h, base: ascent, cap }, 1u64)
+    }
+
+    fn wrap(t: PodText, font: ui.Font, bytes: Vec<u8>, at: u32, len: u32, width: f32) -> ui.engine.GlyphMetrics {
+        let _ = t
+        let em = font.effective_pt()
+        let (line_h, ascent, cap) = pod_vertical(font.face, em)
+        if !(em > 0.0) {
+            return pod_set_lines(font, ui.engine.GlyphMetrics { w: 0.0, h: 0.0, base: 0.0, cap: 0.0 }, 1u64)
+        }
+        let tracking = if std.f32.is_finite(font.letter_spacing) { font.letter_spacing } else { 0.0 }
+        let raw_limit = if std.f32.is_finite(width) && width > 0.0 { width } else { 1.0 }
+        // Proportional sans prose shaped by DirectWrite compresses ~1% on average via OpenType
+        // pair kerning compared to raw un-kerned design advances; allowing a 1% kerning margin
+        // during line-fit checks prevents single-line prose (e.g. Popover copy) from falsely
+        // wrapping onto a second line while keeping `PodText.line` widths exact.
+        let limit = if pod_is_mono(font.face) { raw_limit } else { raw_limit * 1.01 }
+        let sp_adv = std.f32.max(
+            (if pod_is_mono(font.face) { POD_MONO_ADV } else { pod_ascii_em(font.face, 0u64) }) * em + tracking,
+            0.0,
+        )
+        let (from, to) = pod_clamp_span(bytes.len(), at, len)
+        let view = bytes.view_of()
+        let breaks = ui.SoftBreaks.new()
+        let cur_w: f32 = 0.0
+        let widest: f32 = 0.0
+        let lines: u64 = 1u64
+        let word_w: f32 = 0.0
+        let sp_count: u64 = 0u64
+        for i in from..to {
+            let c = view[i]
+            if c == 32u8 {
+                pod_flush_word(mut cur_w, mut widest, mut lines, mut sp_count, sp_adv, word_w, limit)
+                word_w = 0.0
+                sp_count += 1u64
+            } else if c == 10u8 {
+                pod_flush_word(mut cur_w, mut widest, mut lines, mut sp_count, sp_adv, word_w, limit)
+                word_w = 0.0
+                if sp_count > 0u64 {
+                    let sp_w = sp_adv * sp_count.to_f32()
+                    if cur_w + sp_w <= limit {
+                        cur_w = cur_w + sp_w
+                    } else {
+                        if cur_w > widest { widest = cur_w }
+                        lines += 1u64
+                        cur_w = sp_adv * (sp_count - 1u64).to_f32()
+                    }
+                    sp_count = 0u64
+                }
+                if cur_w > widest { widest = cur_w }
+                lines += 1u64
+                cur_w = 0.0
+            } else if (c & 0xC0u8) != 0x80u8 {
+                if breaks.at(view, from, i, to) && word_w > 0.0 {
+                    pod_flush_word(mut cur_w, mut widest, mut lines, mut sp_count, sp_adv, word_w, limit)
+                    word_w = 0.0
+                }
+                let cw = std.f32.max(pod_scalar_advance(view, i, to, font.face, em, tracking), 0.0)
+                if word_w > 0.0 && word_w + cw > limit {
+                    pod_flush_word(mut cur_w, mut widest, mut lines, mut sp_count, sp_adv, word_w, limit)
+                    if cur_w > widest { widest = cur_w }
+                    lines += 1u64
+                    cur_w = 0.0
+                    word_w = cw
+                } else {
+                    word_w = word_w + cw
+                }
+            }
+        }
+        pod_flush_word(mut cur_w, mut widest, mut lines, mut sp_count, sp_adv, word_w, limit)
+        if sp_count > 0u64 {
+            let sp_w = sp_adv * sp_count.to_f32()
+            if cur_w + sp_w <= limit {
+                cur_w = cur_w + sp_w
+            } else {
+                if cur_w > widest { widest = cur_w }
+                lines += 1u64
+                cur_w = sp_adv * (sp_count - 1u64).to_f32()
+            }
+        }
+        if cur_w > widest { widest = cur_w }
+        let out_w = if lines == 1u64 && widest > raw_limit && widest <= limit { raw_limit } else { widest }
+        pod_set_lines(
+            font,
+            ui.engine.GlyphMetrics { w: std.f32.max(out_w, 0.0), h: line_h * lines.to_f32(), base: ascent, cap },
+            lines,
+        )
+    }
+
+    fn empty(t: PodText, font: ui.Font) -> ui.engine.GlyphMetrics {
+        let _ = t
+        let em = font.effective_pt()
+        let (line_h, ascent, cap) = pod_vertical(font.face, em)
+        pod_set_lines(font, ui.engine.GlyphMetrics { w: 0.0, h: line_h, base: ascent, cap }, 1u64)
+    }
+}
+
+priv fn is_multiline_field(fields: [ui.engine.FieldBinding], id: ui.Id) -> bool {
+    for field in fields {
+        if field.id == id { return field.kind is .MultiLine }
+    }
+    false
+}
+
+/// Re-project `s.controls` and `s.surfaces` after re-laying out `s.win` with `PodText`.
+priv fn reproject_surface<Msg>(mut s: ui.web.Surface<Msg>) {
+    let has_multiline = false
+    for field in s.win.slab.v.fields {
+        if field.kind is .MultiLine {
+            has_multiline = true
+        }
+    }
+    let hit_cap = std.num.max<u64>(s.win.slab.v.decl.len(), s.win.slab.shown.ghost_cap)
+    s.mirror.hits.clear()
+    if hit_cap > 0u64 { s.mirror.hits.reserve(hit_cap) }
+    s.controls.clear()
+    s.win.project_controls(mut s.mirror)
+    for hit in s.mirror.hits {
+        if hit.kind is .Button && s.win.a11y.node(hit.id) is .Some(sem) {
+            if has_multiline && sem.role is .TextField && is_multiline_field(s.win.slab.v.fields.view_of(), hit.id) {
+                continue
+            }
+            let node = sem.to_abi(sem.label_at, sem.value_at)
+            node.x = hit.at.x
+            node.y = hit.at.y
+            node.w = hit.at.w
+            node.h = hit.at.h
+            node.flags = if hit.overlay { node.flags | ui.web.CTRL_OVERLAY } else { node.flags & (255u8 ^ ui.web.CTRL_OVERLAY) }
+            s.controls.push(node)
+        }
+    }
+    s.surfaces.clear()
+    for place in s.win.surfaces() {
+        let sflags = 0u32
+        if place.visible { sflags = sflags | ui.web.SURFACE_VISIBLE }
+        if place.overlay { sflags = sflags | ui.web.SURFACE_OVERLAY }
+        s.surfaces.push(ui.web.SurfaceWire {
+            slot_id: place.slot_id
+            flags: sflags
+            x: place.rect.x, y: place.rect.y, w: place.rect.w, h: place.rect.h
+            tl: place.radii.tl, tr: place.radii.tr, br: place.radii.br, bl: place.radii.bl
+            clip_x: place.clip.x, clip_y: place.clip.y, clip_w: place.clip.w, clip_h: place.clip.h
+            pad0: 0u32, pad1: 0u32
+        })
+    }
+}
+
+/// Measure single-line UTF-8 text using `PodText` proportional metrics so `View.measure_text`
+/// resolves real DirectWrite-calibrated widths instead of falling back to `ui.OutlineText` /
+/// fixed-table approximations during Tier 2 POD relayout.
+priv fn pod_measure_bytes(text: [u8], size_pt: f32, face_packed: u32) -> f32 {
+    if !(size_pt > 0.0) || text.len() == 0u64 { return 0.0 }
+    let face = (face_packed & 0xFFu32).to_u8()
+    let w: f32 = 0.0
+    for i in 0..text.len() {
+        w = w + pod_scalar_advance(text, i, text.len(), face, size_pt, 0.0)
+    }
+    std.f32.max(w, 0.0)
+}
+
+priv const POD_MEASURE_HANDLE: u64 = 0xFFFFFFFFFFFF0001u64
+priv const POD_MEASURE_FONTSET_REV: u64 = 0xFFFFFFFFFFFF0001u64
+
+layer PodMeasureTextHost: ui.engine.MeasureTextHost {
+    fn measure(handle: u64, text: [u8], size_pt: f32, face: u32) -> f32 {
+        let _ = handle
+        pod_measure_bytes(text, size_pt, face)
+    }
+}
+
+/// Record and return the time of the next step. Blood's clock never runs backwards, whatever
+/// order the host's calls arrive in.
+priv fn BridgeHost.advance_to<Msg>(mut host: BridgeHost<Msg>, now_ns: u64) -> u64 {
+    host.last_now_ns = std.num.max(host.last_now_ns, now_ns)
+    host.last_now_ns
+}
+
+/// Report the frame `sh` drew so slots, controls, and overlay bounds sit exactly where the pixels show them.
+priv fn adopt_gpu_frame<Msg>(mut s: ui.web.Surface<Msg>, sh: ui.Window) {
+    s.shell.core.fb.quads = sh.core.fb.quads.clone()
+    s.shell.core.fb.tris = sh.core.fb.tris.clone()
+    s.shell.core.fb.strokes = sh.core.fb.strokes.clone()
+    s.shell.core.fb.runs = sh.core.fb.runs.clone()
+    s.shell.core.fb.clips = sh.core.fb.clips.clone()
+    s.shell.core.fb.text = sh.core.fb.text.clone()
+    s.shell.core.fb.glass_layers = sh.core.fb.glass_layers
+    s.shell.core.fb.glyph_layers = sh.core.fb.glyph_layers
+    s.shell.core.ime_cursor = sh.core.ime_cursor
+    reproject_surface(mut s)
+}
+
+/// Route one host wire event into `s.win` without stepping with `ui.OutlineText`, keeping
+/// `TextMeasureCache` pinned to the active tier's font host across event routing and layout.
+@inline
+priv fn route_wire_event<A, Msg: std.Clone + std.Storable>(
+    mut s: ui.web.Surface<Msg>,
+    mut app: A,
+    now_ns: u64,
+    kind: u32,
+    mods: u32,
+    a: i32,
+    b: i32,
+    draw: |A, mut ui.View<Msg>| -> () from { draw },
+    on: |mut A, move Msg, move ui.Cmds<Msg>| -> ui.Cmds<Msg> from { s, on },
+) -> bool {
+    if kind == ui.engine.EV_DOWN {
+        s.last_was_pointer = true
+    } else if kind == ui.engine.EV_KEY || kind == ui.engine.EV_TEXT || kind == ui.engine.EV_HOTKEY {
+        s.last_was_pointer = false
+    }
+    let prev_now_ns = s.win.now_ns
+    let t_ns = if now_ns < prev_now_ns { prev_now_ns } else { now_ns }
+    let dispatch = !(kind == ui.engine.EV_TICK && now_ns < prev_now_ns)
+    let ev = ui.engine.HostEvent { kind, mods, a, b, t_ns }
+    let alive = ui.engine.route_event_tick_with(ev, mut s.win, mut app, draw, on)
+    if !alive {
+        if kind == ui.engine.EV_QUIT {
+            s.win.quit = true
+        }
+        return false
+    }
+    if dispatch {
+        let _ = ui.engine.dispatch_host_event_with(ev, mut s.win, mut app, draw, on)
+    }
+    if s.win.quit {
+        return false
+    }
+    if kind == ui.engine.EV_KEY && a == 0 && b == 0 && s.win.eph.pointer_focus {
+        s.win.eph.pointer_focus = false
+        s.win.pending = s.win.pending.join(ui.engine.FrameKind.Paint)
+    }
+    if kind == ui.engine.EV_A11Y_ACTION && s.last_was_pointer && !s.win.eph.focus.is_none() {
+        s.win.eph.pointer_focus = true
+    }
+    true
+}
+
+/// Route and step one wire event under `PodMeasureTextHost` / `PodText` in a single pass.
+@inline
+priv fn step_wire_pod<A, Msg: std.Clone + std.Storable>(
+    mut host: BridgeHost<Msg>,
+    mut app: A,
+    now_ns: u64,
+    kind: u32,
+    mods: u32,
+    a: i32,
+    b: i32,
+    draw: |A, mut ui.View<Msg>| -> () from { draw },
+    on: |mut A, move Msg, move ui.Cmds<Msg>| -> ui.Cmds<Msg> from { host, on },
+) -> ui.engine.FrameKind {
+    let pod_host = ui.engine.HostText {
+        handle: POD_MEASURE_HANDLE
+        fontset_rev: POD_MEASURE_FONTSET_REV
+        fallback_adv: 7.8
+    }
+    let fk = ui.engine.FrameKind.Idle
+    provide { PodMeasureTextHost } {
+        ui.prepare_host_measure(mut host.surface.win, pod_host)
+        if route_wire_event(mut host.surface, mut app, now_ns, kind, mods, a, b, draw, on) {
+            ui.prepare_host_measure(mut host.surface.win, pod_host)
+            let ctx = ui.step_begin(mut host.surface.win, mut host.surface.shell)
+            if (ctx.flags & ui.STEP_FLAG_NEED_DRAW) != 0u8 {
+                let drawn = false
+                let pass: u8 = 0u8
+                ui.swap_draw_target(mut host.surface.win)
+                defer { if !drawn { ui.step_abort_draw(mut host.surface.win, ctx.kind) } }
+                loop {
+                    draw(app, mut host.surface.win.draft)
+                    if !ui.finish_or_retry_measure_draw(mut host.surface.win.draft, pass) { break }
+                    pass = pass + 1u8
+                }
+                ui.swap_draw_target(mut host.surface.win)
+                drawn = true
+                ui.step_end_draw(mut host.surface.win, ctx.kind)
+            }
+            fk = ui.step_finish(mut host.surface.win, mut host.surface.shell, PodText {}, ctx)
+        }
+    }
+    fk
+}
+
+/// Route and step one wire event directly under `sh`'s live `HostText` in a single pass.
+@inline
+priv fn step_wire_gpu<A, Msg: std.Clone + std.Storable>(
+    mut host: BridgeHost<Msg>,
+    mut sh: ui.Window,
+    mut app: A,
+    now_ns: u64,
+    kind: u32,
+    mods: u32,
+    a: i32,
+    b: i32,
+    draw: |A, mut ui.View<Msg>| -> () from { draw },
+    on: |mut A, move Msg, move ui.Cmds<Msg>| -> ui.Cmds<Msg> from { host, on },
+) -> ui.engine.FrameKind needs { ui.WindowHost } {
+    if !route_wire_event(mut host.surface, mut app, now_ns, kind, mods, a, b, draw, on) { return .Idle }
+    // `step_host_with` calls `sync_field_clipboard_out`, clearing `clipboard_dirty`.
+    capture_clipboard(mut host)
+    host.surface.win.step_host_with(app, mut sh, draw)
+}
+
+/// Advance the host clock, sync the theme hint, and apply any `EV_RESIZE` dimensions.
+priv fn prepare_step<Msg>(
+    mut host: BridgeHost<Msg>,
+    time_ns: u64,
+    kind: u32,
+    a: i32,
+    b: i32,
+) -> (u64, bool) {
+    let now_ns = host.advance_to(time_ns)
+    host.surface.shell.core.theme = if host.dark { .Dark } else { .Light }
+    let resize = kind == ui.engine.EV_RESIZE
+    if resize {
+        host.width = clamp_dim(a.to_f32() / 16.0, host.width)
+        host.height = clamp_dim(b.to_f32() / 16.0, host.height)
+        host.gpu_dirty = true
+    }
+    (now_ns, resize)
+}
+
+/// Step the POD surface (Tier 2 only; requires no `ui.WindowHost`).
+@inline
+pub fn BridgeHost.step_pod<A, Msg: std.Clone + std.Storable>(
+    mut host: BridgeHost<Msg>,
+    mut app: A,
+    time_ns: u64,
+    kind: u32,
+    mods: u32,
+    a: i32,
+    b: i32,
+    draw: |A, mut ui.View<Msg>| -> () from { draw },
+    on: |mut A, move Msg, move ui.Cmds<Msg>| -> ui.Cmds<Msg> from { host, on },
+) -> BridgeHeader {
+    let (now_ns, resize) = prepare_step(mut host, time_ns, kind, a, b)
+    if host.frame_seq == 0u32 {
+        host.surface.win.invalidate()
+    }
+    host.last_draw_gpu = false
+    deliver_pod_event(mut host, mut app, now_ns, kind, mods, a, b, resize, draw, on)
+    build_header(mut host, false)
+}
+
+/// Ensure the headless GPU window matches `host.tier`, falling back cleanly to POD mode if unavailable.
+priv fn take_gpu_window<Msg>(mut host: BridgeHost<Msg>) -> Option<ui.Window> needs { ui.WindowHost } {
+    let has_gpu = !host.surface.win.quit && host.tier == TIER_GPU_PIXELS && ensure_gpu_window(mut host)
+    if has_gpu {
+        let taken = std.mem.replace(mut host.gpu_win, Option<ui.Window>.None)
+        if taken is .Some(sh) {
+            let theme: ui.tokens.Theme = if host.dark { .Dark } else { .Light }
+            if (sh.core.theme is .Dark) != host.dark {
+                if !sh.set_theme(theme) {
+                    sh.core.theme = theme
+                }
+            }
+            return .Some(move sh)
+        }
+    }
+    if host.gpu_win.is_some() {
+        host.close_gpu()
+        host.surface.win.invalidate()
+    } else if host.frame_seq == 0u32 {
+        host.surface.win.invalidate()
+    }
+    .None
+}
+
+/// Run `draw` on `host` in POD mode when no GPU window is available.
+@inline
+priv fn step_gpu_fallback<A, Msg: std.Clone + std.Storable>(
+    mut host: BridgeHost<Msg>,
+    mut app: A,
+    now_ns: u64,
+    kind: u32,
+    mods: u32,
+    a: i32,
+    b: i32,
+    resize: bool,
+    draw: |A, mut ui.View<Msg>| -> () from { draw },
+    on: |mut A, move Msg, move ui.Cmds<Msg>| -> ui.Cmds<Msg> from { host, on },
+) -> BridgeHeader {
+    host.last_draw_gpu = false
+    deliver_pod_event(mut host, mut app, now_ns, kind, mods, a, b, resize, draw, on)
+    build_header(mut host, false)
+}
+
+/// Finish a Tier 1 GPU step after `deliver_gpu_event`, returning `sh` and building the header.
+priv fn finish_gpu_step<Msg: std.Clone + std.Storable>(
+    mut host: BridgeHost<Msg>,
+    move sh: ui.Window,
+) -> BridgeHeader {
+    host.gpu_win = .Some(move sh)
+    build_header(mut host, !host.gpu_dirty && host.gpu_bgra.len() > 0u64)
+}
+
+/// Step the surface with optional Tier 1 native headless GPU offscreen rendering.
+@inline
+pub fn BridgeHost.step_gpu<A, Msg: std.Clone + std.Storable>(
+    mut host: BridgeHost<Msg>,
+    mut app: A,
+    time_ns: u64,
+    kind: u32,
+    mods: u32,
+    a: i32,
+    b: i32,
+    draw: |A, mut ui.View<Msg>| -> () from { draw },
+    on: |mut A, move Msg, move ui.Cmds<Msg>| -> ui.Cmds<Msg> from { host, on },
+) -> BridgeHeader needs { ui.WindowHost } {
+    let (now_ns, resize) = prepare_step(mut host, time_ns, kind, a, b)
+    let .Some(sh) = take_gpu_window(mut host) else {
+        return step_gpu_fallback(mut host, mut app, now_ns, kind, mods, a, b, resize, draw, on)
+    }
+    if host.frame_seq == 0u32 || host.gpu_dirty { host.surface.win.invalidate() }
+    host.last_draw_gpu = false
+    let joined_fk = deliver_gpu_event(mut host, mut sh, mut app, now_ns, kind, mods, a, b, resize, draw, on)
+    if host.surface.win.quit {
+        host.gpu_win = .Some(move sh)
+        host.close_gpu()
+        return build_header(mut host, false)
+    }
+    if !(joined_fk is .Idle) || host.gpu_dirty {
+        present_and_read_gpu(mut host, mut sh, joined_fk)
+        store_gpu_content(mut host)
+    }
+    finish_gpu_step(mut host, move sh)
+}
+
+/// Step the surface with distinct POD/measure (`draw_pod`) and Tier 1 GPU (`draw_gpu`)
+/// view callbacks so Mode B widget hosts can paint an opaque theme canvas on the
+/// headless GPU render target without affecting POD `measure()`.
+@inline
+pub fn BridgeHost.step_gpu_split<A, Msg: std.Clone + std.Storable>(
+    mut host: BridgeHost<Msg>,
+    mut app: A,
+    time_ns: u64,
+    kind: u32,
+    mods: u32,
+    a: i32,
+    b: i32,
+    draw_pod: |A, mut ui.View<Msg>| -> () from { draw_pod },
+    draw_gpu: |A, mut ui.View<Msg>| -> () from { draw_gpu },
+    on: |mut A, move Msg, move ui.Cmds<Msg>| -> ui.Cmds<Msg> from { host, on },
+) -> BridgeHeader needs { ui.WindowHost } {
+    let (now_ns, resize) = prepare_step(mut host, time_ns, kind, a, b)
+    let .Some(sh) = take_gpu_window(mut host) else {
+        return step_gpu_fallback(mut host, mut app, now_ns, kind, mods, a, b, resize, draw_pod, on)
+    }
+    let force_redraw = host.frame_seq == 0u32 || host.gpu_dirty
+    if force_redraw { host.surface.win.invalidate() }
+    host.last_draw_gpu = true
+    let joined_fk = deliver_gpu_event(mut host, mut sh, mut app, now_ns, kind, mods, a, b, resize, draw_gpu, on)
+    if host.surface.win.quit {
+        host.gpu_win = .Some(move sh)
+        host.close_gpu()
+        return build_header(mut host, false)
+    }
+    if !(joined_fk is .Idle) || host.gpu_dirty {
+        present_and_read_gpu(mut host, mut sh, joined_fk)
+        // `draw_gpu` may paint a canvas over the whole viewport, so measure `draw_pod` in a
+        // separate scene sharing `sh`'s font host with GPU encoding deferred.
+        update_split_gpu_content(mut host, mut sh, mut app, now_ns, joined_fk, force_redraw, draw_pod)
+    }
+    finish_gpu_step(mut host, move sh)
+}
+
+/// Where all scroll views together come to rest. One wheel event moves one of them, or none.
+priv fn scroll_total<Msg>(host: BridgeHost<Msg>) -> f32 {
+    let sum = 0.0f32
+    for s in host.surface.win.eph.scroll {
+        sum += if s.wheel is .Some(c) { c.target().to_f32() } else { s.y.seg.target }
+    }
+    sum
+}
+
+/// An event as `Surface.step_with` takes it.
+@derive(Copy)
+priv struct WireEvent {
+    kind: u32 = 0u32
+    mods: u32 = 0u32
+    a: i32 = 0
+    b: i32 = 0
+}
+
+/// Takes focus from whatever has it.
+priv const NO_FOCUS: WireEvent = WireEvent { kind: ui.engine.EV_A11Y_ACTION, mods: ui.engine.A11Y_ACT_FOCUS }
+
+priv fn a11y_event(action: u32, id: ui.Id) -> WireEvent {
+    WireEvent {
+        kind: ui.engine.EV_A11Y_ACTION
+        mods: action
+        a: (id.bits & 0xffffffffu64).to_u32().to_i32()
+        b: (id.bits >> 32u64).to_u32().to_i32()
+    }
+}
+
+/// What an event means for the way the Tab key goes through the surface and the host.
+@derive(Copy)
+priv enum TabPlan {
+    /// Nothing: Blood handles the event alone.
+    Stay
+    /// Tab at the last control. Blood would start over; the host moves on instead.
+    Leave
+    /// The same, unless the focused control has its own use for the key.
+    Ask
+    /// Tab brought focus from the host.
+    Enter
+}
+
+priv fn tab_plan<Msg>(host: BridgeHost<Msg>, kind: u32, mods: u32, a: i32) -> TabPlan {
+    let enter = kind == ui.engine.EV_FOCUS && (a == FOCUS_FIRST || a == FOCUS_LAST)
+    if !enter && !(kind == ui.engine.EV_KEY && a == ui.engine.HOST_KEY_TAB) { return .Stay }
+    let held = ui.engine.mac_mods(if enter { 0u32 } else { mods })
+    let shift = if enter { a == FOCUS_LAST } else { held.shift }
+    // With Command, Control, or Option it is a shortcut, and so it is if the app says so.
+    if held.cmd || held.ctrl || held.opt { return .Stay }
+    if ui.bound_key_slot(host.surface.win, .Tab, ui.Mods { shift }) is .Some { return .Stay }
+    if enter { return .Enter }
+    // Focus stays in what covers everything else, such as a dialog.
+    if has_full_backdrop(host) { return .Stay }
+    let w = host.surface.win
+    let next = ui.tab_focus(w, shift)
+    if !next.is_none() && (w.eph.focus.is_none() || !comes_first(host, next, w.eph.focus, shift)) { return .Stay }
+    if w.control(w.eph.focus) is .Some(p) && ui.engine.member_wants_input(w.members, p.target.owner, ui.InputMask.of(.Key)) {
+        return .Ask
+    }
+    .Leave
+}
+
+/// Whether Tab, or Shift+Tab, passes `a` before `b`. Also true if they are the same.
+priv fn comes_first<Msg>(host: BridgeHost<Msg>, a: ui.Id, b: ui.Id, reverse: bool) -> bool {
+    let first = ui.Id.none()
+    for t in host.surface.win.routing.displayed.tabs {
+        let id = ui.Id { bits: t.owner.key }
+        if id != a && id != b { continue }
+        if a == b { return true }
+        if !first.is_none() { return (first == a) != reverse }
+        first = id
+    }
+    false
+}
+
+/// The node after the last one that is both declared and shown.
+priv fn shown_end<Msg>(w: ui.Scene<Msg>) -> u64 {
+    let decl = w.slab.v.decl
+    if !decl.has_overlay { return 0u64 }
+    std.num.min<u64>(decl.len(), w.slab.shown.live_row_len())
+}
+
+/// Whether something lies over the whole surface and takes all input.
+priv fn has_full_backdrop<Msg>(host: BridgeHost<Msg>) -> bool {
+    let w = host.surface.win
+    for k in 0u64..shown_end(w) {
+        if ui.engine.modal_backdrop_cover(w.slab.v.decl, w.slab.shown, k) is .Some(r)
+            && r.x <= 0.5 && r.y <= 0.5 && r.x + r.w >= host.width - 0.5 && r.y + r.h >= host.height - 0.5 {
+            return true
+        }
+    }
+    false
+}
+
+/// The part of the front popup that closes it when pressed: what lies behind its panel and is as
+/// large as all of it. Dialogs have one too, but a press in the host is not an answer to them.
+priv fn popup_backdrop<Msg>(host: BridgeHost<Msg>) -> Option<ui.Id> {
+    let w = host.surface.win
+    let decl = w.slab.v.decl
+    let shown = w.slab.shown
+    let n = shown_end(w)
+    let k = n
+    while k > 0u64 {
+        k -= 1u64
+        let .Some(cover) = ui.engine.modal_backdrop_cover(decl, shown, k) else { continue }
+        let end = std.num.min<u64>(decl.end[k].to_u64(), n)
+        for i in k..end {
+            if w.a11y.node(decl.id[i]) is .Some(node) && node.role is .Dialog { return .None }
+        }
+        for i in k..std.num.min<u64>(k + 2u64, end) {
+            // A backdrop has the panel after it. A child with nothing after it is the panel's content.
+            if i > k && decl.end[i].to_u64() >= end { continue }
+            let r = shown.presented[i]
+            let whole = r.x <= cover.x && r.y <= cover.y
+                && r.x + r.w >= cover.x + cover.w && r.y + r.h >= cover.y + cover.h
+            if whole && decl.msg[i] is .Some && w.control(decl.id[i]) is .Some { return .Some(decl.id[i]) }
+        }
+    }
+    .None
+}
+
+/// Translate `tab_plan` and `EV_PRESS_OUTSIDE` into the effective wire event and saved tab list.
+priv fn prepare_wire_event<Msg>(
+    mut host: BridgeHost<Msg>,
+    kind: u32,
+    mods: u32,
+    a: i32,
+    b: i32,
+) -> (TabPlan, WireEvent, Vec<ui.authority.Target>) {
+    let tab = tab_plan(host, kind, mods, a)
+    host.tab_out = tab is .Leave
+    let ev = if tab is .Leave {
+        NO_FOCUS
+    } else if kind == EV_PRESS_OUTSIDE {
+        match popup_backdrop(host) {
+            .Some(id) => a11y_event(ui.engine.A11Y_ACT_PRESS, id)
+            .None => WireEvent {}
+        }
+    } else {
+        WireEvent { kind, mods, a, b }
+    }
+    // Without other controls to go to, Blood takes focus away unless the control uses the key.
+    let tabs: Vec<ui.authority.Target> = []
+    if tab is .Ask { tabs = std.mem.replace(mut host.surface.win.routing.displayed.tabs, []) }
+    (tab, ev, move tabs)
+}
+
+priv fn finish_tab_ask<Msg>(mut host: BridgeHost<Msg>, tab: TabPlan, move tabs: Vec<ui.authority.Target>) {
+    if tab is .Ask {
+        host.tab_out = host.surface.win.eph.focus.is_none()
+        if host.surface.win.routing.displayed.tabs.is_empty() { host.surface.win.routing.displayed.tabs = move tabs }
+    }
+}
+
+priv fn record_scroll<Msg>(mut host: BridgeHost<Msg>, kind: u32, scroll_before: f32) {
+    host.scrolled = kind == ui.engine.EV_SCROLL && scroll_total(host) != scroll_before
+}
+
+/// Deliver one wire event in Tier 2 POD mode using `PodMeasureTextHost` / `PodText`.
+@inline
+priv fn deliver_pod_event<A, Msg: std.Clone + std.Storable>(
+    mut host: BridgeHost<Msg>,
+    mut app: A,
+    now_ns: u64,
+    kind: u32,
+    mods: u32,
+    a: i32,
+    b: i32,
+    resize: bool,
+    draw: |A, mut ui.View<Msg>| -> () from { draw },
+    on: |mut A, move Msg, move ui.Cmds<Msg>| -> ui.Cmds<Msg> from { host, on },
+) {
+    let joined_fk = ui.engine.FrameKind.Idle
+    let did_resize = false
+    if resize || host.pending_resize {
+        host.pending_resize = false
+        let rfk = step_wire_pod(
+            mut host, mut app, now_ns, ui.engine.EV_RESIZE, 0u32,
+            (host.width * 16.0).to_i32(), (host.height * 16.0).to_i32(), draw, on,
+        )
+        joined_fk = joined_fk.join(rfk)
+        did_resize = true
+    }
+    let scroll_before = scroll_total(host)
+    let (tab, ev, tabs) = prepare_wire_event(mut host, kind, mods, a, b)
+    if !host.surface.win.quit && !(did_resize && (resize || ev.kind == 0u32)) {
+        let efk = step_wire_pod(mut host, mut app, now_ns, ev.kind, ev.mods, ev.a, ev.b, draw, on)
+        joined_fk = joined_fk.join(efk)
+    }
+    finish_tab_ask(mut host, tab, move tabs)
+    if !host.surface.win.quit && tab is .Enter {
+        let shift = if a == FOCUS_LAST { 2u32 } else { 0u32 }
+        let fk1 = step_wire_pod(mut host, mut app, now_ns, NO_FOCUS.kind, NO_FOCUS.mods, 0, 0, draw, on)
+        let fk2 = step_wire_pod(mut host, mut app, now_ns, ui.engine.EV_KEY, shift, ui.engine.HOST_KEY_TAB, 0, draw, on)
+        joined_fk = joined_fk.join(fk1).join(fk2)
+    }
+    record_scroll(mut host, kind, scroll_before)
+    if !host.surface.win.quit && !(joined_fk is .Idle) {
+        reproject_surface(mut host.surface)
+    }
+}
+
+/// Deliver one wire event in Tier 1 GPU mode using `sh`'s live `HostText`, returning the joined `FrameKind`.
+@inline
+priv fn deliver_gpu_event<A, Msg: std.Clone + std.Storable>(
+    mut host: BridgeHost<Msg>,
+    mut sh: ui.Window,
+    mut app: A,
+    now_ns: u64,
+    kind: u32,
+    mods: u32,
+    a: i32,
+    b: i32,
+    resize: bool,
+    draw: |A, mut ui.View<Msg>| -> () from { draw },
+    on: |mut A, move Msg, move ui.Cmds<Msg>| -> ui.Cmds<Msg> from { host, on },
+) -> ui.engine.FrameKind needs { ui.WindowHost } {
+    let joined_fk = ui.engine.FrameKind.Idle
+    let did_resize = false
+    if resize || host.pending_resize {
+        host.pending_resize = false
+        let rfk = step_wire_gpu(
+            mut host, mut sh, mut app, now_ns, ui.engine.EV_RESIZE, 0u32,
+            (host.width * 16.0).to_i32(), (host.height * 16.0).to_i32(), draw, on,
+        )
+        joined_fk = joined_fk.join(rfk)
+        did_resize = true
+    }
+    let scroll_before = scroll_total(host)
+    let (tab, ev, tabs) = prepare_wire_event(mut host, kind, mods, a, b)
+    if !host.surface.win.quit && !(did_resize && (resize || ev.kind == 0u32)) {
+        let efk = step_wire_gpu(mut host, mut sh, mut app, now_ns, ev.kind, ev.mods, ev.a, ev.b, draw, on)
+        joined_fk = joined_fk.join(efk)
+    }
+    finish_tab_ask(mut host, tab, move tabs)
+    if !host.surface.win.quit && tab is .Enter {
+        let shift = if a == FOCUS_LAST { 2u32 } else { 0u32 }
+        let fk1 = step_wire_gpu(mut host, mut sh, mut app, now_ns, NO_FOCUS.kind, NO_FOCUS.mods, 0, 0, draw, on)
+        let fk2 = step_wire_gpu(mut host, mut sh, mut app, now_ns, ui.engine.EV_KEY, shift, ui.engine.HOST_KEY_TAB, 0, draw, on)
+        joined_fk = joined_fk.join(fk1).join(fk2)
+    }
+    record_scroll(mut host, kind, scroll_before)
+    joined_fk
+}
+
+/// Present `host.surface.win` offscreen into `sh`, read its BGRA8 pixels, and adopt `sh`'s layout.
+priv fn present_and_read_gpu<Msg: std.Clone + std.Storable>(
+    mut host: BridgeHost<Msg>,
+    mut sh: ui.Window,
+    fk: ui.engine.FrameKind,
+) needs { ui.WindowHost } {
+    // `present_offscreen` runs `flush_ime`, clearing `sh.core.cancel_ime` before `adopt_gpu_frame`.
+    if sh.core.cancel_ime {
+        host.surface.shell.core.cancel_ime = true
+        sh.core.cancel_ime = false
+    }
+    let _ = sh.present_offscreen(mut host.surface.win, fk, host.surface.win.wants_frame())
+    let count = host.gpu_bgra.len()
+    if count > 0u64 {
+        let buf = host.gpu_bgra.items.slice_mut(0u64, count)
+        let n = sh.read_pixels(mut buf)
+        if n == count {
+            host.gpu_dirty = false
+            host.pixel_seq += 1u32
+        }
+    }
+    adopt_gpu_frame(mut host.surface, sh)
+}
+
+/// Measure `draw_pod` using `sh`'s fonts inside a dedicated scene so `step_gpu_split` never
+/// clobbers `host.surface.win` or alternates `TextMeasureCache` handles.
+@inline
+priv fn update_split_gpu_content<A, Msg: std.Clone + std.Storable>(
+    mut host: BridgeHost<Msg>,
+    mut sh: ui.Window,
+    mut app: A,
+    now_ns: u64,
+    fk: ui.engine.FrameKind,
+    force_redraw: bool,
+    draw_pod: |A, mut ui.View<Msg>| -> () from { draw_pod },
+) needs { ui.WindowHost } {
+    let old_mw = std.mem.replace(mut host.gpu_measure_win, Option<ui.Scene<Msg>>.None)
+    let mw = match move old_mw {
+        .Some(existing) => move existing
+        .None => {
+            let fresh = ui.Scene.open<Msg>(512u64, host.width, host.height)
+            fresh.prefer(host.surface.win.motion.pref)
+            move fresh
+        }
+    }
+    let vp = mw.vp()
+    if vp.w != host.width || vp.h != host.height {
+        mw.input_with(mut app, .Resize { width: host.width, height: host.height }, draw_pod, { mut _a, move _m, move cmds => move cmds })
+    }
+    mw.set_pixel_scale(host.scale)
+    if now_ns > mw.now_ns {
+        if mw.now_ns == 0u64 { mw.rebase_clock(now_ns) }
+        mw.input_with(mut app, .Tick { now_ns }, draw_pod, { mut _a, move _m, move cmds => move cmds })
+    }
+    if !(fk is .Idle | .Paint) || force_redraw || host.gpu_measure_dirty {
+        mw.invalidate()
+        host.gpu_measure_dirty = false
+    }
+    let mfk = mw.step_host_with_deferred(app, mut sh, draw_pod)
+    if !(mfk is .Idle) {
+        host.gpu_measure_fb.ensure_for(mw.slab.v.decl, mw.slab.shown)
+        ui.engine.encode_gpu(mw.slab.v.decl, mw.slab.shown, sh.core.theme, mut host.gpu_measure_fb)
+        let (w, h) = measure_scene_bounds(host.gpu_measure_fb, mw.surfaces())
+        host.gpu_content_w = w
+        host.gpu_content_h = h
+    }
+    host.gpu_measure_win = .Some(move mw)
+}
+
+priv fn store_gpu_content<Msg>(mut host: BridgeHost<Msg>) {
+    let (w, h) = measure_content_bounds(host.surface)
+    host.gpu_content_w = w
+    host.gpu_content_h = h
+}
+
+/// Route a committed text edit (`EDIT_SELECT..EDIT_COMMIT`) through Blood's `Surface.edit_with`.
+@inline
+pub fn BridgeHost.edit<A, Msg: std.Clone + std.Storable>(
+    mut host: BridgeHost<Msg>,
+    mut app: A,
+    id: u64,
+    time_ns: u64,
+    basis: u64,
+    command: u32,
+    anchor: u32,
+    caret: u32,
+    data: [u8],
+    draw: |A, mut ui.View<Msg>| -> () from { draw },
+    on: |mut A, move Msg, move ui.Cmds<Msg>| -> ui.Cmds<Msg> from { host, on },
+) -> bool {
+    let ok = host.surface.edit_with(mut app, id, time_ns, basis, command, anchor, caret, data, draw, on)
+    if ok { host.invalidate() }
+    ok
+}
+
+// ---------------------------------------------------------------------------
+// POD plane exporters (flat scalar arrays matching `crates/blood-bridge`)
+// ---------------------------------------------------------------------------
+
+pub fn BridgeHost.read_quads<Msg>(host: BridgeHost<Msg>, mut out_f32: [f32], mut out_u32: [u32]) -> u32 {
+    let quads = host.surface.shell.core.fb.quads
+    let max_n = std.num.min(out_f32.len() / QUAD_STRIDE_F32, out_u32.len() / QUAD_STRIDE_U32)
+    let n = std.num.min(quads.len(), max_n)
+    for i in 0..n {
+        let q = quads[i]
+        let rect = std.simd.f32x4.to_array(q.rect)
+        let clip_raw = std.simd.f32x4.to_array(q.clip)
+        let clip = sanitize_clip(clip_raw[0u64], clip_raw[1u64], clip_raw[2u64], clip_raw[3u64])
+        let radii = std.simd.f16x4.to_array(q.radii)
+        let border = std.simd.f16x4.to_array(q.border)
+        let fill = std.simd.f16x4.to_array(q.fill)
+        let sec = std.simd.f16x4.to_array(q.second_ink)
+        let sh = std.simd.f16x4.to_array(q.shadow)
+        let o = i * QUAD_STRIDE_F32
+        out_f32[o + 0u64] = finite_or_zero(rect[0u64])
+        out_f32[o + 1u64] = finite_or_zero(rect[1u64])
+        out_f32[o + 2u64] = finite_or_zero(rect[2u64])
+        out_f32[o + 3u64] = finite_or_zero(rect[3u64])
+        out_f32[o + 4u64] = clip[0u64]
+        out_f32[o + 5u64] = clip[1u64]
+        out_f32[o + 6u64] = clip[2u64]
+        out_f32[o + 7u64] = clip[3u64]
+        out_f32[o + 8u64] = finite_or_zero(radii[0u64].to_f32())
+        out_f32[o + 9u64] = finite_or_zero(radii[1u64].to_f32())
+        out_f32[o + 10u64] = finite_or_zero(radii[2u64].to_f32())
+        out_f32[o + 11u64] = finite_or_zero(radii[3u64].to_f32())
+        out_f32[o + 12u64] = finite_or_zero(border[0u64].to_f32())
+        out_f32[o + 13u64] = finite_or_zero(fill[0u64].to_f32())
+        out_f32[o + 14u64] = finite_or_zero(fill[1u64].to_f32())
+        out_f32[o + 15u64] = finite_or_zero(fill[2u64].to_f32())
+        out_f32[o + 16u64] = finite_or_zero(fill[3u64].to_f32())
+        out_f32[o + 17u64] = finite_or_zero(sec[0u64].to_f32())
+        out_f32[o + 18u64] = finite_or_zero(sec[1u64].to_f32())
+        out_f32[o + 19u64] = finite_or_zero(sec[2u64].to_f32())
+        out_f32[o + 20u64] = finite_or_zero(sec[3u64].to_f32())
+        let sh0 = finite_or_zero(sh[0u64].to_f32())
+        let sh1 = finite_or_zero(sh[1u64].to_f32())
+        let sh3 = finite_or_zero(sh[3u64].to_f32())
+        if q.kind == ui.engine.QUAD_GRADIENT {
+            out_f32[o + 21u64] = sh0
+            out_f32[o + 22u64] = sh1
+        } else if sh0 > 0.01 && sh3 > 0.001 {
+            out_f32[o + 21u64] = sh0
+            out_f32[o + 22u64] = sh1
+        } else {
+            out_f32[o + 21u64] = 0.0
+            out_f32[o + 22u64] = 0.0
+        }
+        let uo = i * QUAD_STRIDE_U32
+        out_u32[uo + 0u64] = q.flags
+        out_u32[uo + 1u64] = q.kind
+    }
+    n.to_u32()
+}
+
+pub fn BridgeHost.read_tris<Msg>(host: BridgeHost<Msg>, mut out_f32: [f32], mut out_u32: [u32]) -> u32 {
+    let tris = host.surface.shell.core.fb.tris
+    let max_n = std.num.min(out_f32.len() / TRI_STRIDE_F32, out_u32.len() / TRI_STRIDE_U32)
+    let n = std.num.min(tris.len(), max_n)
+    for i in 0..n {
+        let tr = tris[i]
+        let a = std.simd.f32x2.to_array(tr.a)
+        let b = std.simd.f32x2.to_array(tr.b)
+        let c = std.simd.f32x2.to_array(tr.c)
+        let ia = std.simd.f16x4.to_array(tr.ink_a)
+        let ib = std.simd.f16x4.to_array(tr.ink_b)
+        let ic = std.simd.f16x4.to_array(tr.ink_c)
+        let meta = std.simd.u32x4.to_array(tr.meta)
+        let o = i * TRI_STRIDE_F32
+        out_f32[o + 0u64] = finite_or_zero(a[0u64])
+        out_f32[o + 1u64] = finite_or_zero(a[1u64])
+        out_f32[o + 2u64] = finite_or_zero(b[0u64])
+        out_f32[o + 3u64] = finite_or_zero(b[1u64])
+        out_f32[o + 4u64] = finite_or_zero(c[0u64])
+        out_f32[o + 5u64] = finite_or_zero(c[1u64])
+        out_f32[o + 6u64] = finite_or_zero(ia[0u64].to_f32())
+        out_f32[o + 7u64] = finite_or_zero(ia[1u64].to_f32())
+        out_f32[o + 8u64] = finite_or_zero(ia[2u64].to_f32())
+        out_f32[o + 9u64] = finite_or_zero(ia[3u64].to_f32())
+        out_f32[o + 10u64] = finite_or_zero(ib[0u64].to_f32())
+        out_f32[o + 11u64] = finite_or_zero(ib[1u64].to_f32())
+        out_f32[o + 12u64] = finite_or_zero(ib[2u64].to_f32())
+        out_f32[o + 13u64] = finite_or_zero(ib[3u64].to_f32())
+        out_f32[o + 14u64] = finite_or_zero(ic[0u64].to_f32())
+        out_f32[o + 15u64] = finite_or_zero(ic[1u64].to_f32())
+        out_f32[o + 16u64] = finite_or_zero(ic[2u64].to_f32())
+        out_f32[o + 17u64] = finite_or_zero(ic[3u64].to_f32())
+        let uo = i * TRI_STRIDE_U32
+        out_u32[uo + 0u64] = meta[0u64]
+        out_u32[uo + 1u64] = meta[1u64]
+    }
+    n.to_u32()
+}
+
+/// Antiderivative of `sqrt(x^2 + d2)` for exact quadratic Bezier arc length (factor of 2 cancels),
+/// matching `win/shaders.hlsl` `bezier_speed_int`.
+priv fn bezier_speed_int(x: f32, d2: f32, eps: f32) -> f32 {
+    let r = std.f32.sqrt(x * x + d2)
+    let sgn = if x > 0.0 { 1.0 } else if x < 0.0 { -1.0 } else { 0.0 }
+    let lt = if d2 > eps {
+        d2 * sgn * std.f32.ln(std.f32.max((x.abs() + r) / std.f32.sqrt(d2), 1.0))
+    } else {
+        0.0
+    }
+    0.5 * (x * r + lt)
+}
+
+/// Half-arc-length integral `int_0^t |a + x*b| dx` where `a = p1 - p0`, `b = p0 - 2*p1 + p2`,
+/// matching `win/shaders.hlsl` `bezier_arc_len`.
+priv fn bezier_arc_len(ax: f32, ay: f32, bx: f32, by: f32, t: f32) -> f32 {
+    let c2 = ax * ax + ay * ay
+    let a2 = bx * bx + by * by
+    if a2 <= 1.0e-4 * c2 {
+        let mx = ax + (0.5 * t) * bx
+        let my = ay + (0.5 * t) * by
+        return t * std.f32.sqrt(mx * mx + my * my)
+    }
+    let sa = std.f32.sqrt(a2)
+    let u0 = (ax * bx + ay * by) / sa
+    let u1 = u0 + sa * t
+    let d2 = std.f32.max(c2 - u0 * u0, 0.0)
+    let eps = 1.0e-10 * std.f32.max(c2, a2)
+    std.f32.max((bezier_speed_int(u1, d2, eps) - bezier_speed_int(u0, d2, eps)) / sa, 0.0)
+}
+
+/// Safeguarded Newton inversion of normalized arc-length fraction `target` in `(0, 1)` to
+/// quadratic Bezier parameter `t`, matching `win/shaders.hlsl` `bezier_t_for_s`.
+priv fn bezier_t_for_s(ax: f32, ay: f32, bx: f32, by: f32, total: f32, target: f32) -> f32 {
+    if target <= 0.0 || target >= 1.0 || total <= 1.0e-6 {
+        return target
+    }
+    let goal = target * total
+    let lo = 0.0
+    let hi = 1.0
+    let t = target
+    for _ in 0..6u64 {
+        let err = bezier_arc_len(ax, ay, bx, by, t) - goal
+        if err.abs() <= 1.0e-5 * total {
+            return t
+        }
+        if err < 0.0 { lo = t } else { hi = t }
+        let sx = ax + t * bx
+        let sy = ay + t * by
+        let spd = std.f32.sqrt(sx * sx + sy * sy)
+        let mid = 0.5 * (lo + hi)
+        let cand = if spd > 1.0e-5 { t - err / spd } else { mid }
+        t = if cand > lo && cand < hi { cand } else { mid }
+    }
+    t
+}
+
+/// Trim a `StrokeInst` to its `[s0, s1]` arc window (`st.arc[0..2]`),
+/// matching Blood's GPU `stroke_fs` (`Drift.Slide`, `Drift.Fill`, partial strokes)
+/// without changing the wire `STROKE_STRIDE_F32` layout. Returns `ok = false` when
+/// the visible window is collapsed (`s1 <= s0`).
+priv fn trim_stroke_window(
+    kind: u32,
+    ctrl: [f32; 4],
+    end_w: [f32; 4],
+    s0_raw: f32,
+    s1_raw: f32,
+) -> (bool, [f32; 4], [f32; 4]) {
+    let s0 = if s0_raw.is_finite() { ui.clamp01(s0_raw) } else { 0.0 }
+    let s1 = if s1_raw.is_finite() { ui.clamp01(s1_raw) } else { 1.0 }
+    if s0 <= 0.0005 && s1 >= 0.9995 {
+        return (true, ctrl, end_w)
+    }
+    if s1 <= s0 + 0.0001 {
+        return (false, ctrl, end_w)
+    }
+    if kind == ui.engine.STROKE_ARC {
+        let a0 = ctrl[2u64]
+        let sweep = ctrl[3u64] - a0
+        return (true, [ctrl[0u64], ctrl[1u64], a0 + sweep * s0, a0 + sweep * s1], end_w)
+    }
+    if kind == ui.engine.STROKE_BEZIER {
+        // Convert normalized arc-length fractions s0/s1 to curve parameters t0/t1 before
+        // quadratic de Casteljau subdivision, matching `win/shaders.hlsl` stroke_fs.
+        let p0x = ctrl[0u64]
+        let p0y = ctrl[1u64]
+        let p1x = ctrl[2u64]
+        let p1y = ctrl[3u64]
+        let p2x = end_w[0u64]
+        let p2y = end_w[1u64]
+        let bax = p1x - p0x
+        let bay = p1y - p0y
+        let bbx = p0x - 2.0 * p1x + p2x
+        let bby = p0y - 2.0 * p1y + p2y
+        let ba2 = bax * bax + bay * bay
+        let bb2 = bbx * bbx + bby * bby
+        let t0 = s0
+        let t1 = s1
+        if bb2 > 1.0e-4 * ba2 {
+            let total = bezier_arc_len(bax, bay, bbx, bby, 1.0)
+            if total > 1.0e-6 {
+                t0 = bezier_t_for_s(bax, bay, bbx, bby, total, s0)
+                t1 = bezier_t_for_s(bax, bay, bbx, bby, total, s1)
+            }
+        }
+        let q0x = p0x + (p1x - p0x) * t0
+        let q0y = p0y + (p1y - p0y) * t0
+        let r1x = p1x + (p2x - p1x) * t0
+        let r1y = p1y + (p2y - p1y) * t0
+        let ax = q0x + (r1x - q0x) * t0
+        let ay = q0y + (r1y - q0y) * t0
+        let denom = 1.0 - t0
+        let u = if denom > 1.0e-5 { ui.clamp01((t1 - t0) / denom) } else { 1.0 }
+        let cx = ax + (r1x - ax) * u
+        let cy = ay + (r1y - ay) * u
+        let bx = r1x + (p2x - r1x) * u
+        let by = r1y + (p2y - r1y) * u
+        let ex = cx + (bx - cx) * u
+        let ey = cy + (by - cy) * u
+        return (true, [ax, ay, cx, cy], [ex, ey, end_w[2u64], end_w[3u64]])
+    }
+    let x0 = ctrl[0u64]
+    let y0 = ctrl[1u64]
+    let x1 = end_w[0u64]
+    let y1 = end_w[1u64]
+    let ax = x0 + (x1 - x0) * s0
+    let ay = y0 + (y1 - y0) * s0
+    let ex = x0 + (x1 - x0) * s1
+    let ey = y0 + (y1 - y0) * s1
+    let mx = 0.5 * (ax + ex)
+    let my = 0.5 * (ay + ey)
+    (true, [ax, ay, mx, my], [ex, ey, end_w[2u64], end_w[3u64]])
+}
+
+pub fn BridgeHost.read_strokes<Msg>(host: BridgeHost<Msg>, mut out_f32: [f32], mut out_u32: [u32]) -> u32 {
+    let strokes = host.surface.shell.core.fb.strokes
+    let max_n = std.num.min(out_f32.len() / STROKE_STRIDE_F32, out_u32.len() / STROKE_STRIDE_U32)
+    let written: u64 = 0u64
+    for i in 0..strokes.len() {
+        if written >= max_n { break }
+        let st = strokes[i]
+        let meta = std.simd.u32x4.to_array(st.meta)
+        let arc = std.simd.f16x4.to_array(st.arc)
+        let ctrl_raw = std.simd.f32x4.to_array(st.ctrl)
+        let end_raw = std.simd.f32x4.to_array(st.end_w)
+        let (ok, ctrl, end_w) = trim_stroke_window(
+            meta[3u64],
+            ctrl_raw,
+            end_raw,
+            arc[0u64].to_f32(),
+            arc[1u64].to_f32(),
+        )
+        if !ok { continue }
+        let ink = std.simd.f16x4.to_array(st.ink)
+        let o = written * STROKE_STRIDE_F32
+        out_f32[o + 0u64] = finite_or_zero(ctrl[0u64])
+        out_f32[o + 1u64] = finite_or_zero(ctrl[1u64])
+        out_f32[o + 2u64] = finite_or_zero(ctrl[2u64])
+        out_f32[o + 3u64] = finite_or_zero(ctrl[3u64])
+        out_f32[o + 4u64] = finite_or_zero(end_w[0u64])
+        out_f32[o + 5u64] = finite_or_zero(end_w[1u64])
+        out_f32[o + 6u64] = finite_or_zero(end_w[2u64])
+        out_f32[o + 7u64] = finite_or_zero(ink[0u64].to_f32())
+        out_f32[o + 8u64] = finite_or_zero(ink[1u64].to_f32())
+        out_f32[o + 9u64] = finite_or_zero(ink[2u64].to_f32())
+        out_f32[o + 10u64] = finite_or_zero(ink[3u64].to_f32())
+        let uo = written * STROKE_STRIDE_U32
+        out_u32[uo + 0u64] = meta[3u64]
+        out_u32[uo + 1u64] = meta[0u64]
+        out_u32[uo + 2u64] = meta[2u64]
+        written += 1u64
+    }
+    written.to_u32()
+}
+
+test "trim_stroke_window slices Drift.Slide line, quad, and arc strokes accurately" {
+    let (ok_full, cf, ef) = trim_stroke_window(ui.engine.STROKE_LINE, [0.0, 4.0, 50.0, 4.0], [100.0, 4.0, 4.0, 100.0], 0.0, 1.0)
+    assert ok_full && cf[0u64] == 0.0 && ef[0u64] == 100.0
+
+    let (ok_mid, cm, em) = trim_stroke_window(ui.engine.STROKE_LINE, [0.0, 4.0, 50.0, 4.0], [100.0, 4.0, 4.0, 100.0], 0.25, 0.65)
+    assert ok_mid
+    assert (cm[0u64] - 25.0).abs() < 0.01 && (em[0u64] - 65.0).abs() < 0.01
+    assert (cm[2u64] - 45.0).abs() < 0.01 && em[2u64] == 4.0
+
+    let (ok_empty, _, _) = trim_stroke_window(ui.engine.STROKE_LINE, [0.0, 4.0, 50.0, 4.0], [100.0, 4.0, 4.0, 100.0], 0.0, 0.0)
+    assert !ok_empty
+
+    // NaN / out-of-range windows clamp safely and inverted windows collapse.
+    let nan = 0.0 / 0.0
+    let (ok_nan, cn, en) = trim_stroke_window(ui.engine.STROKE_LINE, [0.0, 4.0, 50.0, 4.0], [100.0, 4.0, 4.0, 100.0], nan, nan)
+    assert ok_nan && cn[0u64] == 0.0 && en[0u64] == 100.0
+    let (ok_oob, co, eo) = trim_stroke_window(ui.engine.STROKE_LINE, [0.0, 4.0, 50.0, 4.0], [100.0, 4.0, 4.0, 100.0], -0.5, 1.5)
+    assert ok_oob && co[0u64] == 0.0 && eo[0u64] == 100.0
+    let (ok_inv, _, _) = trim_stroke_window(ui.engine.STROKE_LINE, [0.0, 4.0, 50.0, 4.0], [100.0, 4.0, 4.0, 100.0], 0.8, 0.2)
+    assert !ok_inv
+
+    // Positive and negative-sweep / wrapped arcs.
+    let (ok_arc, ca, ea) = trim_stroke_window(ui.engine.STROKE_ARC, [50.0, 50.0, 0.0, 4.0], [20.0, 0.0, 3.0, 0.0], 0.25, 0.75)
+    assert ok_arc && (ca[2u64] - 1.0).abs() < 0.01 && (ca[3u64] - 3.0).abs() < 0.01 && ea[0u64] == 20.0
+    let (ok_neg, cneg, _) = trim_stroke_window(ui.engine.STROKE_ARC, [50.0, 50.0, 3.0, -1.0], [20.0, 0.0, 3.0, 0.0], 0.25, 0.75)
+    assert ok_neg && (cneg[2u64] - 2.0).abs() < 0.01 && (cneg[3u64] - 0.0).abs() < 0.01
+
+    // Symmetric quadratic Bezier [0, 0.5] ends at midpoint (50, 50).
+    let (ok_q, cq, eq) = trim_stroke_window(ui.engine.STROKE_BEZIER, [0.0, 0.0, 50.0, 100.0], [100.0, 0.0, 2.0, 0.0], 0.0, 0.5)
+    assert ok_q && (cq[0u64] - 0.0).abs() < 0.01 && (eq[0u64] - 50.0).abs() < 0.01 && (eq[1u64] - 50.0).abs() < 0.01
+
+    // Asymmetric quadratic Bezier p0=(0,0), p1=(0,0), p2=(100,0): arc-length [0.25, 0.75] must
+    // yield (25, 0)..(75, 0), NOT raw parametric (6.25, 0)..(56.25, 0).
+    let (ok_asym, casym, easym) = trim_stroke_window(ui.engine.STROKE_BEZIER, [0.0, 0.0, 0.0, 0.0], [100.0, 0.0, 2.0, 0.0], 0.25, 0.75)
+    assert ok_asym
+    assert (casym[0u64] - 25.0).abs() < 0.05 && casym[1u64].abs() < 0.01
+    assert (easym[0u64] - 75.0).abs() < 0.05 && easym[1u64].abs() < 0.01
+}
+
+test "read_strokes skips collapsed strokes while emitting visible ones" {
+    let host = BridgeHost.open<u32>(120.0, 40.0, 1.0, false)
+    let collapsed = ui.engine.StrokeInst {
+        ctrl: std.simd.f32x4.from_array([0.0, 4.0, 50.0, 4.0])
+        end_w: std.simd.f32x4.from_array([100.0, 4.0, 2.0, 100.0])
+        ink: std.simd.f16x4.from_array([1.0f32.to_f16(), 0.0f32.to_f16(), 0.0f32.to_f16(), 1.0f32.to_f16()])
+        arc: std.simd.f16x4.from_array([0.5f32.to_f16(), 0.5f32.to_f16(), 0.0f32.to_f16(), 0.0f32.to_f16()])
+        meta: std.simd.u32x4.from_array([0xffffffffu32, 0u32, 0u32, ui.engine.STROKE_LINE])
+    }
+    let visible = ui.engine.StrokeInst {
+        ctrl: std.simd.f32x4.from_array([0.0, 8.0, 50.0, 8.0])
+        end_w: std.simd.f32x4.from_array([100.0, 8.0, 2.0, 100.0])
+        ink: std.simd.f16x4.from_array([0.0f32.to_f16(), 1.0f32.to_f16(), 0.0f32.to_f16(), 1.0f32.to_f16()])
+        arc: std.simd.f16x4.from_array([0.2f32.to_f16(), 0.8f32.to_f16(), 0.0f32.to_f16(), 0.0f32.to_f16()])
+        meta: std.simd.u32x4.from_array([0xffffffffu32, 0u32, 0u32, ui.engine.STROKE_LINE])
+    }
+    host.surface.shell.core.fb.strokes.push(collapsed)
+    host.surface.shell.core.fb.strokes.push(visible)
+    let out_f32 = [0.0f32; 44]
+    let out_u32 = [0u32; 12]
+    let count = host.read_strokes(mut out_f32, mut out_u32)
+    assert count == 1u32
+    assert (out_f32[0u64] - 20.0).abs() < 0.1
+    assert (out_f32[4u64] - 80.0).abs() < 0.1
+}
+
+pub fn BridgeHost.read_clips<Msg>(host: BridgeHost<Msg>, mut out_f32: [f32]) -> u32 {
+    let clips = host.surface.shell.core.fb.clips
+    let max_n = out_f32.len() / CLIP_STRIDE_F32
+    let n = std.num.min(clips.len(), max_n)
+    for i in 0..n {
+        let c = clips[i]
+        let rect = std.simd.f32x4.to_array(c.rect)
+        let radii = std.simd.f32x4.to_array(c.radii)
+        let clip = sanitize_clip(rect[0u64], rect[1u64], rect[2u64], rect[3u64])
+        let o = i * CLIP_STRIDE_F32
+        out_f32[o + 0u64] = clip[0u64]
+        out_f32[o + 1u64] = clip[1u64]
+        out_f32[o + 2u64] = clip[2u64]
+        out_f32[o + 3u64] = clip[3u64]
+        out_f32[o + 4u64] = finite_or_zero(radii[0u64])
+        out_f32[o + 5u64] = finite_or_zero(radii[1u64])
+        out_f32[o + 6u64] = finite_or_zero(radii[2u64])
+        out_f32[o + 7u64] = finite_or_zero(radii[3u64])
+    }
+    n.to_u32()
+}
+
+pub fn BridgeHost.read_runs<Msg>(host: BridgeHost<Msg>, mut out_f32: [f32], mut out_u32: [u32]) -> u32 {
+    let runs = host.surface.shell.core.fb.runs
+    let max_n = std.num.min(out_f32.len() / RUN_STRIDE_F32, out_u32.len() / RUN_STRIDE_U32)
+    let n = std.num.min(runs.len(), max_n)
+    for i in 0..n {
+        let r = runs[i]
+        let rect = std.simd.f32x4.to_array(r.rect)
+        let clip_raw = std.simd.f32x4.to_array(r.clip)
+        let clip = resolve_run_clip(r, host.surface.shell.core.fb)
+        let shift = std.simd.f32x2.to_array(r.shift)
+        let banded_mask = ui.engine.RUN_CLIP_INDEX | 8u8
+        let draw_band: u32 = if (r.align & banded_mask) == banded_mask {
+            std.f32.to_bits(clip_raw[1u64]) & 0xFFu32
+        } else {
+            0u32
+        }
+        let fo = i * RUN_STRIDE_F32
+        out_f32[fo + 0u64] = finite_or_zero(rect[0u64])
+        out_f32[fo + 1u64] = finite_or_zero(rect[1u64])
+        out_f32[fo + 2u64] = finite_or_zero(rect[2u64])
+        out_f32[fo + 3u64] = finite_or_zero(rect[3u64])
+        out_f32[fo + 4u64] = clip[0u64]
+        out_f32[fo + 5u64] = clip[1u64]
+        out_f32[fo + 6u64] = clip[2u64]
+        out_f32[fo + 7u64] = clip[3u64]
+        out_f32[fo + 8u64] = finite_or_zero(shift[0u64])
+        out_f32[fo + 9u64] = finite_or_zero(shift[1u64])
+        out_f32[fo + 10u64] = r.size_pt()
+        let uo = i * RUN_STRIDE_U32
+        out_u32[uo + 0u64] = r.byte_off
+        out_u32[uo + 1u64] = r.byte_len
+        out_u32[uo + 2u64] = (r.rgba[0u64].to_u32() << 24u32) | (r.rgba[1u64].to_u32() << 16u32) | (r.rgba[2u64].to_u32() << 8u32) | r.rgba[3u64].to_u32()
+        out_u32[uo + 3u64] = (draw_band << 16u32) | (r.face.to_u32() << 8u32) | r.align.to_u32()
+    }
+    n.to_u32()
+}
+
+pub fn BridgeHost.read_text<Msg>(host: BridgeHost<Msg>, mut out: [u8]) -> u32 {
+    let len = out.len()
+    host.surface.copy_text(mut out[0u64..len])
+}
+
+pub fn BridgeHost.read_names<Msg>(host: BridgeHost<Msg>, mut out: [u8]) -> u32 {
+    let n = host.a11y_names.len()
+    if out.len() < n { return 0u32 }
+    for i in 0u64..n { out[i] = host.a11y_names[i] }
+    n.to_u32()
+}
+
+/// Everything a screen reader should see: controls, text, headings, lists, and dialogs, each
+/// after its parent. Rectangles are relative to the surface, not to the parent as in Blood.
+pub fn BridgeHost.read_a11y<Msg>(host: BridgeHost<Msg>, mut out_f32: [f32], mut out_u32: [u32]) -> u32 {
+    let nodes = host.a11y_nodes
+    let controls: Map<u64, u64> = Map.new<u64, u64>()
+    for i in 0..host.surface.controls.len() { let _ = controls.insert(host.surface.controls[i].id, i) }
+    let max_n = std.num.min(out_f32.len() / A11Y_STRIDE_F32, out_u32.len() / A11Y_STRIDE_U32)
+    let n = std.num.min(nodes.len(), max_n)
+    let index: Map<u64, u64> = Map.new<u64, u64>()
+    let origins: Vec<(f32, f32)> = Vec.with_capacity<(f32, f32)>(n)
+    for i in 0..n {
+        let a = nodes[i]
+        let above = index.get(a.parent) ?? n
+        let origin: (f32, f32) = (0.0, 0.0)
+        if above < n { origin = origins[above] }
+        let (ox, oy) = origin
+        let (x, y) = (finite_or_zero(ox + a.x), finite_or_zero(oy + a.y))
+        origins.push((x, y))
+        let _ = index.insert(a.id, i)
+        let flags = a.flags.to_u32()
+        let rect = (x, y, a.w, a.h)
+        // The area that takes a click may be larger than what is visible.
+        let control = controls.get(a.id) ?? host.surface.controls.len()
+        if control < host.surface.controls.len() {
+            let c = host.surface.controls[control]
+            rect = (c.x, c.y, c.w, c.h)
+            flags = flags | A11Y_CLICKABLE | (c.flags & ui.web.CTRL_OVERLAY).to_u32()
+        }
+        let fo = i * A11Y_STRIDE_F32
+        out_f32[fo + 0u64] = finite_or_zero(rect.0)
+        out_f32[fo + 1u64] = finite_or_zero(rect.1)
+        out_f32[fo + 2u64] = finite_or_zero(rect.2)
+        out_f32[fo + 3u64] = finite_or_zero(rect.3)
+        let uo = i * A11Y_STRIDE_U32
+        out_u32[uo + 0u64] = a.label_at
+        out_u32[uo + 1u64] = a.label_len
+        out_u32[uo + 2u64] = a.value_at
+        out_u32[uo + 3u64] = a.value_len
+        out_u32[uo + 4u64] = a.role.to_u32()
+        out_u32[uo + 5u64] = flags
+        out_u32[uo + 6u64] = (a.id & 0xffffffffu64).to_u32()
+        out_u32[uo + 7u64] = (a.id >> 32u64).to_u32()
+        out_u32[uo + 8u64] = (a.parent & 0xffffffffu64).to_u32()
+        out_u32[uo + 9u64] = (a.parent >> 32u64).to_u32()
+        out_u32[uo + 10u64] = a.pos_in_set
+        out_u32[uo + 11u64] = a.set_size
+    }
+    n.to_u32()
+}
+
+pub fn BridgeHost.read_slots<Msg>(host: BridgeHost<Msg>, mut out_f32: [f32], mut out_u32: [u32]) -> u32 {
+    let slots = host.surface.surfaces
+    let max_n = std.num.min(out_f32.len() / SLOT_STRIDE_F32, out_u32.len() / SLOT_STRIDE_U32)
+    let n = std.num.min(slots.len(), max_n)
+    for i in 0..n {
+        let sl = slots[i]
+        let sclip = sanitize_clip(sl.clip_x, sl.clip_y, sl.clip_w, sl.clip_h)
+        let fo = i * SLOT_STRIDE_F32
+        out_f32[fo + 0u64] = finite_or_zero(sl.x)
+        out_f32[fo + 1u64] = finite_or_zero(sl.y)
+        out_f32[fo + 2u64] = finite_or_zero(sl.w)
+        out_f32[fo + 3u64] = finite_or_zero(sl.h)
+        out_f32[fo + 4u64] = finite_or_zero(sl.tl)
+        out_f32[fo + 5u64] = finite_or_zero(sl.tr)
+        out_f32[fo + 6u64] = finite_or_zero(sl.br)
+        out_f32[fo + 7u64] = finite_or_zero(sl.bl)
+        out_f32[fo + 8u64] = sclip[0u64]
+        out_f32[fo + 9u64] = sclip[1u64]
+        out_f32[fo + 10u64] = sclip[2u64]
+        out_f32[fo + 11u64] = sclip[3u64]
+        let uo = i * SLOT_STRIDE_U32
+        out_u32[uo + 0u64] = sl.slot_id
+        out_u32[uo + 1u64] = sl.flags
+    }
+    n.to_u32()
+}
+
+/// Copy cached Tier 1 offscreen GPU pixels (`PIXEL_FMT_BGRA8` or swizzled `PIXEL_FMT_RGBA8`).
+/// Returns bytes written (0 when Tier 1 GPU pixels are inactive or `out` is too small).
+pub fn BridgeHost.copy_pixels<Msg>(host: BridgeHost<Msg>, format: u32, mut out: [u8]) -> u32 {
+    let n = host.gpu_bgra.len()
+    if n == 0u64 || out.len() < n { return 0u32 }
+    if format == PIXEL_FMT_RGBA8 {
+        let px = n / 4u64
+        for i in 0..px {
+            let base = i * 4u64
+            out[base + 0u64] = host.gpu_bgra[base + 2u64]
+            out[base + 1u64] = host.gpu_bgra[base + 1u64]
+            out[base + 2u64] = host.gpu_bgra[base + 0u64]
+            out[base + 3u64] = host.gpu_bgra[base + 3u64]
+        }
+        return n.to_u32()
+    }
+    for i in 0..n {
+        out[i] = host.gpu_bgra[i]
+    }
+    n.to_u32()
+}
+
+/// What a custom RPC hook did with an operation.
+@derive(Copy)
+pub enum RpcOutcome {
+    /// Not an operation this module knows.
+    Unhandled
+    /// A known operation whose request bytes do not decode. The model must be unchanged.
+    BadRequest
+    /// Answered without changing the model, so nothing is redrawn.
+    ReadOnly
+    /// The model changed; the module redraws before it replies.
+    Changed
+}
+
+/// Write the last frame's header with current event and clipboard state, for calls that do not step.
+pub fn BridgeHost.write_current_header<Msg>(mut host: BridgeHost<Msg>, mut hdr_out: [u32]) -> u32 {
+    host.last_header.events = host.outbox.items.len().to_u32()
+    host.last_header.event_bytes = host.outbox.payload.len().to_u32()
+    host.last_header.events_dropped = host.outbox.dropped
+    if host.pending_clipboard.is_none() && !host.surface.win.clipboard_dirty {
+        host.last_header.flags = host.last_header.flags & (0xffffffffu32 ^ FLAG_CLIPBOARD_DIRTY)
+    }
+    write_header(host.last_header, mut hdr_out)
+}
+
+/// Copy an encoded RPC reply into a C-ABI buffer. Returns the exact required byte length and
+/// writes nothing when `out` is smaller than that.
+pub fn write_reply(reply: [u8], mut out: [u8]) -> u32 {
+    let n = reply.len()
+    if n > out.len() { return n.to_u32() }
+    for i in 0..n { out[i] = reply[i] }
+    n.to_u32()
+}
+
+/// Answer an RPC: copy `reply` into `out` like `write_reply`, or keep it for `read_reply` when
+/// it does not fit. The operation has already run, so the host must not have to repeat it.
+pub fn BridgeHost.finish_rpc<Msg>(mut host: BridgeHost<Msg>, reply: [u8], mut out: [u8]) -> u32 {
+    host.last_rpc_reply.clear()
+    if reply.len() > out.len() {
+        for b in reply { host.last_rpc_reply.push(b) }
+    }
+    write_reply(reply, mut out)
+}
+
+/// Copy the reply that did not fit the last RPC's buffer, and forget it. Returns the exact
+/// required byte length; a buffer shorter than that is left alone and the reply is kept.
+pub fn BridgeHost.read_reply<Msg>(mut host: BridgeHost<Msg>, mut out: [u8]) -> u32 {
+    let n = write_reply(host.last_rpc_reply.view_of(), mut out)
+    if n.to_u64() <= out.len() { host.last_rpc_reply = [] }
+    n
+}
+
+/// Reply of a background operation, waiting on the thread that ran it.
+priv struct BackgroundReply {
+    bytes: Vec<u8>
+}
+
+/// Hand the reply encoded in `w` to the host. Returns the handle `take_background_reply` needs.
+pub fn keep_background_reply(w: BinWriter) -> u64 {
+    std.hot.box_new<BackgroundReply>(BackgroundReply { bytes: w.bytes.clone() })
+}
+
+/// Copy a background reply into `out` and free it. Returns the exact required byte length; a
+/// buffer shorter than that is left alone and the reply is kept.
+pub fn take_background_reply(handle: u64, mut out: [u8]) -> u32 {
+    let .Some(r) = std.hot.try_box_take<BackgroundReply>(handle) else { return RPC_NO_SESSION }
+    let n = write_reply(r.bytes.view_of(), mut out)
+    std.hot.box_put<BackgroundReply>(handle, move r)
+    if n.to_u64() <= out.len() { let _ = std.hot.try_box_drop<BackgroundReply>(handle) }
+    n
+}

@@ -18,6 +18,7 @@ class CheckVersionsTests(unittest.TestCase):
     def _clone_checked_files(self, dest: Path) -> None:
         rels = {
             "bindings/blood/scripts/ci/setup.py",
+            "bindings/blood/vendor/blood_bridge/package.blood",
             "bindings/blood/scripts/docs.py",
             "bindings/blood/scripts/installations.py",
             "bindings/blood/packages/poraui_bridge/host.blood",

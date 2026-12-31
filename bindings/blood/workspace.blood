@@ -1,6 +1,6 @@
 Workspace {
-    toolchain: "0.0.28"
-    members: ["packages/*", "adapters/terminal", "gallery", "benchmarks", "checks", "examples/*"]
+    toolchain: "0.0.29"
+    members: ["packages/*", "vendor/*", "adapters/terminal", "gallery", "benchmarks", "checks", "examples/*"]
     grants: [
         Grant { source: .Blood, via: ["ui.terminal", "http"], caps: [.Clock, .Fs, .Net, .Process, .Random, .Scheduler] }
         Grant { source: .Blood, via: ["ui.terminal", "pty"], allow_ffi: true }

@@ -1,0 +1,195 @@
+/// Canonical C-ABI constants, header layout, and POD plane strides for `blood_bridge`.
+///
+/// This module is completely framework-agnostic and design-system-agnostic so any
+/// Blood `ui.App<Msg>` module can expose the same binary protocol to Rune, GPUI,
+/// WebGPU/WASM, or any custom native host.
+namespace blood_bridge
+
+pub const BRIDGE_ABI_VERSION: u32 = 2u32
+pub const HEADER_WORDS: u64 = 48u64
+
+// Header flag bits (`header[1]`)
+pub const FLAG_BUSY: u32 = 1u32
+pub const FLAG_RING: u32 = 2u32
+pub const FLAG_ANIMATING: u32 = 4u32
+pub const FLAG_HAS_DEADLINE: u32 = 8u32
+pub const FLAG_QUIT: u32 = 16u32
+pub const FLAG_HAS_FOCUS_VALUE: u32 = 32u32
+pub const FLAG_MODAL: u32 = 64u32
+pub const FLAG_CLIPBOARD_DIRTY: u32 = 128u32
+pub const FLAG_IME_ACTIVE: u32 = 256u32
+pub const FLAG_IME_CANCEL: u32 = 512u32
+pub const FLAG_GPU_PIXELS_READY: u32 = 1024u32
+pub const FLAG_DARK: u32 = 2048u32
+/// The wheel event of this step moved something. Without it, the host can scroll its own content.
+pub const FLAG_SCROLLED: u32 = 4096u32
+/// A popup is open that closes when the user presses outside it: see `EV_PRESS_OUTSIDE`.
+pub const FLAG_POPUP: u32 = 8192u32
+/// The Tab key of this step went past the last control, or Shift+Tab past the first. Nothing in
+/// Blood has focus anymore, and the host can move on to its own controls.
+pub const FLAG_TAB_OUT: u32 = 16384u32
+
+/// A step's event kind next to `ui.engine.EV_*`: the user pressed something of the host's.
+pub const EV_PRESS_OUTSIDE: u32 = 512u32
+/// Sent with `ui.engine.EV_FOCUS` as `a`: the Tab key brought focus here, so it goes to the first
+/// control, or with Shift to the last.
+pub const FOCUS_FIRST: i32 = 1
+pub const FOCUS_LAST: i32 = 2
+
+// Pointer cursor discriminants (`header[21]`), matching `ui.PointerCursor.raw()`.
+pub const CURSOR_DEFAULT: u32 = 0u32
+pub const CURSOR_POINTER: u32 = 1u32
+pub const CURSOR_TEXT: u32 = 2u32
+pub const CURSOR_RESIZE_EW: u32 = 3u32
+pub const CURSOR_RESIZE_NS: u32 = 4u32
+
+// Pixel buffer formats (`header[18]`).
+pub const PIXEL_FMT_NONE: u32 = 0u32
+pub const PIXEL_FMT_BGRA8: u32 = 1u32
+pub const PIXEL_FMT_RGBA8: u32 = 2u32
+
+// Render tier requests (`configure` / `create` flags).
+pub const TIER_VECTOR_POD: u32 = 0u32
+pub const TIER_GPU_PIXELS: u32 = 1u32
+
+// `blood_bridge_dispatch_rpc` results at or above `RPC_STATUS_MIN` are failures, not lengths.
+pub const RPC_STATUS_MIN: u32 = 0xFFFFFF00u32
+/// The module has no operation with this number.
+pub const RPC_UNKNOWN_OP: u32 = 0xFFFFFFFFu32
+/// The request bytes do not decode; the model is unchanged.
+pub const RPC_BAD_REQUEST: u32 = 0xFFFFFFFEu32
+/// No live session has this handle on the calling thread.
+pub const RPC_NO_SESSION: u32 = 0xFFFFFFFDu32
+
+// POD plane strides (kept flat scalar arrays for zero-padding FFI reads).
+pub const QUAD_STRIDE_F32: u64 = 23u64
+pub const QUAD_STRIDE_U32: u64 = 2u64   // [flags, kind]
+pub const TRI_STRIDE_F32: u64 = 18u64
+pub const TRI_STRIDE_U32: u64 = 2u64    // [clip_ix, flags]
+pub const STROKE_STRIDE_F32: u64 = 11u64
+pub const STROKE_STRIDE_U32: u64 = 3u64 // [kind, clip_ix, flags]
+pub const RUN_STRIDE_F32: u64 = 11u64
+pub const RUN_STRIDE_U32: u64 = 4u64    // [byte_off, byte_len, rgba_u32, (face<<8)|align]
+pub const CLIP_STRIDE_F32: u64 = 8u64   // [x, y, w, h, tl, tr, br, bl]
+pub const A11Y_STRIDE_F32: u64 = 4u64   // [x, y, w, h]
+pub const A11Y_STRIDE_U32: u64 = 12u64  // [label_at, label_len, value_at, value_len, role, flags, id_lo, id_hi, parent_lo, parent_hi, pos_in_set, set_size]
+/// Added to `ui.CHECKED`, `ui.EXPANDED`, and so on in `flags`: the node takes clicks.
+pub const A11Y_CLICKABLE: u32 = 256u32
+pub const SLOT_STRIDE_F32: u64 = 12u64  // [x, y, w, h, tl, tr, br, bl, clip_x, clip_y, clip_w, clip_h]
+pub const SLOT_STRIDE_U32: u64 = 2u64   // [slot_id, flags]
+pub const EVENT_STRIDE_U32: u64 = 4u64  // [tag, action_id, payload_off, payload_len]
+
+/// Full per-frame summary written into `out: [u32; 48]` on every step/edit/rpc.
+pub struct BridgeHeader {
+    pub flags: u32 = 0u32
+    pub quads: u32 = 0u32
+    pub tris: u32 = 0u32
+    pub strokes: u32 = 0u32
+    pub runs: u32 = 0u32
+    pub clips: u32 = 0u32
+    pub a11y: u32 = 0u32
+    pub slots: u32 = 0u32
+    pub text_bytes: u32 = 0u32
+    pub name_bytes: u32 = 0u32
+    pub events: u32 = 0u32
+    pub event_bytes: u32 = 0u32
+    pub glass_layers: u32 = 0u32
+    pub glyph_layers: u32 = 0u32
+    pub pixel_w: u32 = 0u32
+    pub pixel_h: u32 = 0u32
+    pub pixel_bytes: u32 = 0u32
+    pub pixel_format: u32 = PIXEL_FMT_NONE
+    pub wakeup_deadline_ns: u64 = 0u64
+    pub cursor_kind: u32 = CURSOR_DEFAULT
+    pub focus_id: u64 = 0u64
+    pub focus_rev: u64 = 0u64
+    pub selection_anchor: u32 = 0u32
+    pub selection_caret: u32 = 0u32
+    pub ime_x: f32 = 0.0
+    pub ime_y: f32 = 0.0
+    pub ime_w: f32 = 0.0
+    pub ime_h: f32 = 0.0
+    pub ime_sel_start: u32 = 0u32
+    pub ime_sel_end: u32 = 0u32
+    pub content_w: f32 = 0.0
+    pub content_h: f32 = 0.0
+    pub focus_value_at: u32 = 0u32
+    pub focus_value_len: u32 = 0u32
+    pub frame_seq: u32 = 0u32
+    pub pixel_seq: u32 = 0u32
+    /// Events lost since the session opened because the outbox was full.
+    pub events_dropped: u32 = 0u32
+}
+
+/// Serialize `h` into the first `HEADER_WORDS` (48) `u32` slots of `out`.
+/// Returns `1` on success or `0` if `out` is too small.
+pub fn write_header(h: BridgeHeader, mut out: [u32]) -> u32 {
+    if out.len() < HEADER_WORDS { return 0u32 }
+    out[0u64] = BRIDGE_ABI_VERSION
+    out[1u64] = h.flags
+    out[2u64] = h.quads
+    out[3u64] = h.tris
+    out[4u64] = h.strokes
+    out[5u64] = h.runs
+    out[6u64] = h.clips
+    out[7u64] = h.a11y
+    out[8u64] = h.slots
+    out[9u64] = h.text_bytes
+    out[10u64] = h.name_bytes
+    out[11u64] = h.events
+    out[12u64] = h.event_bytes
+    out[13u64] = h.glass_layers
+    out[14u64] = h.glyph_layers
+    out[15u64] = h.pixel_w
+    out[16u64] = h.pixel_h
+    out[17u64] = h.pixel_bytes
+    out[18u64] = h.pixel_format
+    out[19u64] = (h.wakeup_deadline_ns & 0xffffffffu64).to_u32()
+    out[20u64] = ((h.wakeup_deadline_ns >> 32u64) & 0xffffffffu64).to_u32()
+    out[21u64] = h.cursor_kind
+    out[22u64] = (h.focus_id & 0xffffffffu64).to_u32()
+    out[23u64] = ((h.focus_id >> 32u64) & 0xffffffffu64).to_u32()
+    out[24u64] = (h.focus_rev & 0xffffffffu64).to_u32()
+    out[25u64] = ((h.focus_rev >> 32u64) & 0xffffffffu64).to_u32()
+    out[26u64] = h.selection_anchor
+    out[27u64] = h.selection_caret
+    out[28u64] = std.f32.to_bits(h.ime_x)
+    out[29u64] = std.f32.to_bits(h.ime_y)
+    out[30u64] = std.f32.to_bits(h.ime_w)
+    out[31u64] = std.f32.to_bits(h.ime_h)
+    out[32u64] = h.ime_sel_start
+    out[33u64] = h.ime_sel_end
+    out[34u64] = std.f32.to_bits(h.content_w)
+    out[35u64] = std.f32.to_bits(h.content_h)
+    out[36u64] = h.focus_value_at
+    out[37u64] = h.focus_value_len
+    out[38u64] = h.frame_seq
+    out[39u64] = h.pixel_seq
+    out[40u64] = h.events_dropped
+    for i in 41..HEADER_WORDS {
+        out[i] = 0u32
+    }
+    1u32
+}
+
+pub fn clamp_dim(v: f32, fallback: f32) -> f32 {
+    if v == v && v > 1.0 && v <= 16384.0 { v } else { fallback }
+}
+
+pub fn finite_or_zero(v: f32) -> f32 {
+    if v == v && v >= -1e9 && v <= 1e9 { v } else { 0.0 }
+}
+
+/// A clip as hosts read it: all zeros for no clip. Blood hides what has a clip without area, so
+/// such a clip becomes one that is far from everything.
+pub fn sanitize_clip(x: f32, y: f32, w: f32, h: f32) -> [f32; 4] {
+    let known = x == x && y == y && w == w && h == h
+        && w <= 1e6 && h <= 1e6 && x >= -1e6 && x <= 1e6 && y >= -1e6 && y <= 1e6
+    if !known || (x == 0.0 && y == 0.0 && w == 0.0 && h == 0.0) {
+        [0.0, 0.0, 0.0, 0.0]
+    } else if w > 0.0 && h > 0.0 {
+        [x, y, w, h]
+    } else {
+        [-1e6, -1e6, 1.0, 1.0]
+    }
+}

@@ -6,8 +6,8 @@ Package {
     }
     deps: [
         Dep { name: "ui", source: .Blood, allow_ffi: true, allow_callbacks: ["blood_ui_live_relayout_cb"] }
-        Dep { name: "ui.web", source: .Blood }
-        Dep { name: "blood_bridge", source: .Git { url: "https://github.com/Porabuild/blood-bridge.git", tag: "v0.2.1", path: "blood/bridge" }, allow_ffi: true }
+        Dep { name: "ui.web", source: .Blood, allow_ffi: true }
+        Dep { name: "blood_bridge", source: .Path { path: "../../vendor/blood_bridge" }, allow_ffi: true }
         Dep { name: "poraui.core" }
         Dep { name: "poraui.theme" }
         Dep { name: "poraui" }

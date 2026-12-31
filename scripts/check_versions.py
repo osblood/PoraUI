@@ -174,13 +174,10 @@ def check_versions(root: Path = ROOT) -> list[str]:
     # 5. Consistent Porabuild/blood-bridge pins across Blood, Cargo, and CI
     bb_pins: dict[str, list[str]] = {}
     bb_files_patterns = (
+        # The Blood side is a copy for now: see its README.md.
         (
-            "bindings/blood/packages/poraui_bridge/package.blood",
-            r'Porabuild/blood-bridge\.git",\s*tag:\s*"(v\d+\.\d+\.\d+)"',
-        ),
-        (
-            "bindings/blood/packages/studio_demo/package.blood",
-            r'Porabuild/blood-bridge\.git",\s*tag:\s*"(v\d+\.\d+\.\d+)"',
+            "bindings/blood/vendor/blood_bridge/package.blood",
+            r'version: "(\d+\.\d+\.\d+)"',
         ),
         (
             "core/poraui-protocol/Cargo.toml",

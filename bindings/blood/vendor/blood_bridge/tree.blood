@@ -1,0 +1,183 @@
+/// Generic binary widget-tree arena wire envelope (`BWT1`) shared byte-for-byte
+/// with `crates/blood-bridge/src/tree.rs` and `blood/bindgen`.
+///
+/// Layout (little-endian):
+///   - `magic: u32 = 0x4257_5431` (`"BWT1"`)
+///   - `version: u16 = 1`
+///   - `flags: u16 = 0`
+///   - `node_count: u32`
+///   - Repeated `node_count` times:
+///     - `parent: u32` (`ROOT_PARENT = 0xFFFF_FFFF` for top-level roots, or `< node_index`)
+///     - `kind: u16` (1 = Stack, 2 = Row, 3 = NativeSlot, 4 = Scroll, 10.. = domain widgets)
+///     - `reserved: u16`
+///     - `action_id: u32`
+///     - `key: str` (`u32 len + UTF-8 bytes`; empty means auto-generated stable key)
+///     - `payload_len: u32` + `[u8; payload_len]` (typed widget properties encoded via `BinWriter`)
+namespace blood_bridge
+
+pub const BWT1_MAGIC: u32 = 0x42575431u32
+pub const BWT1_VERSION: u16 = 1u16
+/// Tree envelope flag: unconditionally overwrite persistent Blood widget state with committed host props.
+pub const TREE_FLAG_FORCE_PROPS: u16 = 1u16
+pub const OP_COMMIT_TREE: u32 = 0x42570001u32
+pub const ROOT_PARENT: u32 = 0xFFFFFFFFu32
+
+// Built-in structural node kinds shared by every widget protocol.
+pub const KIND_STACK: u16 = 1u16
+pub const KIND_ROW: u16 = 2u16
+pub const KIND_NATIVE_SLOT: u16 = 3u16
+pub const KIND_SCROLL: u16 = 4u16
+
+/// Hard safety cap on nodes per tree envelope to prevent adversarial memory spikes.
+pub const MAX_TREE_NODES: u32 = 16384u32
+
+/// Decoded header for one node inside a `BWT1` binary widget tree.
+/// The node's typed property payload stays inside `DecodedTree.raw[payload_off..payload_off + payload_len]`.
+pub struct TreeNode {
+    pub parent: u32 = ROOT_PARENT
+    pub kind: u16 = 0u16
+    pub action_id: u32 = 0u32
+    pub key: str = ""
+    pub payload_off: u32 = 0u32
+    pub payload_len: u32 = 0u32
+}
+
+/// Complete decoded `BWT1` widget tree plus retained raw buffer for zero-copy payload slicing.
+pub struct DecodedTree {
+    pub flags: u16 = 0u16
+    pub nodes: Vec<TreeNode> = []
+    pub raw: Vec<u8> = []
+}
+
+/// Return the raw typed property payload slice for `node` inside `tree`.
+pub fn DecodedTree.payload_of(tree: DecodedTree, idx: u64) -> [u8] {
+    if idx >= tree.nodes.len() {
+        return tree.raw[0u64..0u64]
+    }
+    let n = tree.nodes[idx]
+    let start = n.payload_off.to_u64()
+    let end = start + n.payload_len.to_u64()
+    if end > tree.raw.len() {
+        return tree.raw[0u64..0u64]
+    }
+    tree.raw[start..end]
+}
+
+/// Stable widget key for `node`: uses explicit `node.key` when non-empty, else `"k{kind}:a{action_id}:i{idx}"`.
+pub fn DecodedTree.node_key(tree: DecodedTree, idx: u64) -> str {
+    if idx >= tree.nodes.len() { return "invalid" }
+    let n = tree.nodes[idx]
+    if n.key != "" { return n.key.clone() }
+    "k${n.kind}:a${n.action_id}:i${idx}"
+}
+
+/// Decode and validate a `BWT1` binary widget tree envelope.
+/// Returns `.None` on bad magic, unsupported version, cycle/forward parent index, trailing bytes, or truncation.
+pub fn decode_tree_envelope(bytes: [u8]) -> Option<DecodedTree> {
+    if bytes.len() > 0xFFFFFFFFu64 { return .None }
+    let r = BinReader.new()
+    let .Some(magic) = r.read_u32(bytes) else { return .None }
+    if magic != BWT1_MAGIC { return .None }
+    let .Some(version) = r.read_u16(bytes) else { return .None }
+    if version != BWT1_VERSION { return .None }
+    let .Some(flags) = r.read_u16(bytes) else { return .None }
+    let .Some(node_count) = r.read_u32(bytes) else { return .None }
+    if node_count > MAX_TREE_NODES { return .None }
+    // Minimum 20 bytes per node header (parent:4 + kind:2 + reserved:2 + action:4 + key_len:4 + payload_len:4).
+    if node_count.to_u64() * 20u64 > r.remaining(bytes) { return .None }
+
+    let nodes = Vec.with_capacity<TreeNode>(node_count.to_u64())
+    for idx in 0..node_count {
+        let .Some(parent) = r.read_u32(bytes) else { return .None }
+        if parent != ROOT_PARENT && parent >= idx { return .None }
+        let .Some(kind) = r.read_u16(bytes) else { return .None }
+        let .Some(_reserved) = r.read_u16(bytes) else { return .None }
+        let .Some(action_id) = r.read_u32(bytes) else { return .None }
+        let .Some(key) = r.read_str(bytes) else { return .None }
+        let .Some(payload_len) = r.read_u32(bytes) else { return .None }
+        if r.remaining(bytes) < payload_len.to_u64() { return .None }
+        let payload_off = r.pos.to_u32()
+        if !r.skip(bytes, payload_len.to_u64()) { return .None }
+        nodes.push(TreeNode {
+            parent: parent
+            kind: kind
+            action_id: action_id
+            key: key
+            payload_off: payload_off
+            payload_len: payload_len
+        })
+    }
+    if !r.is_eof(bytes) { return .None }
+
+    let raw = Vec.with_capacity<u8>(bytes.len())
+    for i in 0..bytes.len() {
+        raw.push(bytes[i])
+    }
+    .Some(DecodedTree {
+        flags: flags
+        nodes: move nodes
+        raw: move raw
+    })
+}
+
+/// Built-in structural props for `KIND_STACK` and `KIND_ROW`.
+@derive(Copy)
+pub struct ContainerProps {
+    pub gap: f32 = 8.0
+    pub pad_x: f32 = 0.0
+    pub pad_y: f32 = 0.0
+    pub width: f32 = 0.0
+    pub height: f32 = 0.0
+    pub align: u8 = 0u8
+}
+
+/// Decode `ContainerProps` from a `KIND_STACK` or `KIND_ROW` payload slice.
+pub fn decode_container_props(payload: [u8]) -> Option<ContainerProps> {
+    let r = BinReader.new()
+    let .Some(gap) = r.read_f32(payload) else { return .None }
+    let .Some(pad_x) = r.read_f32(payload) else { return .None }
+    let .Some(pad_y) = r.read_f32(payload) else { return .None }
+    let .Some(width) = r.read_f32(payload) else { return .None }
+    let .Some(height) = r.read_f32(payload) else { return .None }
+    let .Some(align) = r.read_u8(payload) else { return .None }
+    if !r.is_eof(payload) { return .None }
+    .Some(ContainerProps { gap: gap, pad_x: pad_x, pad_y: pad_y, width: width, height: height, align: align })
+}
+
+/// Built-in structural props for `KIND_NATIVE_SLOT`.
+@derive(Copy)
+pub struct NativeSlotProps {
+    pub slot_id: u32 = 0u32
+    pub width: f32 = 120.0
+    pub height: f32 = 40.0
+}
+
+/// Decode `NativeSlotProps` from a `KIND_NATIVE_SLOT` payload slice.
+pub fn decode_native_slot_props(payload: [u8]) -> Option<NativeSlotProps> {
+    let r = BinReader.new()
+    let .Some(slot_id) = r.read_u32(payload) else { return .None }
+    let .Some(width) = r.read_f32(payload) else { return .None }
+    let .Some(height) = r.read_f32(payload) else { return .None }
+    if !r.is_eof(payload) { return .None }
+    .Some(NativeSlotProps { slot_id: slot_id, width: width, height: height })
+}
+
+/// Built-in structural props for `KIND_SCROLL`.
+@derive(Copy)
+pub struct ScrollProps {
+    pub width: f32 = 0.0
+    pub height: f32 = 240.0
+    pub gap: f32 = 8.0
+    pub pad: f32 = 0.0
+}
+
+/// Decode `ScrollProps` from a `KIND_SCROLL` payload slice.
+pub fn decode_scroll_props(payload: [u8]) -> Option<ScrollProps> {
+    let r = BinReader.new()
+    let .Some(width) = r.read_f32(payload) else { return .None }
+    let .Some(height) = r.read_f32(payload) else { return .None }
+    let .Some(gap) = r.read_f32(payload) else { return .None }
+    let .Some(pad) = r.read_f32(payload) else { return .None }
+    if !r.is_eof(payload) { return .None }
+    .Some(ScrollProps { width: width, height: height, gap: gap, pad: pad })
+}

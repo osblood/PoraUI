@@ -1,0 +1,191 @@
+/// Deterministic little-endian typed binary arena codec shared byte-for-byte
+/// with the Rust `blood-bridge` runtime (`crates/blood-bridge/src/codec.rs`).
+///
+/// Every string and byte slice is `u32` length-prefixed so arbitrary UTF-8
+/// (including embedded NULs, tabs, newlines, and full Unicode) round-trips
+/// losslessly without sentinel delimiters.
+namespace blood_bridge
+
+/// Append-only little-endian binary writer backed by a reusable `Vec<u8>`.
+pub struct BinWriter {
+    pub bytes: Vec<u8> = []
+}
+
+pub fn BinWriter.new() -> BinWriter {
+    BinWriter { bytes: [] }
+}
+
+pub fn BinWriter.with_capacity(cap: u64) -> BinWriter {
+    BinWriter { bytes: Vec.with_capacity<u8>(cap) }
+}
+
+pub fn BinWriter.clear(mut w: BinWriter) {
+    w.bytes.clear()
+}
+
+pub fn BinWriter.len(w: BinWriter) -> u64 {
+    w.bytes.len()
+}
+
+pub fn BinWriter.write_u8(mut w: BinWriter, v: u8) {
+    w.bytes.push(v)
+}
+
+pub fn BinWriter.write_bool(mut w: BinWriter, v: bool) {
+    w.bytes.push(if v { 1u8 } else { 0u8 })
+}
+
+pub fn BinWriter.write_u16(mut w: BinWriter, v: u16) {
+    w.bytes.push((v & 0xffu16).to_u8())
+    w.bytes.push(((v >> 8u16) & 0xffu16).to_u8())
+}
+
+pub fn BinWriter.write_u32(mut w: BinWriter, v: u32) {
+    w.bytes.push((v & 0xffu32).to_u8())
+    w.bytes.push(((v >> 8u32) & 0xffu32).to_u8())
+    w.bytes.push(((v >> 16u32) & 0xffu32).to_u8())
+    w.bytes.push(((v >> 24u32) & 0xffu32).to_u8())
+}
+
+pub fn BinWriter.write_i32(mut w: BinWriter, v: i32) {
+    w.write_u32(v.to_u32())
+}
+
+pub fn BinWriter.write_u64(mut w: BinWriter, v: u64) {
+    w.write_u32((v & 0xffffffffu64).to_u32())
+    w.write_u32(((v >> 32u64) & 0xffffffffu64).to_u32())
+}
+
+pub fn BinWriter.write_i64(mut w: BinWriter, v: i64) {
+    w.write_u64(v.to_u64())
+}
+
+pub fn BinWriter.write_f32(mut w: BinWriter, v: f32) {
+    w.write_u32(std.f32.to_bits(v))
+}
+
+pub fn BinWriter.write_f64(mut w: BinWriter, v: f64) {
+    w.write_u64(std.f64.to_bits(v))
+}
+
+pub fn BinWriter.write_bytes(mut w: BinWriter, data: [u8]) {
+    let n = std.num.min(data.len(), 0xFFFFFFFFu64)
+    w.write_u32(n.to_u32())
+    for i in 0..n {
+        w.bytes.push(data[i])
+    }
+}
+
+pub fn BinWriter.write_str(mut w: BinWriter, s: str) {
+    let raw = std.bytes.of_str(s)
+    w.write_bytes(raw.view_of())
+}
+
+/// Write a framed `[tag: u32, payload_len: u32, payload...]` envelope.
+pub fn BinWriter.write_frame(mut w: BinWriter, tag: u32, payload: [u8]) {
+    w.write_u32(tag)
+    w.write_bytes(payload)
+}
+
+/// Bounds-checked little-endian binary reader over an immutable byte slice.
+/// Returns `.None` on truncated or malformed input without trapping.
+@derive(Copy)
+pub struct BinReader {
+    pub pos: u64 = 0u64
+}
+
+pub fn BinReader.new() -> BinReader {
+    BinReader { pos: 0u64 }
+}
+
+pub fn BinReader.remaining(r: BinReader, data: [u8]) -> u64 {
+    if r.pos >= data.len() { 0u64 } else { data.len() - r.pos }
+}
+
+pub fn BinReader.is_eof(r: BinReader, data: [u8]) -> bool {
+    r.pos >= data.len()
+}
+
+pub fn BinReader.read_u8(mut r: BinReader, data: [u8]) -> Option<u8> {
+    if r.remaining(data) < 1u64 { return .None }
+    let v = data[r.pos]
+    r.pos += 1u64
+    .Some(v)
+}
+
+pub fn BinReader.read_bool(mut r: BinReader, data: [u8]) -> Option<bool> {
+    let .Some(b) = r.read_u8(data) else { return .None }
+    .Some(b != 0u8)
+}
+
+pub fn BinReader.read_u16(mut r: BinReader, data: [u8]) -> Option<u16> {
+    if r.remaining(data) < 2u64 { return .None }
+    let b0 = data[r.pos + 0u64].to_u16()
+    let b1 = data[r.pos + 1u64].to_u16()
+    r.pos += 2u64
+    .Some(b0 | (b1 << 8u16))
+}
+
+pub fn BinReader.read_u32(mut r: BinReader, data: [u8]) -> Option<u32> {
+    if r.remaining(data) < 4u64 { return .None }
+    let b0 = data[r.pos + 0u64].to_u32()
+    let b1 = data[r.pos + 1u64].to_u32()
+    let b2 = data[r.pos + 2u64].to_u32()
+    let b3 = data[r.pos + 3u64].to_u32()
+    r.pos += 4u64
+    .Some(b0 | (b1 << 8u32) | (b2 << 16u32) | (b3 << 24u32))
+}
+
+pub fn BinReader.read_i32(mut r: BinReader, data: [u8]) -> Option<i32> {
+    let .Some(v) = r.read_u32(data) else { return .None }
+    .Some(v.to_i32())
+}
+
+pub fn BinReader.read_u64(mut r: BinReader, data: [u8]) -> Option<u64> {
+    let .Some(lo) = r.read_u32(data) else { return .None }
+    let .Some(hi) = r.read_u32(data) else { return .None }
+    .Some(lo.to_u64() | (hi.to_u64() << 32u64))
+}
+
+pub fn BinReader.read_i64(mut r: BinReader, data: [u8]) -> Option<i64> {
+    let .Some(v) = r.read_u64(data) else { return .None }
+    .Some(v.to_i64())
+}
+
+pub fn BinReader.read_f32(mut r: BinReader, data: [u8]) -> Option<f32> {
+    let .Some(bits) = r.read_u32(data) else { return .None }
+    .Some(std.f32.from_bits(bits))
+}
+
+pub fn BinReader.read_f64(mut r: BinReader, data: [u8]) -> Option<f64> {
+    let .Some(bits) = r.read_u64(data) else { return .None }
+    .Some(std.f64.from_bits(bits))
+}
+
+pub fn BinReader.read_bytes(mut r: BinReader, data: [u8]) -> Option<Vec<u8>> {
+    let .Some(len_u32) = r.read_u32(data) else { return .None }
+    let len = len_u32.to_u64()
+    if r.remaining(data) < len { return .None }
+    let out = Vec.with_capacity<u8>(len)
+    for i in 0..len {
+        out.push(data[r.pos + i])
+    }
+    r.pos += len
+    .Some(move out)
+}
+
+pub fn BinReader.read_str(mut r: BinReader, data: [u8]) -> Option<str> {
+    let .Some(len_u32) = r.read_u32(data) else { return .None }
+    let len = len_u32.to_u64()
+    if r.remaining(data) < len { return .None }
+    let slice = data[r.pos..r.pos + len]
+    r.pos += len
+    try { .Some(std.text.from_utf8_slice(slice)?) } catch { std.Malformed => .None }
+}
+
+/// Skip `len` bytes if available, returning `false` on truncation.
+pub fn BinReader.skip(mut r: BinReader, data: [u8], len: u64) -> bool {
+    if r.remaining(data) < len { return false }
+    r.pos += len
+    true
+}

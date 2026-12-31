@@ -1,0 +1,515 @@
+/// Unit tests for `blood_bridge` binary codec, event outbox, and generic `BridgeHost`.
+namespace blood_bridge
+
+test "BinWriter and BinReader round-trip scalars, floats, Unicode, and embedded NULs" {
+    let w = BinWriter.new()
+    w.write_u8(0xABu8)
+    w.write_bool(true)
+    w.write_bool(false)
+    w.write_u16(0x1234u16)
+    w.write_u32(0xDEADBEEFu32)
+    w.write_i32(-424242)
+    w.write_u64(0x0123456789ABCDEFu64)
+    w.write_i64(-9876543210123)
+    w.write_f32(3.5)
+    w.write_f64(-12345.625)
+    let raw_with_nul: [u8; 5] = [65u8, 0u8, 9u8, 10u8, 90u8]
+    w.write_bytes(raw_with_nul)
+    w.write_str("Hello\tWorld\nПривіт 🌸")
+
+    let data = w.bytes.view_of()
+    let r = BinReader.new()
+    assert r.read_u8(data) == .Some(0xABu8)
+    assert r.read_bool(data) == .Some(true)
+    assert r.read_bool(data) == .Some(false)
+    assert r.read_u16(data) == .Some(0x1234u16)
+    assert r.read_u32(data) == .Some(0xDEADBEEFu32)
+    assert r.read_i32(data) == .Some(-424242)
+    assert r.read_u64(data) == .Some(0x0123456789ABCDEFu64)
+    assert r.read_i64(data) == .Some(-9876543210123)
+    assert r.read_f32(data) == .Some(3.5)
+    assert r.read_f64(data) == .Some(-12345.625)
+    let .Some(got_bytes) = r.read_bytes(data) else { assert false; return }
+    assert got_bytes.len() == 5u64
+    assert got_bytes[0u64] == 65u8 && got_bytes[1u64] == 0u8 && got_bytes[4u64] == 90u8
+    assert r.read_str(data) == .Some("Hello\tWorld\nПривіт 🌸")
+    assert r.is_eof(data)
+    // Truncated read after EOF returns .None without trapping.
+    assert r.read_u32(data) is .None
+}
+
+test "EventOutbox non-destructive partial drain preserves order and remaining payloads" {
+    let outbox = EventOutbox.new()
+    outbox.push_str(1u32, 10u32, "alpha")
+    outbox.push_str(2u32, 20u32, "beta-payload")
+    outbox.push_str(3u32, 30u32, "gamma")
+
+    // Payload buffer fits only the first item (5 bytes), not item 2 (12 bytes).
+    let u = [0u32; 12]
+    let p = [0u8; 8]
+    let n1 = outbox.drain(mut u, mut p)
+    assert n1 == 1u32
+    assert u[0u64] == 1u32 && u[1u64] == 10u32 && u[2u64] == 0u32 && u[3u64] == 5u32
+    assert outbox.items.len() == 2u64
+
+    // Drain the remaining two items cleanly.
+    let p2 = [0u8; 64]
+    let n2 = outbox.drain(mut u, mut p2)
+    assert n2 == 2u32
+    assert u[0u64] == 2u32 && u[1u64] == 20u32 && u[3u64] == 12u32
+    assert u[4u64] == 3u32 && u[5u64] == 30u32 && u[7u64] == 5u32
+    assert outbox.items.len() == 0u64
+    assert outbox.payload.len() == 0u64
+}
+
+@derive(Copy)
+priv enum DemoMsg {
+    Tap
+}
+
+@derive(Copy)
+priv struct DemoApp {
+    clicks: u32 = 0u32
+}
+
+priv fn draw_demo(app: DemoApp, mut v: ui.View<DemoMsg>) {
+    v.col("root", ui.Box { w: .Fixed(320.0), h: .Fixed(120.0), pad: ui.Insets.all(12.0), gap: 8.0 }) { mut v =>
+        v.button("tap", "Clicks: ${app.clicks}", DemoMsg.Tap)
+        v.surface("slot", 7u32, .Fixed(120.0), .Fixed(40.0))
+        v.text("note", "Plain note", ui.StyleId.none())
+    }
+}
+
+priv fn on_demo(mut app: DemoApp, move msg: DemoMsg, move cmds: ui.Cmds<DemoMsg>) -> ui.Cmds<DemoMsg> {
+    match msg {
+        .Tap => { app.clicks += 1u32 }
+    }
+    move cmds
+}
+
+test "BridgeHost steps generic Blood app, exports POD planes, NativeSlots, cursor, clipboard, and header" {
+    let host = BridgeHost.open<DemoMsg>(360.0, 200.0, 1.0, true)
+    let app = DemoApp {}
+    let hdr = host.step_pod(mut app, 1000000u64, 0u32, 0u32, 0, 0, draw_demo, on_demo)
+    assert hdr.quads > 0u32
+    assert hdr.runs > 0u32
+    assert hdr.a11y >= 1u32
+    assert hdr.slots == 1u32
+    assert hdr.content_w > 0.0 && hdr.content_h > 0.0
+
+    let raw_hdr = [0u32; 48]
+    assert write_header(hdr, mut raw_hdr) == 1u32
+    assert raw_hdr[0u64] == BRIDGE_ABI_VERSION
+    assert raw_hdr[8u64] == 1u32 // slots
+
+    // Read a11y button bounds, hover it to verify CURSOR_POINTER, then click it.
+    let af = [0.0f32; 16]
+    let au = [0u32; 48]
+    assert hdr.a11y == 4u32
+    assert host.read_a11y(mut af, mut au) == 4u32
+    // `crates/blood-bridge` has its own copy of these bits.
+    assert ui.CHECKED == 1u8 && ui.EXPANDED == 2u8 && ui.SELECTED == 4u8
+    assert ui.DISABLED == 8u8 && ui.SELECTABLE == 16u8 && ui.READ_ONLY == 32u8
+    // The root group, the button, the slot, and the text below it.
+    let (button, note) = (A11Y_STRIDE_U32, 3u64 * A11Y_STRIDE_U32)
+    assert au[4u64] == ui.engine.Role.Group.raw().to_u32()
+    assert au[button + 4u64] == ui.engine.Role.Button.raw().to_u32() && (au[button + 5u64] & A11Y_CLICKABLE) != 0u32
+    assert au[note + 4u64] == ui.engine.Role.Label.raw().to_u32() && (au[note + 5u64] & A11Y_CLICKABLE) == 0u32
+    assert af[12u64] >= 12.0 && af[13u64] > af[5u64] + af[7u64] + 40.0
+    let names = [0u8; 256]
+    assert host.read_names(mut names) == hdr.name_bytes
+    let label = names[au[note].to_u64()..(au[note] + au[note + 1u64]).to_u64()]
+    assert std.text.from_utf8_slice(label)? == "Plain note"
+    let cx = ((af[4u64] + af[6u64] * 0.5) * 16.0).to_i32()
+    let cy = ((af[5u64] + af[7u64] * 0.5) * 16.0).to_i32()
+
+    let hdr_hover = host.step_pod(mut app, 2000000u64, ui.engine.EV_MOVE, 0u32, cx, cy, draw_demo, on_demo)
+    assert hdr_hover.cursor_kind == CURSOR_POINTER
+
+    let _ = host.step_pod(mut app, 3000000u64, ui.engine.EV_DOWN, 0u32, cx, cy, draw_demo, on_demo)
+    let _ = host.step_pod(mut app, 4000000u64, ui.engine.EV_UP, 0u32, cx, cy, draw_demo, on_demo)
+    assert app.clicks == 1u32
+
+    // Verify clipboard bidirectional sync.
+    host.set_clipboard("copied-from-host")
+    assert host.surface.win.clipboard == "copied-from-host"
+
+    // Verify TextRun.size_pt() exports realistic point sizes (not 4x-inflated 1/64 pt units).
+    let rf = [0.0f32; 88]
+    let ru = [0u32; 32]
+    let n_runs = host.read_runs(mut rf, mut ru)
+    assert n_runs >= 1u32
+    for i in 0u64..n_runs.to_u64() {
+        let sz = rf[i * RUN_STRIDE_F32 + 10u64]
+        assert sz >= 8.0 && sz <= 24.0
+    }
+    host.surface.win.clipboard = "copied-from-blood"
+    host.surface.win.clipboard_dirty = true
+    let hdr_clip = host.step_pod(mut app, 5000000u64, 0u32, 0u32, 0, 0, draw_demo, on_demo)
+    assert (hdr_clip.flags & FLAG_CLIPBOARD_DIRTY) != 0u32
+    assert host.take_clipboard() == .Some("copied-from-blood")
+
+    // Verify NativeSlot placement export.
+    let sf = [0.0f32; 12]
+    let su = [0u32; 2]
+    assert host.read_slots(mut sf, mut su) == 1u32
+    assert su[0u64] == 7u32
+    assert sf[2u64] > 100.0 && sf[3u64] > 30.0
+    host.close_pod()
+}
+
+test "BWT1 binary widget tree envelope decodes containers, native slots, Unicode, and rejects truncation" {
+    let w = BinWriter.new()
+    w.write_u32(BWT1_MAGIC)
+    w.write_u16(BWT1_VERSION)
+    w.write_u16(3u16)
+    w.write_u32(2u32)
+
+    // Node 0: root stack
+    let p0 = BinWriter.new()
+    p0.write_f32(12.0)
+    p0.write_f32(16.0)
+    p0.write_f32(8.0)
+    p0.write_f32(480.0)
+    p0.write_f32(0.0)
+    p0.write_u8(1u8)
+    w.write_u32(ROOT_PARENT)
+    w.write_u16(KIND_STACK)
+    w.write_u16(0u16)
+    w.write_u32(0u32)
+    w.write_str("root-stack")
+    w.write_bytes(p0.bytes.view_of())
+
+    // Node 1: child native slot with Unicode key
+    let p1 = BinWriter.new()
+    p1.write_u32(42u32)
+    p1.write_f32(220.0)
+    p1.write_f32(88.0)
+    w.write_u32(0u32)
+    w.write_u16(KIND_NATIVE_SLOT)
+    w.write_u16(0u16)
+    w.write_u32(7u32)
+    w.write_str("slot\tПривіт 🌸")
+    w.write_bytes(p1.bytes.view_of())
+
+    let raw = w.bytes.view_of()
+    let .Some(tree) = decode_tree_envelope(raw) else { assert false; return }
+    assert tree.flags == 3u16
+    assert tree.nodes.len() == 2u64
+    assert tree.node_key(0u64) == "root-stack"
+    assert tree.node_key(1u64) == "slot\tПривіт 🌸"
+
+    let .Some(cp) = decode_container_props(tree.payload_of(0u64)) else { assert false; return }
+    assert cp.gap == 12.0 && cp.pad_x == 16.0 && cp.align == 1u8
+
+    let .Some(sp) = decode_native_slot_props(tree.payload_of(1u64)) else { assert false; return }
+    assert sp.slot_id == 42u32 && sp.width == 220.0 && sp.height == 88.0
+
+    // Truncated envelope returns .None safely.
+    assert decode_tree_envelope(raw[0u64..10u64]) is .None
+    assert decode_tree_envelope(raw[0u64..raw.len() - 1u64]) is .None
+}
+
+test "a clip without area hides, and only an all-zero clip means none" {
+    assert sanitize_clip(1.0, 2.0, 30.0, 40.0) == [1.0, 2.0, 30.0, 40.0]
+    assert sanitize_clip(0.0, 0.0, 0.0, 0.0) == [0.0, 0.0, 0.0, 0.0]
+    // A region that is closed to no height still clips what is in it.
+    let hidden = sanitize_clip(0.0, 50.0, 200.0, 0.0)
+    assert hidden[2u64] > 0.0 && hidden[3u64] > 0.0
+    assert hidden[0u64] + hidden[2u64] < -1000.0
+}
+
+@derive(Copy)
+priv enum PageMsg { Tap, Close }
+
+/// Three buttons, and over them nothing, a popup that closes when pressed outside, one that does
+/// not, or a dialog.
+priv struct PageApp {
+    buttons: u32 = 3
+    over: str = ""
+    popup: ui.kit.PopoverConfig = ui.kit.PopoverConfig { width: 120.0 }
+    taps: u32 = 0
+    closed: u32 = 0
+}
+
+priv fn draw_page(app: PageApp, mut v: ui.View<PageMsg>) {
+    v.stack("root", ui.Box { w: .Fill, h: .Fill }) { mut v =>
+        v.col("page", ui.Box { w: .Fill, h: .Fill, gap: 4.0 }) { mut v =>
+            for i in 0u32..app.buttons { v.button("b$i", "Button $i", PageMsg.Tap) }
+        }
+        if app.over == "popup" {
+            ui.kit.popover(mut v, "over", true, .Light, app.popup, PageMsg.Close, { mut v =>
+                v.button("in", "In", PageMsg.Tap)
+            })
+        }
+        if app.over == "dialog" {
+            ui.kit.dialog(mut v, "over", true, "Sure?", .Light, PageMsg.Close, { mut v =>
+                v.button("in", "In", PageMsg.Tap)
+            })
+        }
+    }
+}
+
+priv fn on_page(mut app: PageApp, move msg: PageMsg, move cmds: ui.Cmds<PageMsg>) -> ui.Cmds<PageMsg> {
+    match msg {
+        .Tap => { app.taps += 1 }
+        .Close => { app.closed += 1; app.over = "" }
+    }
+    move cmds
+}
+
+priv fn send(mut host: BridgeHost<PageMsg>, mut app: PageApp, kind: u32, mods: u32, a: i32) -> BridgeHeader {
+    host.invalidate()
+    host.step_pod(mut app, 0, kind, mods, a, 0, draw_page, on_page)
+}
+
+priv fn tab(mut host: BridgeHost<PageMsg>, mut app: PageApp, mods: u32) -> (u64, bool) {
+    let hdr = send(mut host, mut app, ui.engine.EV_KEY, mods, ui.engine.HOST_KEY_TAB)
+    (hdr.focus_id, (hdr.flags & FLAG_TAB_OUT) != 0)
+}
+
+priv fn enter(mut host: BridgeHost<PageMsg>, mut app: PageApp, end: i32) -> u64 {
+    let hdr = send(mut host, mut app, ui.engine.EV_FOCUS, 0, end)
+    assert (hdr.flags & FLAG_TAB_OUT) == 0
+    hdr.focus_id
+}
+
+test "Tab leaves at either end, and comes in at the end it came from" {
+    let host = BridgeHost.open<PageMsg>(320.0, 200.0, 1.0, true)
+    let app = PageApp {}
+    let shift = 2u32
+    let _ = send(mut host, mut app, 0, 0, 0)
+    let first = enter(mut host, mut app, FOCUS_FIRST)
+    let (second, _) = tab(mut host, mut app, 0)
+    let (last, out) = tab(mut host, mut app, 0)
+    assert !out && first != 0 && second != 0 && last != 0
+    assert first != second && second != last && last != first
+    assert tab(mut host, mut app, 0) == (0u64, true)
+    assert enter(mut host, mut app, FOCUS_LAST) == last
+    assert tab(mut host, mut app, shift) == (second, false)
+    assert tab(mut host, mut app, shift) == (first, false)
+    assert tab(mut host, mut app, shift) == (0u64, true)
+    // From the first control again, even if another one still had focus.
+    assert enter(mut host, mut app, FOCUS_LAST) == last
+    assert enter(mut host, mut app, FOCUS_FIRST) == first
+    assert enter(mut host, mut app, 0) == first
+    app.buttons = 1
+    assert enter(mut host, mut app, FOCUS_LAST) == first
+    assert tab(mut host, mut app, 0) == (0u64, true)
+    app.buttons = 0
+    assert enter(mut host, mut app, FOCUS_FIRST) == 0
+    assert tab(mut host, mut app, 0) == (0u64, true)
+    assert app.taps == 0
+    host.close_pod()
+}
+
+test "Tab goes round in what covers the rest" {
+    let host = BridgeHost.open<PageMsg>(320.0, 200.0, 1.0, true)
+    for over in ["dialog", "popup"] {
+        let app = PageApp { over: over.clone() }
+        let _ = send(mut host, mut app, 0, 0, 0)
+        let (inside, _) = tab(mut host, mut app, 0)
+        assert inside != 0
+        for i in 0u32..4 {
+            let (at, out) = tab(mut host, mut app, 0)
+            assert at != 0 && !out
+        }
+    }
+    let app = PageApp { over: "popup", popup: ui.kit.PopoverConfig { width: 120.0, dismiss_on_outside: false } }
+    for i in 0u32..2 { let _ = send(mut host, mut app, 0, 0, 0) }
+    let outs = 0u32
+    for i in 0u32..5 {
+        if tab(mut host, mut app, 0).1 { outs += 1 }
+    }
+    assert outs == 1
+    host.close_pod()
+}
+
+test "a press in the host closes a popup that a press beside it closes" {
+    let host = BridgeHost.open<PageMsg>(320.0, 200.0, 1.0, true)
+    let stays = ui.kit.PopoverConfig { width: 120.0, dismiss_on_outside: false }
+    for (app, closes) in [
+        (PageApp {}, false),
+        (PageApp { over: "popup" }, true),
+        (PageApp { over: "popup", popup: stays }, false),
+        (PageApp { over: "dialog" }, false),
+    ] {
+        let page = PageApp { over: app.over.clone(), popup: app.popup }
+        let hdr = send(mut host, mut page, 0, 0, 0)
+        assert ((hdr.flags & FLAG_POPUP) != 0) == closes
+        let after = send(mut host, mut page, EV_PRESS_OUTSIDE, 0, 0)
+        assert (after.flags & FLAG_POPUP) == 0
+        assert page.closed == if closes { 1u32 } else { 0u32 }
+        assert page.taps == 0
+    }
+    host.close_pod()
+}
+
+/// What a page depends on, and how often the app was told of a tap and of something to close.
+@derive(Copy)
+priv struct TapApp { flag: bool = false, taps: u32 = 0, closed: u32 = 0 }
+
+priv fn on_tap(mut app: TapApp, move msg: PageMsg, move cmds: ui.Cmds<PageMsg>) -> ui.Cmds<PageMsg> {
+    match msg {
+        .Tap => { app.taps += 1 }
+        .Close => { app.closed += 1 }
+    }
+    move cmds
+}
+
+/// Open a host and show the first page of `draw`.
+priv fn open_tap(mut app: TapApp, draw: |TapApp, mut ui.View<PageMsg>| -> ()) -> BridgeHost<PageMsg> {
+    let host = BridgeHost.open<PageMsg>(320.0, 200.0, 1.0, true)
+    for _ in 0u32..3 {
+        host.invalidate()
+        let _ = host.step_pod(mut app, 0, 0, 0, 0, 0, draw, on_tap)
+    }
+    move host
+}
+
+priv fn draw_full_popover(app: TapApp, mut v: ui.View<PageMsg>) {
+    let cfg = ui.kit.PopoverConfig { width: 120.0, pad: 0.0, dismiss_on_outside: app.flag }
+    ui.kit.popover(mut v, "over", true, .Light, cfg, PageMsg.Close, { mut v =>
+        v.button_box("delete", "Delete", .Fill, .Fixed { pt: 28.0 }, ui.StyleId.none(), PageMsg.Tap)
+    })
+}
+
+test "a press in the host presses nothing inside a popup" {
+    for dismiss in [true, false] {
+        let app = TapApp { flag: dismiss }
+        let host = open_tap(mut app, draw_full_popover)
+        let _ = host.step_pod(mut app, 0, EV_PRESS_OUTSIDE, 0, 0, 0, draw_full_popover, on_tap)
+        assert app.taps == 0u32
+        assert app.closed == (if dismiss { 1u32 } else { 0u32 })
+    }
+}
+
+priv fn draw_long_list(_app: TapApp, mut v: ui.View<PageMsg>) {
+    v.scroll("list", ui.Box { w: .Fill, h: .Fixed(60.0) }) { mut v =>
+        v.text_field("name", "Name", ui.TextField { value: "abc" }, ui.FieldSpec {}, { move _change => PageMsg.Close })
+        for i in 0u32..12 { v.button("row$i", "Row $i", PageMsg.Tap) }
+    }
+    v.button("below", "Below", PageMsg.Tap)
+}
+
+test "Tab stays in the surface when the focused field is scrolled out of view" {
+    let app = TapApp {}
+    let host = open_tap(mut app, draw_long_list)
+    let field = host.step_pod(mut app, 0, ui.engine.EV_FOCUS, 0, FOCUS_FIRST, 0, draw_long_list, on_tap).focus_id
+    assert field != 0
+    let _ = host.step_pod(mut app, 0, ui.engine.EV_MOVE, 0, 320, 320, draw_long_list, on_tap)
+    let _ = host.step_pod(mut app, 0, ui.engine.EV_SCROLL, 0, 0, -1600, draw_long_list, on_tap)
+    host.invalidate()
+    let still = host.step_pod(mut app, 5000000000, 1, 0, 0, 0, draw_long_list, on_tap)
+    assert still.focus_id == field
+    let next = host.step_pod(mut app, 5000000000, ui.engine.EV_KEY, 0, ui.engine.HOST_KEY_TAB, 0, draw_long_list, on_tap)
+    assert next.focus_id != 0 && next.focus_id != field
+    assert (next.flags & FLAG_TAB_OUT) == 0
+}
+
+priv fn draw_key_users(app: TapApp, mut v: ui.View<PageMsg>) {
+    let takes = app.flag
+    v.col("root", ui.Box { w: .Fill, h: .Fill }) { mut v =>
+        v.button("first", "First", PageMsg.Tap)
+        v.on_input(|move e| if e.kind is .Focus { .Send(PageMsg.Close) } else { .Pass })
+        v.button("last", "Last", PageMsg.Tap)
+        v.on_input(|move e| if takes && e.kind is .Key { .. } { .Take } else { .Pass })
+    }
+}
+
+test "a last control that sees keys lets Tab leave, or keeps it" {
+    for takes in [false, true] {
+        let app = TapApp { flag: takes }
+        let host = open_tap(mut app, draw_key_users)
+        let last = host.step_pod(mut app, 0, ui.engine.EV_FOCUS, 0, FOCUS_LAST, 0, draw_key_users, on_tap).focus_id
+        assert app.closed == 0u32
+        for _ in 0u32..2 {
+            let hdr = host.step_pod(mut app, 0, ui.engine.EV_KEY, 0, ui.engine.HOST_KEY_TAB, 0, draw_key_users, on_tap)
+            assert hdr.focus_id == (if takes { last } else { 0u64 })
+            assert ((hdr.flags & FLAG_TAB_OUT) != 0) == !takes
+            // The first control must not get focus on the way out.
+            assert app.closed == 0u32
+            if !takes { break }
+        }
+    }
+}
+
+priv fn draw_pointer_only_last(_app: TapApp, mut v: ui.View<PageMsg>) {
+    v.col("root", ui.Box { w: .Fill, h: .Fill }) { mut v =>
+        v.button("first", "First", PageMsg.Tap)
+        v.button("last", "Last", PageMsg.Tap)
+        v.on_input_masked(ui.InputMask.pointer(), |move _e| .Take)
+    }
+}
+
+test "a last control with a pointer-only input handler lets Tab leave" {
+    let app = TapApp {}
+    let host = open_tap(mut app, draw_pointer_only_last)
+    let _ = host.step_pod(mut app, 0, ui.engine.EV_FOCUS, 0, FOCUS_LAST, 0, draw_pointer_only_last, on_tap)
+    let hdr = host.step_pod(mut app, 0, ui.engine.EV_KEY, 0, ui.engine.HOST_KEY_TAB, 0, draw_pointer_only_last, on_tap)
+    assert hdr.focus_id == 0u64
+    assert (hdr.flags & FLAG_TAB_OUT) != 0u32
+}
+
+test "notched wheel scroll in full motion sets FLAG_SCROLLED, animates, settles, and clears at end" {
+    let host = BridgeHost.open<PageMsg>(320.0, 200.0, 1.0, false)
+    let app = TapApp {}
+    for _ in 0u32..3 {
+        host.invalidate()
+        let _ = host.step_pod(mut app, 0u64, 0u32, 0u32, 0, 0, draw_long_list, on_tap)
+    }
+    let _ = host.step_pod(mut app, 1_000_000u64, ui.engine.EV_MOVE, 0u32, 320, 320, draw_long_list, on_tap)
+    let first = host.step_pod(mut app, 2_000_000u64, ui.engine.EV_SCROLL, ui.engine.WHEEL_NOTCH, 0, -640, draw_long_list, on_tap)
+    assert (first.flags & FLAG_SCROLLED) != 0u32
+    assert (first.flags & FLAG_ANIMATING) != 0u32
+
+    let now = 2_000_000u64
+    let settled = false
+    for _ in 0u32..60 {
+        now += 16_000_000u64
+        let tick = host.step_pod(mut app, now, ui.engine.EV_TICK, 0u32, 0, 0, draw_long_list, on_tap)
+        if (tick.flags & FLAG_ANIMATING) == 0u32 {
+            settled = true
+            break
+        }
+    }
+    assert settled
+
+    let to_end = host.step_pod(mut app, now + 1_000_000u64, ui.engine.EV_SCROLL, ui.engine.WHEEL_NOTCH, 0, -16000, draw_long_list, on_tap)
+    assert (to_end.flags & FLAG_SCROLLED) != 0u32
+    let past_end = host.step_pod(mut app, now + 2_000_000u64, ui.engine.EV_SCROLL, ui.engine.WHEEL_NOTCH, 0, -640, draw_long_list, on_tap)
+    assert (past_end.flags & FLAG_SCROLLED) == 0u32
+}
+
+@derive(Copy)
+priv struct MeasureSpringApp {}
+
+priv fn draw_measure_spring(_app: MeasureSpringApp, mut v: ui.View<DemoMsg>) {
+    let w = std.f32.ceil(v.measure_text("iiiiii 1,250", ui.Font.body()))
+    let g = v.spring("gutter", w, motion.REFLOW)
+    v.col("root", ui.Box { w: .Fixed(g + 40.0), h: .Fixed(64.0) }) { mut v =>
+        v.text("lbl", "iiiiii 1,250", ui.StyleId.none())
+    }
+}
+
+priv fn on_measure_spring(mut _app: MeasureSpringApp, move _msg: DemoMsg, move cmds: ui.Cmds<DemoMsg>) -> ui.Cmds<DemoMsg> {
+    move cmds
+}
+
+test "measure_text-driven spring settles cleanly in step_pod" {
+    // 1. Tier 2 POD mode (step_gpu and step_gpu_split live in bindgen_fixture/exports_tests.blood, which has ffi cap)
+    let pod = BridgeHost.open<DemoMsg>(320.0, 200.0, 1.0, false)
+    let app = MeasureSpringApp {}
+    let now = 0u64
+    let pod_settled = false
+    for _ in 0u32..60 {
+        now += 20_000_000u64
+        let hdr = pod.step_pod(mut app, now, if now == 20_000_000u64 { 0u32 } else { ui.engine.EV_TICK }, 0u32, 0, 0, draw_measure_spring, on_measure_spring)
+        if (hdr.flags & FLAG_BUSY) == 0u32 {
+            pod_settled = true
+            break
+        }
+    }
+    pod.close_pod()
+    assert pod_settled
+}
