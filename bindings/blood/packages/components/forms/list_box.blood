@@ -50,12 +50,18 @@ priv fn item_corner_radius(t: poraui.theme.Theme, surface: bool, is_table: bool)
     std.f32.max(0.0, t.capped(t.radius * 3.0) - 8.0)
 }
 
-priv fn row_styles<Msg>(mut v: ui.View<Msg>, t: poraui.theme.Theme, surface: bool, is_table: bool) -> RowStyles {
+priv fn row_styles<Msg>(mut v: ui.View<Msg>, t: poraui.theme.Theme, surface: bool, is_table: bool, selectable: bool) -> RowStyles {
     let ground = if surface || is_table { t.surface } else { t.overlay }
     let r = item_corner_radius(t, surface, is_table)
-    let base = ui.Style {
-        radius: r, bg: .Some(ui.Color.clear()), hover_bg: .Some(ink(t.default))
-        pressed_bg: .Some(ink(t.hover(.Default))), inherit_hover: true, transition: .Curve(motion.SNAP.enter)
+    let base = if selectable {
+        ui.Style {
+            radius: r, bg: .Some(ui.Color.clear()), hover_bg: .Some(ink(t.default))
+            pressed_bg: .Some(ink(t.hover(.Default))), inherit_hover: !is_table, transition: .Curve(motion.SNAP.enter)
+        }
+    } else {
+        ui.Style {
+            radius: r, bg: .Some(ui.Color.clear()), transition: .Curve(motion.SNAP.enter)
+        }
     }
     let danger_bg = for_blend(t.soft(.Danger, false), ground)
     let danger_hover = for_blend(t.soft(.Danger, true), ground)
@@ -64,7 +70,11 @@ priv fn row_styles<Msg>(mut v: ui.View<Msg>, t: poraui.theme.Theme, surface: boo
     let sel_detail_color = poraui.core.mix_oklab(t.muted, t.foreground, 0.35)
     RowStyles {
         normal: v.style(base)
-        danger_normal: v.style(ui.Style { hover_bg: .Some(ink(danger_bg)), pressed_bg: .Some(ink(danger_hover)), ..base })
+        danger_normal: v.style(if selectable {
+            ui.Style { hover_bg: .Some(ink(danger_bg)), pressed_bg: .Some(ink(danger_hover)), ..base }
+        } else {
+            base
+        })
         danger_picked: v.style(ui.Style { bg: .Some(ink(danger_bg)), hover_bg: .Some(ink(danger_hover)), pressed_bg: .Some(ink(danger_hover)), ..base })
         highlighted: v.style(ui.Style { bg: .Some(ink(t.default)), ..base })
         heading: v.style(label_style(t.muted, t.font_xs, ui.FACE_SEMIBOLD))
@@ -173,7 +183,7 @@ priv fn row_window<Msg>(
     mut v: ui.View<Msg>, c: Collection, t: poraui.theme.Theme, spec: ListBox, p: Projection, columns: [TableColumn], send: (ListEvent) -> Msg
 ) {
     let is_table = columns.len() > 0
-    let styles = row_styles(mut v, t, spec.surface, is_table)
+    let styles = row_styles(mut v, t, spec.surface, is_table, c.mode != .None)
     let badges = table_styles(mut v, t, is_table)
     if c.len() == 0 {
         v.row("empty", ui.Box { h: .Fixed(p.height), justify: .Center, align: .Center }) { mut v =>
@@ -233,8 +243,8 @@ priv fn row_window<Msg>(
             } else if focused {
                 // Blood expands its native ring by 3.5 pt. An inset guide keeps each edge
                 // inside the viewport, including the first and last visible rows.
-                v.stack_ix(source, ui.Box { h: .Fixed(p.stride) }) { mut v =>
-                    v.row("line", layout) { mut v =>
+                v.stack_ix(source, ui.Box { h: .Fixed(p.stride), style }) { mut v =>
+                    v.row("line", line) { mut v =>
                         table_cells(mut v, row, styles, columns, badges, picked)
                     }
                     inset_focus_ring(mut v, ring, focus_inset)

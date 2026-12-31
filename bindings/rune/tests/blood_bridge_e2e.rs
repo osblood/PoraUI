@@ -51,7 +51,7 @@ fn rune_bridge_mock_tier1_gpu_pixels_and_tier2_portal() {
                     .size(120.0, 60.0),
             )
         }),
-        "mock-studio-input",
+        "mock-studio",
         |s| &mut s.surface,
     );
     let _ = root;
@@ -304,4 +304,33 @@ fn rune_bridge_live_mode_a_studio_demo_end_to_end() {
         (0, 0),
         "Tier 2 switch must clear Rune Pixels handle"
     );
+
+    // 7. v0.2.0 C-ABI v2: SCHEMA_FINGERPRINT, mismatch rejection, UnknownOp sentinel, WHEEL_NOTCH helper, restart/is_lost.
+    surf.session()
+        .expect_schema(poraui_protocol::studio_demo::SCHEMA_FINGERPRINT)
+        .expect("studio_demo schema fingerprint must match");
+    assert!(matches!(
+        surf.session()
+            .expect_schema(poraui_protocol::studio_demo::SCHEMA_FINGERPRINT ^ 1),
+        Err(blood_bridge::BridgeError::SchemaMismatch { .. })
+    ));
+    assert!(matches!(
+        surf.session_mut().rpc(0xDEAD_BEEF, &[]),
+        Err(blood_bridge::BridgeError::UnknownOp { op: 0xDEAD_BEEF })
+    ));
+    let notch_ev = rune::WheelEvent::new(0.0, -10.0).notch(true);
+    assert_ne!(
+        blood_bridge_rune::rune_wheel_mods_to_blood(&notch_ev)
+            & blood_bridge::abi::keys::WHEEL_NOTCH,
+        0
+    );
+    assert!(!surf.session().is_lost());
+    surf.session_mut()
+        .restart(&[])
+        .expect("restart Mode A session");
+    let reset_stats = RpcClient::new(surf.session_mut())
+        .query_stats(&QueryStatsRequest {})
+        .expect("query stats after restart")
+        .stats;
+    assert_eq!(reset_stats.total, 1024);
 }

@@ -81,6 +81,7 @@ pub fn query_protocol_info(session: &mut BridgeSession) -> Result<BridgeProtocol
 pub fn verify_bridge_protocol(
     session: &mut BridgeSession,
 ) -> Result<BridgeProtocolInfo, BridgeError> {
+    session.expect_schema(crate::widgets::SCHEMA_FINGERPRINT)?;
     let info = query_protocol_info(session).map_err(|err| BridgeError::LoadFailed {
         path: PathBuf::from("poraui_bridge"),
         reason: format!(
@@ -342,6 +343,7 @@ mod tests {
     struct InfoTransport {
         inner: Arc<MockTransport>,
         reply: Vec<u8>,
+        fingerprint: Option<u64>,
     }
 
     impl BridgeTransport for InfoTransport {
@@ -398,20 +400,20 @@ mod tests {
         fn dispatch_rpc(
             &self,
             h: u64,
-            now: u64,
+            now_ns: u64,
             op: u32,
             req: &[u8],
             reply_out: &mut [u8],
             hdr: &mut [u32; HEADER_WORDS],
         ) -> Result<usize, BridgeError> {
             if op == OP_PROTOCOL_INFO {
-                let _ = self.inner.step(h, now, 0, 0, 0, 0, hdr);
+                let _ = self.inner.step(h, now_ns.max(1), 0, 0, 0, 0, hdr);
                 if reply_out.len() >= self.reply.len() {
                     reply_out[..self.reply.len()].copy_from_slice(&self.reply);
                 }
                 return Ok(self.reply.len());
             }
-            self.inner.dispatch_rpc(h, now, op, req, reply_out, hdr)
+            self.inner.dispatch_rpc(h, now_ns, op, req, reply_out, hdr)
         }
         fn read_quads(&self, h: u64, f: &mut [f32], u: &mut [u32]) -> usize {
             self.inner.read_quads(h, f, u)
@@ -447,6 +449,9 @@ mod tests {
         fn copy_pixels(&self, h: u64, fmt: u32, o: &mut [u8]) -> usize {
             self.inner.copy_pixels(h, fmt, o)
         }
+        fn schema_fingerprint(&self) -> Option<u64> {
+            self.fingerprint
+        }
     }
 
     #[test]
@@ -479,11 +484,31 @@ mod tests {
         let transport: Arc<dyn BridgeTransport> = Arc::new(InfoTransport {
             inner: MockTransport::new(),
             reply: ok_info.encode(),
+            fingerprint: Some(crate::widgets::SCHEMA_FINGERPRINT),
         });
         let mut session =
             BridgeSession::open(transport, 320.0, 200.0, 1.0, RenderTier::VectorPod, &[])
                 .expect("open mock session");
         assert_eq!(verify_bridge_protocol(&mut session), Ok(ok_info.clone()));
+
+        let bad_fp_transport: Arc<dyn BridgeTransport> = Arc::new(InfoTransport {
+            inner: MockTransport::new(),
+            reply: ok_info.encode(),
+            fingerprint: Some(crate::widgets::SCHEMA_FINGERPRINT ^ 1),
+        });
+        let mut bad_fp_session = BridgeSession::open(
+            bad_fp_transport,
+            320.0,
+            200.0,
+            1.0,
+            RenderTier::VectorPod,
+            &[],
+        )
+        .expect("open fingerprint mismatch session");
+        assert!(matches!(
+            verify_bridge_protocol(&mut bad_fp_session),
+            Err(BridgeError::SchemaMismatch { .. })
+        ));
 
         let bad_ver = BridgeProtocolInfo {
             poraui_version: "0.2.0".to_owned(),
@@ -492,6 +517,7 @@ mod tests {
         let bad_transport: Arc<dyn BridgeTransport> = Arc::new(InfoTransport {
             inner: MockTransport::new(),
             reply: bad_ver.encode(),
+            fingerprint: None,
         });
         let mut bad_session =
             BridgeSession::open(bad_transport, 320.0, 200.0, 1.0, RenderTier::VectorPod, &[])

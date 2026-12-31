@@ -8,43 +8,64 @@ const LANES = 7
 // ui.web emits the whole paragraph in one run, even when Blood has reserved
 // multiple lines. Use the actual face for break positions. A single-line
 // control remains inside its original layout and clip.
+const words = new Intl.Segmenter(undefined, { granularity: 'word' })
+const clusters = new Intl.Segmenter(undefined, { granularity: 'grapheme' })
+
 export function paintLines(ink, run, x, center, scale) {
   const { text, w, h, size } = run
-  const hasNewline = text.includes('\n')
-  const lineHeight = size * (16 / 13)
-  const capacity = Math.floor((h + 0.001) / lineHeight)
-  if (!hasNewline && (run.trimCap || capacity < 2 || !text.includes(' ') ||
-      ink.measureText(text).width <= w)) {
-    ink.fillText(text, x, center, w)
-    return
+  const pitch = Number.isFinite(run.lineHeight) && run.lineHeight > 0
+    ? run.lineHeight : size * (16 / 13)
+  const limit = run.trimCap ? 1 : Math.max(1, Math.floor((h + 0.001) / pitch))
+  const fits = s => ink.measureText(s).width <= w
+  if (!text.includes('\n')) {
+    const advance = ink.measureText(text).width
+    if (advance <= w) {
+      ink.fillText(text, x, center)
+      return
+    }
+    // Preserve short single-line labels when browser font shaping (e.g. WebKit CoreText)
+    // slightly overhangs Blood's static Inter advance table.
+    if (limit === 1 && text.length < 64 && advance - w <= Math.min(w * 0.18, 7)) {
+      ink.fillText(text, x, center, w)
+      return
+    }
   }
-  const paragraphs = hasNewline ? text.split('\n') : [text]
   const lines = []
-  const maxLines = Math.max(1, capacity)
-  for (let p = 0; p < paragraphs.length; p++) {
-    const para = paragraphs[p]
-    if (!para || lines.length + 1 >= maxLines ||
-        !para.includes(' ') || ink.measureText(para).width <= w) {
-      lines.push(para)
+  let current = '', overflow = false
+  function flush() {
+    lines.push(current.trimEnd())
+    current = ''
+    return lines.length < limit
+  }
+  outer: for (const { segment } of words.segment(text)) {
+    if (/^[\r\n]+$/.test(segment)) {
+      if (!flush()) { overflow = true; break }
       continue
     }
-    const words = para.split(' ')
-    let line = words[0]
-    for (let i = 1; i < words.length; i++) {
-      const candidate = line + ' ' + words[i]
-      if (lines.length + 1 < maxLines && ink.measureText(candidate).width > w) {
-        lines.push(line)
-        line = words[i]
-      } else {
-        line = candidate
+    if (fits(current + segment)) { current += segment; continue }
+    if (current && !flush()) { overflow = true; break }
+    if (!segment.trim()) continue
+    if (fits(segment)) { current = segment; continue }
+    for (const part of clusters.segment(segment)) {
+      if (current && !fits(current + part.segment) && !flush()) {
+        overflow = true
+        break outer
       }
+      current += part.segment
     }
-    lines.push(line)
   }
-  const first = center - (lines.length - 1) * lineHeight / 2
+  if (lines.length < limit) flush()
+  const first = center - (lines.length - 1) * pitch / 2
   for (let i = 0; i < lines.length; i++) {
-    const y = Math.round((first + i * lineHeight) * scale) / scale
-    ink.fillText(lines[i], x, y, w)
+    let line = lines[i]
+    if ((overflow && i + 1 === lines.length) || !fits(line)) {
+      const parts = clusters.segment(line)
+      while (line && !fits(line + '…')) {
+        line = line.slice(0, parts.containing(line.length - 1).index)
+      }
+      line = fits('…') ? line + '…' : ''
+    }
+    ink.fillText(line, x, Math.round((first + i * pitch) * scale) / scale)
   }
 }
 
@@ -59,11 +80,13 @@ function unchanged(a, b) {
   if (!a || a.length !== b.length) return false
   for (let i = 0; i < a.length; i++) {
     const p = a[i], q = b[i]
+    if (p.letterSpacing !== q.letterSpacing || p.tabularDigits !== q.tabularDigits) return false
     if (p.text !== q.text || p.ink !== q.ink || p.alpha !== q.alpha || p.face !== q.face ||
+        p.cssFont !== q.cssFont || p.fontGeneration !== q.fontGeneration ||
         p.size !== q.size || p.scaleY !== q.scaleY || p.align !== q.align || p.pol !== q.pol ||
         p.trimCap !== q.trimCap ||
         p.x !== q.x || p.y !== q.y || p.w !== q.w || p.h !== q.h ||
-        p.overlay !== q.overlay || p.band !== q.band ||
+        p.overlay !== q.overlay || p.lineHeight !== q.lineHeight || p.band !== q.band ||
         !sameFour(p.bounds, q.bounds) || !sameFour(p.radii, q.radii)) return false
   }
   return true
@@ -311,4 +334,12 @@ export async function makeTextAtlas(device, format, paintRun) {
     plan.previous = null
   }
   return { plan, prepare, draw, destroy }
+}
+
+// Resolve UI, code and terminal slots before dispatching to either painter.
+// Bump generation when a registered font loads with the same CSS family.
+export function withFonts(runs, resolve, generation) {
+  return runs.map(run => ({
+    ...run, cssFont: resolve(run.face, run.size, run), fontGeneration: generation,
+  }))
 }

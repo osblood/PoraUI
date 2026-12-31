@@ -20,6 +20,7 @@ class RootBumpReleaseTests(unittest.TestCase):
         with tempfile.TemporaryDirectory(prefix="poraui-root-bump-") as tmp:
             clone = Path(tmp)
             rels = {
+                "bindings/blood/scripts/ci/setup.py",
                 "bindings/blood/scripts/docs.py",
                 "bindings/blood/scripts/installations.py",
                 "bindings/blood/README.md",

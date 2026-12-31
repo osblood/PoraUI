@@ -1,4 +1,4 @@
-/// The focused icon stage can search all 245 symbols without loading files or a font.
+/// The focused icon stage can search every symbol without loading files or a font.
 namespace gallery
 
 priv const FEATURED: [poraui.theme.IconName; 18] = [
@@ -24,7 +24,7 @@ priv fn query_icons(mut s: IconBrowser, query: str) {
     s.active = .None
     s.source = "Select an icon to inspect its Blood name."
     let filter = poraui.core.Filter.query(query, .Base)
-    let featured: [bool; 245] = [false; 245]
+    let featured: [bool; 368] = [false; 368]
     if filter.is_empty() {
         for icon in FEATURED {
             featured[icon.index()] = true

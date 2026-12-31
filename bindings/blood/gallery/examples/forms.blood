@@ -708,6 +708,11 @@ priv fn ex_slider_basic(s: Model, mut v: ui.View<Msg>) {
     poraui.slider(mut v, "volume", "Volume", s.volume, s.theme, poraui.Slider { width: 320.0 }) { value => .Value(value) }
 }
 
+priv fn ex_slider_range(s: Model, mut v: ui.View<Msg>) {
+    let spec = poraui.RangeSlider { width: 320.0, min_distance: 5.0, disabled: s.disabled }
+    poraui.range_slider(mut v, "interval", "Allocation range", s.interval, s.theme, spec) { value => .Interval(value) }
+}
+
 priv fn ex_slider_steps(s: Model, mut v: ui.View<Msg>) {
     let t = s.theme
     v.col("wrap", center(10.0)) { mut v =>

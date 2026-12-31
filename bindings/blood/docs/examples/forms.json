@@ -535,6 +535,14 @@
       "code": "poraui.slider(mut v, \"volume\", \"Volume\", s.volume, t, poraui.Slider { width: 320.0 }) { val => .Volume(val) }"
     },
     {
+      "id": "range",
+      "title": "Range",
+      "description": "Choose both ends of an interval with a minimum gap of five units.",
+      "scene": "example:slider:range",
+      "fn": "ex_slider_range",
+      "code": "poraui.range_slider(mut v, \"interval\", \"Allocation range\", s.interval, s.theme, poraui.RangeSlider { width: 320.0, min_distance: 5.0 }) { value => .Interval(value) }"
+    },
+    {
       "id": "steps",
       "title": "Steps",
       "description": "Discrete 10-unit snapping across drag and arrow key movement.",

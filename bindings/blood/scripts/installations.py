@@ -6,7 +6,7 @@ ROOT = Path(__file__).resolve().parents[1]
 UPSTREAM = "https://github.com/Porabuild/PoraUI.git"
 # The revision every install snippet pins: a commit until the first release with
 # the bindings/ layout, then its tag. bump_release.py rewrites it.
-REF = "v0.3.0"
+REF = "v0.4.0"
 EXAMPLES = {
     "hello": ("on", 460, 340),
     "form": ("filled", 580, 760),

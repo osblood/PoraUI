@@ -4,13 +4,13 @@ version = 4
 
 [[package]]
 name = "blood-bridge"
-version = "0.2.0"
-source = "git+https://github.com/Porabuild/blood-bridge.git?tag=v0.2.0#3d0fcaecd93d510a82335aa8cb1b258be993d86f"
+version = "0.2.1"
+source = "git+https://github.com/Porabuild/blood-bridge.git?tag=v0.2.1#97055944cd8dcfcf3f7799cf140b96d0b613a345"
 
 [[package]]
 name = "blood-bridge-rune"
-version = "0.2.0"
-source = "git+https://github.com/Porabuild/blood-bridge.git?tag=v0.2.0#3d0fcaecd93d510a82335aa8cb1b258be993d86f"
+version = "0.2.1"
+source = "git+https://github.com/Porabuild/blood-bridge.git?tag=v0.2.1#97055944cd8dcfcf3f7799cf140b96d0b613a345"
 dependencies = [
  "blood-bridge",
  "rune",
@@ -95,18 +95,18 @@ checksum = "f120c8d5021b34abd2f2ffd7ee96687cbcd6c54a3e68d86b6169f4a5cd480ffe"
 
 [[package]]
 name = "poraui-blood-compat"
-version = "0.3.0"
+version = "0.4.0"
 
 [[package]]
 name = "poraui-protocol"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "blood-bridge",
 ]
 
 [[package]]
 name = "poraui-rune"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "blood-bridge",
  "blood-bridge-rune",

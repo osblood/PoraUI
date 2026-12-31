@@ -1,0 +1,255 @@
+namespace poraui
+
+@derive(Copy)
+priv enum GeometryPatchEvent { Save, Toggle, Close, Edit }
+
+priv struct GeometryPatchProbe {
+    show: bool = false
+    compact: bool = false
+    custom_header: bool = false
+    checked: bool = false
+    area: TextAreaState = TextAreaState.new("")
+    picker: PickerState = PickerState.new([Item { key: "a", label: "One" }])
+}
+
+impl ui.App<GeometryPatchEvent> for GeometryPatchProbe {
+    fn draw(s: GeometryPatchProbe, mut v: ui.View<GeometryPatchEvent>) {
+        let t = poraui.theme.Theme.dark()
+        v.stack("root", ui.Box { w: .Fill, h: .Fill }) { mut v =>
+            v.col("controls", ui.Box { w: .Fixed(240.0), gap: 8.0 }) { mut v =>
+                button(mut v, "add", "Save", t, Button {
+                    size: .Sm, min_height: 44.0, full_width: true
+                    icon: .Some(.Check), icon_size: .Some(16.0), icon_gap: 6.0, inset: .Some(12.0)
+                }, .Save)
+                switch(mut v, "choice", "Enabled", s.checked, t,
+                    Choice { size: .Md, compact: true, min_height: 44.0, track_height: 20.0 }, .Toggle)
+                input(mut v, "name", "Name", "", t, Input { size: .Sm, min_height: 44.0 }) { move _ => .Edit }
+                text_area_with_hint(mut v, "content", "Message", "Write here", s.area, 96.0, t, Input {}) { move _ => .Edit }
+                combo_box_named(mut v, "folder", "Folder", DisclosureNames { open: "Choose folder", close: "Hide folders" },
+                    s.picker, t, Picker { width: 240.0 }) { move _ => .Edit }
+            }
+            if s.show {
+                modal(mut v, "prefs", "Settings", t, Panel {
+                    fixed_height: true, height: 480.0, full_viewport: s.compact, display_scrim: s.compact
+                    safe_bottom: 34.0, header_gap: 12.0, custom_header: s.custom_header, header_icon: .Some(.Settings)
+                }, .Close) { mut v => v.spacer("body", .Fill, .Fill) }
+            }
+        }
+    }
+
+    fn on(mut s: GeometryPatchProbe, msg: GeometryPatchEvent, mut cmds: ui.Cmds<GeometryPatchEvent>) {
+        if msg is .Toggle { s.checked = !s.checked }
+        if msg is .Close { s.show = false }
+        if msg is .Save { s.show = true }
+        let _ = cmds
+    }
+}
+
+test "control sizing and panel geometry keep hit boxes separate from switch art and respect exact modal bounds" {
+    for compact in [true, false] {
+        let width: f32 = if compact { 390.0 } else { 1280.0 }
+        let height: f32 = if compact { 844.0 } else { 800.0 }
+        let h = poraui.scene.Harness.open<GeometryPatchProbe, GeometryPatchEvent>(
+            GeometryPatchProbe { compact }, width, height, true
+        )
+        h.redraw()
+        for path in ["root/controls/add/action", "root/controls/choice/action", "root/controls/name/edit"] {
+            let .Some(box) = h.find(path) else { assert false; return }
+            assert box.h == 44.0
+        }
+        let .Some(track) = h.find("root/controls/choice/indicator/track") else { assert false; return }
+        assert track.w == 40.0 && track.h == 20.0
+        let .Some(icon) = h.find("root/controls/add/mark/icon") else { assert false; return }
+        assert icon.x > 60.0 && icon.x < 120.0
+        assert h.speak("root/controls/folder/field/control/icon/mark/toggle").contains("Choose folder")
+        assert h.click("root/controls/choice/action")
+        h.redraw()
+        assert h.model.checked
+        assert h.click("root/controls/add/action")
+        h.redraw()
+        let .Some(panel) = h.find("root/prefs/place/panel") else { assert false; return }
+        if compact {
+            assert panel.x == 0.0 && panel.y == 0.0 && panel.w == width && panel.h == height
+            let .Some(body) = h.find("root/prefs/place/panel/body") else { assert false; return }
+            assert body.y + body.h <= height - 58.0 + 0.01
+        } else {
+            assert panel.w == 448.0 && panel.h == 480.0
+        }
+        h.key(.Escape)
+        h.redraw()
+        assert !h.model.show
+    }
+    let h_custom = poraui.scene.Harness.open<GeometryPatchProbe, GeometryPatchEvent>(
+        GeometryPatchProbe { show: true, custom_header: true }, 1280.0, 800.0, true
+    )
+    h_custom.redraw()
+    assert h_custom.find("root/prefs/place/panel/title").is_none()
+    assert h_custom.find("root/prefs/place/panel/body").is_some()
+}
+
+@derive(Copy)
+priv enum ShadowProbeEvent { Close }
+
+@derive(Copy)
+priv struct ShadowSurfaceProbe {
+    kind: u64
+    light: bool
+    zero: bool = false
+}
+
+impl ui.App<ShadowProbeEvent> for ShadowSurfaceProbe {
+    fn draw(p: ShadowSurfaceProbe, mut v: ui.View<ShadowProbeEvent>) {
+        let t = if p.light { poraui.theme.Theme.light() } else { poraui.theme.Theme.dark() }
+        let elevation = if p.zero { poraui.theme.Elevation {} } else { poraui.theme.Elevation { y: 20.0, blur: 60.0, opacity: 0.2 } }
+        let spec = Popover { anchor: ui.Rect.new(240.0, 180.0, 120.0, 32.0), elevation: .Some(elevation) }
+        v.stack("root", ui.Box { w: .Fill, h: .Fill }) { mut v =>
+            if p.kind == 0 {
+                modal(mut v, "overlay", "", t, Panel { elevation: .Some(elevation) }, .Close) { mut v =>
+                    v.spacer("space", .Fill, .Fixed(100.0))
+                }
+            } else if p.kind == 1 {
+                popover(mut v, "overlay", t, spec, .Close) { mut v => v.spacer("space", .Fill, .Fixed(80.0)) }
+            } else {
+                hover_card(mut v, "overlay", t, spec, .Close) { mut v => v.spacer("space", .Fill, .Fixed(60.0)) }
+            }
+        }
+    }
+
+    fn on(mut _p: ShadowSurfaceProbe, _msg: ShadowProbeEvent, mut _cmds: ui.Cmds<ShadowProbeEvent>) {}
+}
+
+test "overlay elevation override applies to modal, popover and hover card in both themes" {
+    for light in [true, false] {
+        for kind in 0..3 {
+            let h = poraui.scene.Harness.open<ShadowSurfaceProbe, ShadowProbeEvent>(
+                ShadowSurfaceProbe { kind, light }, 900.0, 640.0, true
+            )
+            h.redraw()
+            let d = h.scene.slab.v.decl
+            let .Some(i) = d.find(poraui.scene.id("root/overlay/place/panel")) else { assert false; return }
+            let paint = d.styles[d.style[i.to_u64()].to_u64()]
+            assert paint.shadow_blur == 60.0 && paint.shadow_dy == 20.0 && paint.shadow_alpha == 0.2
+        }
+    }
+    let h_zero = poraui.scene.Harness.open<ShadowSurfaceProbe, ShadowProbeEvent>(
+        ShadowSurfaceProbe { kind: 0, light: true, zero: true }, 900.0, 640.0, true
+    )
+    h_zero.redraw()
+    let dz = h_zero.scene.slab.v.decl
+    let .Some(zi) = dz.find(poraui.scene.id("root/overlay/place/panel")) else { assert false; return }
+    let zp = dz.styles[dz.style[zi.to_u64()].to_u64()]
+    assert zp.shadow_blur == 0.0 && zp.shadow_dy == 0.0 && zp.shadow_alpha == 0.0
+}
+
+@derive(Copy)
+priv enum TooltipHintAction { Dismiss }
+
+@derive(Copy)
+priv struct TooltipHintProbe { custom: bool = false }
+
+impl ui.App<TooltipHintAction> for TooltipHintProbe {
+    fn draw(s: TooltipHintProbe, mut v: ui.View<TooltipHintAction>) {
+        let t = poraui.theme.Theme.dark()
+        v.stack("root", ui.Box { w: .Fill, h: .Fill }) { mut v =>
+            let p = Popover { anchor: ui.Rect.new(8.0, 260.0, 32.0, 32.0), placement: .Right }
+            if s.custom {
+                tooltip(mut v, "hint", "Search", t, Popover { viewport_inset: 12.0, ..p }, .Dismiss,
+                    TooltipMetrics { size: 12.0, line_height: 16.0, padding: 8.0, offset: 6.0, radius: .Some(10.0) })
+            } else {
+                tooltip(mut v, "hint", "Search", t, p, .Dismiss)
+            }
+        }
+    }
+
+    fn on(mut _s: TooltipHintProbe, _msg: TooltipHintAction, mut _cmds: ui.Cmds<TooltipHintAction>) {}
+}
+
+test "tooltip metrics preserve defaults and respect viewport inset at a tight bottom edge" {
+    for custom in [false, true] {
+        let h = poraui.scene.Harness.open<TooltipHintProbe, TooltipHintAction>(TooltipHintProbe { custom }, 480.0, 300.0, true)
+        h.redraw()
+        let _ = h.settle(90)
+        let .Some(box) = h.find("root/hint/place/panel") else { assert false; return }
+        let .Some(label) = h.find("root/hint/place/panel/text") else { assert false; return }
+        assert box.x == (if custom { 46.0 } else { 44.0 })
+        assert box.y + box.h == (if custom { 288.0 } else { 292.0 })
+        assert box.h == (if custom { 32.0 } else { 36.0 })
+        assert label.x == box.x + 8.0 && label.y == box.y + 8.0
+    }
+}
+
+@derive(Copy)
+priv struct ActionToastProbe {
+    rtl: bool = false
+    received: u64 = 0
+}
+
+impl ui.App<u64> for ActionToastProbe {
+    fn draw(s: ActionToastProbe, mut v: ui.View<u64>) {
+        let dir = ui.Style { direction: if s.rtl { .RightToLeft } else { .LeftToRight } }
+        v.col("root", ui.Box { w: .Fill, style: v.style(dir) }) { mut v =>
+            action_toast(mut v, Toast { key: "alert", title: "Thread", detail: "Finished · Repo" },
+                poraui.theme.Theme.dark(), "Thread · Finished · Repo", 1, 2)
+        }
+    }
+    fn on(mut s: ActionToastProbe, event: u64, mut _cmds: ui.Cmds<u64>) { s.received = event }
+}
+
+test "action_toast body activation and dismiss use distinct accessible buttons in LTR and RTL" {
+    for rtl in [false, true] {
+        let h = poraui.scene.Harness.open<ActionToastProbe, u64>(ActionToastProbe { rtl }, 380.0, 164.0, true)
+        h.redraw()
+        let _ = h.settle(360)
+        let .Some(node) = h.scene.a11y.node(poraui.scene.id("root/alert/press/body")) else { assert false; return }
+        let at = node.label_at.to_u64()
+        let bytes = h.scene.a11y.curr.name_bytes()
+        assert std.text.from_utf8_slice(bytes[at..at + node.label_len.to_u64()])? == "Thread · Finished · Repo"
+        let .Some(body_rect) = h.find("root/alert/press/body") else { assert false; return }
+        let .Some(close_rect) = h.find("root/alert/card/close/action") else { assert false; return }
+        if rtl {
+            assert close_rect.x + close_rect.w <= body_rect.x
+        } else {
+            assert body_rect.x + body_rect.w <= close_rect.x
+        }
+        assert h.click("root/alert/press/body")
+        h.redraw()
+        assert h.model.received == 1
+        assert h.click("root/alert/card/close/action")
+        h.redraw()
+        assert h.model.received == 2
+        h.input(.Focus(poraui.scene.id("root/alert/press/body")))
+        h.key(.Enter)
+        h.redraw()
+        assert h.model.received == 1
+    }
+}
+
+@derive(Copy)
+priv struct TooltipNonFiniteProbe {
+    nan_vals: bool = false
+}
+
+impl ui.App<u64> for TooltipNonFiniteProbe {
+    fn draw(s: TooltipNonFiniteProbe, mut v: ui.View<u64>) {
+        let bad = if s.nan_vals { 0.0f32 / 0.0f32 } else { 1.0f32 / 0.0f32 }
+        let spec = Popover { anchor: ui.Rect.new(12.0, 200.0, 24.0, 24.0), placement: .Top, viewport_inset: bad }
+        let metrics = TooltipMetrics {
+            size: bad, line_height: bad, padding: bad, offset: bad,
+            max_width: bad, width_slack: bad, radius: .Some(bad),
+        }
+        v.stack("root", ui.Box { w: .Fill, h: .Fill }) { mut v =>
+            tooltip(mut v, "tip", "Hint", poraui.theme.Theme.dark(), spec, 1, metrics)
+        }
+    }
+    fn on(mut _s: TooltipNonFiniteProbe, _event: u64, mut _cmds: ui.Cmds<u64>) {}
+}
+
+test "tooltip guards non-finite metrics and viewport_inset" {
+    for nan_vals in [true, false] {
+        let h = poraui.scene.Harness.open<TooltipNonFiniteProbe, u64>(TooltipNonFiniteProbe { nan_vals }, 240.0, 260.0, true)
+        h.redraw()
+        let .Some(box) = h.find("root/tip/place/panel") else { assert false; return }
+        assert box.x.is_finite() && box.y.is_finite() && box.w.is_finite() && box.h.is_finite()
+        assert box.w > 0.0 && box.h > 0.0 && box.x >= 0.0 && box.x + box.w <= 240.0
+    }
+}

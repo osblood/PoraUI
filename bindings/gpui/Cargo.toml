@@ -10,7 +10,7 @@ members = [
 ]
 
 [workspace.package]
-version = "0.3.0"
+version = "0.4.0"
 edition = "2024"
 rust-version = "1.101"
 license = "Apache-2.0"
@@ -22,10 +22,10 @@ categories = ["gui"]
 [workspace.dependencies]
 gpui = { version = "=0.3.0" }
 gpui_platform = { version = "=0.3.0", default-features = false, features = ["font-kit", "x11", "wayland", "runtime_shaders"] }
-poraui-gpui-core = { version = "0.3.0", path = "crates/poraui-gpui-core" }
-poraui-gpui-theme = { version = "0.3.0", path = "crates/poraui-gpui-theme" }
-poraui-gpui-components = { version = "0.3.0", path = "crates/poraui-gpui-components" }
-poraui-gpui = { version = "0.3.0", path = "crates/poraui-gpui" }
+poraui-gpui-core = { version = "0.4.0", path = "crates/poraui-gpui-core" }
+poraui-gpui-theme = { version = "0.4.0", path = "crates/poraui-gpui-theme" }
+poraui-gpui-components = { version = "0.4.0", path = "crates/poraui-gpui-components" }
+poraui-gpui = { version = "0.4.0", path = "crates/poraui-gpui" }
 
 [workspace.lints.rust]
 unsafe_code = "deny"

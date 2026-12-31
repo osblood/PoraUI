@@ -32,7 +32,7 @@ extern "C" {
     fn poraui_access_replace(host: u64, owner: u64, data: *const u8, len: usize);
 }
 
-/// Wire layout of Blood 0.0.25's A11yNode. Text spans belong to this update only.
+/// Wire layout of Blood 0.0.28's A11yNode. Text spans belong to this update only.
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default)]
 pub struct Wire {

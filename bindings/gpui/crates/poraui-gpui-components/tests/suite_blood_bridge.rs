@@ -262,3 +262,71 @@ fn gpui_windows_medium_font_registers_idempotently_and_resolves_face_1(cx: &mut 
         assert!(!first);
     });
 }
+
+#[gpui::test]
+fn gpui_bridge_v020_schema_unknown_op_wheel_notch_and_restart(cx: &mut TestAppContext) {
+    let ev = gpui::ScrollEvent {
+        delta: gpui::ScrollDelta::Lines(gpui::point(0.0, -1.0)),
+        modifiers: gpui::Modifiers::default(),
+        touch_phase: gpui::TouchPhase::Moved,
+        ..gpui::ScrollEvent::default()
+    };
+    let (_, _, mods) = blood_bridge_gpui::gpui_scroll_to_blood(&ev);
+    assert_eq!(mods, blood_bridge::abi::keys::WHEEL_NOTCH);
+
+    let Ok(lib_path) = std::env::var("BLOOD_BRIDGE_STUDIO_LIB") else {
+        return;
+    };
+    let transport: Arc<dyn BridgeTransport> =
+        Arc::new(DynamicTransport::load(&lib_path).expect("load poraui_studio_demo cdylib"));
+    let (view, cx) = cx.add_window_view(|_, cx| {
+        poraui_gpui_components::PoraGpuiView::from_transport(
+            transport,
+            640.0,
+            420.0,
+            1.0,
+            RenderTier::VectorPod,
+            cx,
+        )
+        .expect("open PoraGpuiView")
+    });
+    let _ = cx.refresh();
+    view.update_in(cx, |v, window, cx| {
+        assert!(!v.is_lost(cx));
+        assert!(matches!(
+            v.verify_protocol(window, cx),
+            Err(blood_bridge::BridgeError::SchemaMismatch { .. })
+        ));
+        v.with_session(window, cx, |session| {
+            session
+                .expect_schema(poraui_protocol::studio_demo::SCHEMA_FINGERPRINT)
+                .expect("studio_demo schema fingerprint must match");
+            assert!(matches!(
+                session.rpc(0xDEAD_BEEF, &[]),
+                Err(blood_bridge::BridgeError::UnknownOp { op: 0xDEAD_BEEF })
+            ));
+        });
+        v.set_preset(1, cx);
+    });
+    let _ = cx.refresh();
+    view.update_in(cx, |v, window, cx| {
+        v.restart(&[], window, cx).expect("restart Mode A view");
+        assert!(!v.is_lost(cx));
+    });
+    let _ = cx.refresh();
+    if let Ok(poraui_lib) =
+        std::env::var("BLOOD_BRIDGE_PORAUI_LIB").or_else(|_| std::env::var("PORAUI_BRIDGE_LIB"))
+    {
+        let poraui_transport: Arc<dyn BridgeTransport> =
+            Arc::new(DynamicTransport::load(&poraui_lib).expect("load poraui_bridge cdylib"));
+        view.update_in(cx, |v, window, cx| {
+            v.reload(poraui_transport, &[], window, cx)
+                .expect("reload Mode B transport");
+            let info = v
+                .verify_protocol(window, cx)
+                .expect("verify Mode B schema fingerprint");
+            assert_eq!(info.poraui_version, poraui_gpui_components::PORAUI_VERSION);
+            assert!(!v.is_lost(cx));
+        });
+    }
+}

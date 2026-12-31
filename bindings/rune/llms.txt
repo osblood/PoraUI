@@ -1,6 +1,6 @@
 # PoraUI for Rune (`poraui-rune`)
 
-Thin Rust binding for Rune backed by PoraUI's single canonical Blood component library (`bindings/blood/packages/components`) via `blood-bridge`, `blood-bridge-rune`, and `tools/blood-bindgen`.
+Thin Rust binding for Rune backed by PoraUI's single canonical Blood component library (`bindings/blood/packages/components`) via `blood-bridge`, `blood-bridge-rune`, and `blood-bindgen`.
 
 - Single canonical gallery & full component docs: `bindings/blood/llms.txt` and `https://porabuild.com/poraui`
 - All 82/82 catalog components (+ `Text`, `Heading`, `Code`) exported at `poraui_rune::*` via `poraui_protocol::widgets::facade::*`.

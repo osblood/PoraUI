@@ -7,7 +7,8 @@ which is Copyright 2025 NextUI Inc. and licensed under the Apache License,
 Version 2.0. PoraUI is an independent project and is not affiliated with or
 endorsed by HeroUI or NextUI Inc.
 This product includes icons from Lucide (https://lucide.dev), derived from the
-lucide-static 1.31.0 release included in HeroGPUI.
+lucide-static 1.31.0 release included in HeroGPUI and the lucide-react 1.94.0
+SVG paths in bindings/blood/assets/lucide.
 Lucide is Copyright (c) 2026 Lucide Icons and Contributors and is licensed
 under the ISC License. The Lucide icons derived from the Feather project are
 Copyright (c) 2013-present Cole Bemis and are licensed under the MIT License.
@@ -60,7 +61,7 @@ OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 
 ---
 
-Browser adapter, ui.web runtime and adapted Metal backdrop shader from Blood v0.0.25
+Browser adapter, ui.web runtime and adapted Metal backdrop shader from Blood v0.0.28
 
 MIT License
 

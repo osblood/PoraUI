@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Exercise the same guarded properties with VM-supplied, shrinkable tapes.
 
-Blood 0.0.25 rejects VM test parameters under --guard. Preserve the native
+Blood 0.0.28 rejects VM test parameters under --guard. Preserve the native
 test body, changing only the tape source in a disposable, pure workspace.
 """
 

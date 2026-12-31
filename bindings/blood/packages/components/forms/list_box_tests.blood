@@ -400,3 +400,140 @@ test "small custom row_height skips compact two-line fixed sizing and clips clea
         assert (d0.h - t.font_xs * 1.21).abs() < 0.5
     }
 }
+
+priv fn node_hovered<A, Msg>(h: poraui.scene.Harness<A, Msg>, path: str) -> bool {
+    let .Some(i) = h.scene.slab.shown.find(poraui.scene.id(path)) else {
+        assert false
+        return false
+    }
+    (h.scene.slab.shown.state[i] & ui.engine.HOVER) != 0u8
+}
+
+priv fn move_over<A: ui.App<Msg>, Msg: std.Clone + std.Storable>(mut h: poraui.scene.Harness<A, Msg>, path: str) {
+    let .Some(r) = h.find(path) else {
+        assert false
+        return
+    }
+    h.input(.Move { x: r.x + r.w * 0.5, y: r.y + r.h * 0.5 })
+    let _ = h.frame(16666667)
+}
+
+test "table hovering one row highlights only the hovered row for unfocused and focused rows" {
+    let t = poraui.theme.Theme.light()
+    let rows: Vec<Item> = [
+        Item { key: "r0", label: "Row 0", cells: ["A"] }
+        Item { key: "r1", label: "Row 1", cells: ["B"] }
+        Item { key: "r2", label: "Row 2", cells: ["C"] }
+        Item { key: "r3", label: "Row 3", cells: ["D"] }
+    ]
+    let cols: Vec<TableColumn> = [
+        TableColumn { title: "Name" }
+        TableColumn { title: "Role" }
+    ]
+    let h = poraui.scene.Harness.open<FixedTableTest, ListEvent>(
+        FixedTableTest { data: Collection.new(move rows, .Single), theme: t, columns: move cols },
+        360.0, 260.0, false
+    )
+    h.redraw()
+    move_over(mut h, "list/surface/body/rows/#1")
+    assert !node_hovered(h, "list/surface/body/rows/#0")
+    assert node_hovered(h, "list/surface/body/rows/#1")
+    assert !node_hovered(h, "list/surface/body/rows/#2")
+    assert !node_hovered(h, "list/surface/body/rows/#3")
+
+    // Focus row #0 (stack_ix branch) and verify hover follows pointer without leaking across rows.
+    h.input(.Focus(poraui.scene.id("list/surface/body/rows/#0")))
+    let _ = h.frame(16666667)
+    move_over(mut h, "list/surface/body/rows/#0")
+    assert node_hovered(h, "list/surface/body/rows/#0")
+    assert !node_hovered(h, "list/surface/body/rows/#1")
+    assert !node_hovered(h, "list/surface/body/rows/#2")
+    assert !node_hovered(h, "list/surface/body/rows/#3")
+
+    move_over(mut h, "list/surface/body/rows/#2")
+    assert h.scene.focused() == poraui.scene.id("list/surface/body/rows/#0")
+    assert !node_hovered(h, "list/surface/body/rows/#0")
+    assert !node_hovered(h, "list/surface/body/rows/#1")
+    assert node_hovered(h, "list/surface/body/rows/#2")
+    assert !node_hovered(h, "list/surface/body/rows/#3")
+}
+
+test "list_box hovering one row highlights only the hovered row line" {
+    let t = poraui.theme.Theme.light()
+    let rows: Vec<Item> = [
+        Item { key: "a", label: "Alpha" }
+        Item { key: "b", label: "Beta" }
+        Item { key: "c", label: "Gamma" }
+    ]
+    let h = poraui.scene.Harness.open<ListTest, ListEvent>(
+        ListTest { data: Collection.new(move rows, .Single), theme: t, columns: [] },
+        320.0, 200.0, false
+    )
+    h.redraw()
+    move_over(mut h, "list/rows/#1")
+    assert !node_hovered(h, "list/rows/#0/line")
+    assert node_hovered(h, "list/rows/#1/line")
+    assert !node_hovered(h, "list/rows/#2/line")
+}
+
+test "table hovering one sortable header highlights only that header heading" {
+    let t = poraui.theme.Theme.light()
+    let rows: Vec<Item> = [Item { key: "r0", label: "Row 0", cells: ["A"] }]
+    let cols: Vec<TableColumn> = [
+        TableColumn { title: "Name" }
+        TableColumn { title: "Role" }
+    ]
+    let h = poraui.scene.Harness.open<FixedTableTest, ListEvent>(
+        FixedTableTest { data: Collection.new(move rows, .Single), theme: t, columns: move cols },
+        360.0, 200.0, false
+    )
+    h.redraw()
+    move_over(mut h, "list/head/#0")
+    assert node_hovered(h, "list/head/#0/heading")
+    assert !node_hovered(h, "list/head/#1/heading")
+}
+
+test "read-only scrollable table and list_box keep wheel scrolling without row hover backgrounds" {
+    let t = poraui.theme.Theme.light()
+    let trows: Vec<Item> = []
+    let lrows: Vec<Item> = []
+    for i in 0u64..8 {
+        trows.push(Item { key: "t$i", label: "Row $i", cells: ["Cell $i"] })
+        lrows.push(Item { key: "l$i", label: "Item $i" })
+    }
+    let cols: Vec<TableColumn> = [
+        TableColumn { title: "Name" }
+        TableColumn { title: "Value" }
+    ]
+    let th = poraui.scene.Harness.open<FixedTableTest, ListEvent>(
+        FixedTableTest { data: Collection.new(move trows, .None), theme: t.clone(), columns: move cols },
+        360.0, 240.0, false
+    )
+    th.redraw()
+    move_over(mut th, "list/surface/body/rows/#1")
+    if th.scene.slab.shown.find(poraui.scene.id("list/surface/body/rows/#1")) is .Some(i) {
+        assert th.scene.slab.shown.style[i].hover_bg is .None
+        assert th.scene.slab.shown.style[i].pressed_bg is .None
+    } else { assert false }
+    let .Some(tr1) = th.find("list/surface/body/rows/#1") else { assert false
+        return }
+    th.input(.Wheel { x: tr1.x + 10.0, y: tr1.y + 10.0, dy: 40.0 })
+    let _ = th.frame(16666667)
+    assert th.model.data.scroll_offset() == 40.0
+
+    let lh = poraui.scene.Harness.open<ListTest, ListEvent>(
+        ListTest { data: Collection.new(move lrows, .None), theme: t, columns: [] },
+        320.0, 260.0, false
+    )
+    lh.redraw()
+    move_over(mut lh, "list/rows/#1")
+    if lh.scene.slab.shown.find(poraui.scene.id("list/rows/#1/line")) is .Some(i) {
+        assert lh.scene.slab.shown.style[i].hover_bg is .None
+        assert lh.scene.slab.shown.style[i].pressed_bg is .None
+    } else { assert false }
+    let .Some(lr1) = lh.find("list/rows/#1") else { assert false
+        return }
+    lh.input(.Wheel { x: lr1.x + 10.0, y: lr1.y + 10.0, dy: 40.0 })
+    let _ = lh.frame(16666667)
+    assert lh.model.data.scroll_offset() == 40.0
+}

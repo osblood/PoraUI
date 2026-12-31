@@ -152,7 +152,7 @@ priv fn picker_keys<Msg>(mut v: ui.View<Msg>, s: PickerState, target: ui.Id, row
 }
 
 priv fn picker_field<Msg: std.Storable>(
-    mut v: ui.View<Msg>, label: str, kind: PickerKind, s: PickerState, t: poraui.theme.Theme, spec: Picker, anchor_h: f32, rows: ui.Id, send: (move PickerEvent) -> Msg
+    mut v: ui.View<Msg>, label: str, kind: PickerKind, s: PickerState, t: poraui.theme.Theme, spec: Picker, anchor_h: f32, rows: ui.Id, open_label: str, close_label: str, send: (move PickerEvent) -> Msg
 ) {
     let root = v.scope_id()
     let trigger = root.child("action")
@@ -257,7 +257,7 @@ priv fn picker_field<Msg: std.Storable>(
             v.stack("mark", ui.Box { w: .Fixed(toggle_side), h: .Fixed(toggle_side) }) { mut v =>
                 if !spec.disabled {
                     let click_toggle = if expanded { PickerEvent.Dismiss } else { PickerEvent.Open { trigger, first: ui.Id.none() } }
-                    v.button_box("toggle", if expanded { "Close options" } else { "Open options" }, .Fill, .Fill, v.style(toggle_bg), send(move click_toggle))
+                    v.button_box("toggle", if expanded { close_label } else { open_label }, .Fill, .Fill, v.style(toggle_bg), send(move click_toggle))
                     v.on_key(.Enter, ui.Mods {}, send(if expanded { PickerEvent.Close } else { open_edge(s.data, trigger, rows, p, s.data.first_enabled) }))
                     v.on_key(.Space, ui.Mods {}, send(if expanded { PickerEvent.Close } else { open_edge(s.data, trigger, rows, p, s.data.first_enabled) }))
                     v.describe(if expanded { ui.EXPANDED } else { 0u8 }, if expanded { "Expanded" } else { "Collapsed" })
@@ -285,7 +285,7 @@ priv fn picker_field<Msg: std.Storable>(
 }
 
 priv fn picker_control<Msg: std.Clone + std.Storable>(
-    mut v: ui.View<Msg>, key: str, label: str, kind: PickerKind, state: PickerState, t: poraui.theme.Theme, spec: Picker, send: (move PickerEvent) -> Msg
+    mut v: ui.View<Msg>, key: str, label: str, kind: PickerKind, state: PickerState, t: poraui.theme.Theme, spec: Picker, open_label: str, close_label: str, send: (move PickerEvent) -> Msg
 ) {
     let open = state.overlay.open && !spec.disabled
     let root = spec.anchor.is_some()
@@ -307,7 +307,7 @@ priv fn picker_control<Msg: std.Clone + std.Storable>(
         let outside = if root && open { dismiss_target(mut v, "outside", "Dismiss menu", send(.Dismiss)) }
             else { ui.Id.none() }
         v.col("field", ui.Box { w: .Fixed(anchor.x + spec.width), pad: ui.Insets { top: anchor.y, left: anchor.x } }) { mut v =>
-            v.stack("control", local) { mut v => picker_field(mut v, label, kind, state, t, spec, anchor.h, rows, send) }
+            v.stack("control", local) { mut v => picker_field(mut v, label, kind, state, t, spec, anchor.h, rows, open_label, close_label, send) }
         }
         if open {
             v.key(.Escape, ui.Mods {}, send(.Close))
@@ -324,22 +324,35 @@ priv fn picker_control<Msg: std.Clone + std.Storable>(
 
 /// Single or multiple select using the persistent collection and a controlled disclosure.
 pub fn select<Msg: std.Clone + std.Storable>(mut v: ui.View<Msg>, key: str, label: str, s: PickerState, t: poraui.theme.Theme, spec: Picker, send: (move PickerEvent) -> Msg) {
-    picker_control(mut v, key, label, .Select, s, t, spec, send)
+    picker_control(mut v, key, label, .Select, s, t, spec, "Open options", "Close options", send)
 }
 
 /// Action menu. Activation leaves the trigger label unchanged.
 pub fn dropdown<Msg: std.Clone + std.Storable>(mut v: ui.View<Msg>, key: str, label: str, s: PickerState, t: poraui.theme.Theme, spec: Picker, send: (move PickerEvent) -> Msg) {
-    picker_control(mut v, key, label, .Dropdown, s, t, spec, send)
+    picker_control(mut v, key, label, .Dropdown, s, t, spec, "Open options", "Close options", send)
+}
+
+/// Accessible names for an icon-only toggle in its two states.
+pub struct DisclosureNames {
+    /// Spoken name when the menu is closed.
+    pub open: str
+    /// Spoken name when the menu is open.
+    pub close: str
+}
+
+/// Editable select with a localized icon-only disclosure child, independent of the visible selection and query.
+pub fn combo_box_named<Msg: std.Clone + std.Storable>(mut v: ui.View<Msg>, key: str, label: str, names: DisclosureNames, s: PickerState, t: poraui.theme.Theme, spec: Picker, send: (move PickerEvent) -> Msg) {
+    picker_control(mut v, key, label, .Combo, s, t, spec, names.open, names.close, send)
 }
 
 /// Editable select with a persistent query, selection and native keyboard routing.
 pub fn combo_box<Msg: std.Clone + std.Storable>(mut v: ui.View<Msg>, key: str, label: str, s: PickerState, t: poraui.theme.Theme, spec: Picker, send: (move PickerEvent) -> Msg) {
-    picker_control(mut v, key, label, .Combo, s, t, spec, send)
+    picker_control(mut v, key, label, .Combo, s, t, spec, "Open options", "Close options", send)
 }
 
 /// Search suggestions using a once-folded Unicode pattern.
 pub fn autocomplete<Msg: std.Clone + std.Storable>(mut v: ui.View<Msg>, key: str, label: str, s: PickerState, t: poraui.theme.Theme, spec: Picker, send: (move PickerEvent) -> Msg) {
-    picker_control(mut v, key, label, .Autocomplete, s, t, spec, send)
+    picker_control(mut v, key, label, .Autocomplete, s, t, spec, "Open options", "Close options", send)
 }
 
 /// Resolve the initial text-field focus target for an instance of command_palette.

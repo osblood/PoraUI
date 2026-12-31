@@ -11,5 +11,6 @@ PoraUI is a single consolidated repository with its canonical core in Blood and 
 
 - Run `python3 scripts/check_brand_guard.py` before pushing; legal third-party notices belong strictly in `LICENSE`, `NOTICE`, and existing source copyright headers.
 - Run `python3 scripts/check_baselines.py` to validate committed visual baselines.
+- Whenever a public signature in `bindings/blood/packages/components/` changes (including defaulted parameters), regenerate and verify `core/poraui-protocol/schema/poraui_widgets_map.json` and `core/poraui-protocol/src/widgets.rs` with `blood-bindgen generate ... --check` (matching `.github/workflows/ci.yml`).
 - Cap test concurrency (`--test-threads=4` for Cargo, `BLOOD_JOBS=2 BLOOD_THREADS=2` for Blood) when running multiple suites locally.
 - Preserve existing unrelated user edits (`git status --short`).

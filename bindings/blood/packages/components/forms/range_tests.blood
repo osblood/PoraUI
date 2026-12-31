@@ -1,0 +1,271 @@
+namespace poraui
+
+priv struct RangeTestApp {
+    theme: poraui.theme.Theme
+    value: RangeValue = RangeValue { start: 20.0, end: 80.0 }
+    spec: RangeSlider = RangeSlider {}
+    rtl: bool = false
+    updates: u64 = 0
+}
+
+impl ui.App<RangeValue> for RangeTestApp {
+    fn draw(s: RangeTestApp, mut v: ui.View<RangeValue>) {
+        if s.rtl {
+            let dir = v.style(ui.Style { direction: .RightToLeft })
+            v.col("rtl", ui.Box { w: .Fill, h: .Fill, style: dir }) { mut v =>
+                range_slider(mut v, "price", "Price", s.value, s.theme, s.spec) { next => next }
+            }
+            return
+        }
+        v.col("root", ui.Box { w: .Fill, h: .Fill }) { mut v =>
+            range_slider(mut v, "price", "Price", s.value, s.theme, s.spec) { next => next }
+        }
+    }
+
+    fn on(mut s: RangeTestApp, msg: RangeValue, mut _cmds: ui.Cmds<RangeValue>) {
+        s.value = msg
+        s.updates += 1
+    }
+}
+
+test "RangeValue.clamped orders, snaps, bounds and enforces min_distance" {
+    let spec = RangeSlider { min: 0.0, max: 100.0, step: 5.0, min_distance: 10.0 }
+    // Reversed inputs are ordered and snapped.
+    let ordered = RangeValue { start: 73.0, end: 22.0 }.clamped(spec)
+    assert ordered == RangeValue { start: 20.0, end: 75.0 }
+    // Out-of-bounds values clamp to [min, max].
+    let bounded = RangeValue { start: -50.0, end: 250.0 }.clamped(spec)
+    assert bounded == RangeValue { start: 0.0, end: 100.0 }
+    // Minimum distance expands upper thumb when possible.
+    let spaced = RangeValue { start: 40.0, end: 42.0 }.clamped(spec)
+    assert spaced.start == 40.0 && spaced.end == 50.0
+    // Minimum distance contracts lower thumb near max bound.
+    let near_max = RangeValue { start: 96.0, end: 100.0 }.clamped(spec)
+    assert near_max.start == 90.0 && near_max.end == 100.0
+    // Minimum distance larger than span collapses safely to [min, max].
+    let wide_gap = RangeSlider { min: 10.0, max: 20.0, step: 1.0, min_distance: 50.0 }
+    assert RangeValue { start: 15.0, end: 15.0 }.clamped(wide_gap) == RangeValue { start: 10.0, end: 20.0 }
+    // A final partial step must not shrink a required full-span interval.
+    let partial = RangeSlider { max: 10.0, step: 3.0, min_distance: 10.0 }
+    assert RangeValue { start: 6.0, end: 9.0 }.clamped(partial) == RangeValue { start: 0.0, end: 10.0 }
+    // Inverted spec bounds normalize safely.
+    let inverted = RangeSlider { min: 100.0, max: 0.0, step: 1.0, min_distance: 0.0 }
+    assert RangeValue { start: 30.0, end: 70.0 }.clamped(inverted) == RangeValue { start: 30.0, end: 70.0 }
+    // Non-finite inputs fall back to bounds.
+    assert RangeValue { start: std.f32.NAN, end: std.f32.NAN }.clamped(spec) == RangeValue { start: 0.0, end: 100.0 }
+}
+
+test "range slider keyboard navigation respects bounds and min_distance on both thumbs" {
+    let model = RangeTestApp {
+        theme: poraui.theme.Theme.light()
+        value: RangeValue { start: 20.0, end: 40.0 }
+        spec: RangeSlider { min: 0.0, max: 100.0, step: 5.0, min_distance: 10.0 }
+    }
+    let h = poraui.scene.Harness.open<RangeTestApp, RangeValue>(move model, 320.0, 120.0, false)
+    h.redraw()
+    // Lower thumb arrows, page steps, Home and End (clamped to end - min_distance).
+    h.input(.Focus(poraui.scene.id("root/price/slider/track_hit/start")))
+    h.key(.Right)
+    assert h.model.value == RangeValue { start: 25.0, end: 40.0 }
+    h.redraw()
+    h.key(.Up)
+    assert h.model.value == RangeValue { start: 30.0, end: 40.0 }
+    h.redraw()
+    // Blocked by min_distance = 10 against end = 40.
+    h.key(.Right)
+    assert h.model.value == RangeValue { start: 30.0, end: 40.0 }
+    h.key(.End)
+    assert h.model.value == RangeValue { start: 30.0, end: 40.0 }
+    h.key(.PageDown)
+    assert h.model.value == RangeValue { start: 0.0, end: 40.0 }
+    h.redraw()
+    h.key(.PageUp)
+    assert h.model.value == RangeValue { start: 30.0, end: 40.0 }
+    h.redraw()
+    h.key(.Home)
+    assert h.model.value == RangeValue { start: 0.0, end: 40.0 }
+    h.redraw()
+
+    // Upper thumb arrows, page steps, Home (clamped to start + min_distance) and End.
+    h.input(.Focus(poraui.scene.id("root/price/slider/track_hit/end")))
+    h.key(.Left)
+    assert h.model.value == RangeValue { start: 0.0, end: 35.0 }
+    h.redraw()
+    h.key(.Down)
+    assert h.model.value == RangeValue { start: 0.0, end: 30.0 }
+    h.redraw()
+    h.key(.Home)
+    assert h.model.value == RangeValue { start: 0.0, end: 10.0 }
+    h.redraw()
+    // Cannot cross lower thumb - min_distance.
+    h.key(.Left)
+    assert h.model.value == RangeValue { start: 0.0, end: 10.0 }
+    h.key(.End)
+    assert h.model.value == RangeValue { start: 0.0, end: 100.0 }
+    h.redraw()
+}
+
+test "range slider mirrors horizontal keys in RTL" {
+    let model = RangeTestApp {
+        theme: poraui.theme.Theme.light()
+        value: RangeValue { start: 20.0, end: 80.0 }
+        spec: RangeSlider { min: 0.0, max: 100.0, step: 5.0 }
+        rtl: true
+    }
+    let h = poraui.scene.Harness.open<RangeTestApp, RangeValue>(move model, 320.0, 120.0, false)
+    h.redraw()
+    h.input(.Focus(poraui.scene.id("rtl/price/slider/track_hit/start")))
+    h.key(.Left)
+    assert h.model.value == RangeValue { start: 25.0, end: 80.0 }
+    h.redraw()
+    h.key(.Right)
+    assert h.model.value == RangeValue { start: 20.0, end: 80.0 }
+    h.redraw()
+    h.input(.Focus(poraui.scene.id("rtl/price/slider/track_hit/end")))
+    h.key(.Right)
+    assert h.model.value == RangeValue { start: 20.0, end: 75.0 }
+    h.redraw()
+    h.key(.Left)
+    assert h.model.value == RangeValue { start: 20.0, end: 80.0 }
+}
+
+test "disabled range slider exposes DISABLED flags and rejects input" {
+    let model = RangeTestApp {
+        theme: poraui.theme.Theme.dark()
+        value: RangeValue { start: 25.0, end: 75.0 }
+        spec: RangeSlider { disabled: true }
+    }
+    let h = poraui.scene.Harness.open<RangeTestApp, RangeValue>(move model, 320.0, 120.0, false)
+    h.redraw()
+    assert ((h.flags("root/price/slider/track_hit/start") ?? 0u8) & ui.DISABLED) != 0u8
+    assert ((h.flags("root/price/slider/track_hit/end") ?? 0u8) & ui.DISABLED) != 0u8
+    h.input(.Focus(poraui.scene.id("root/price/slider/track_hit/start")))
+    h.key(.Right)
+    h.key(.End)
+    h.input(.Focus(poraui.scene.id("root/price/slider/track_hit/end")))
+    h.key(.Left)
+    h.key(.Home)
+    assert h.model.value == RangeValue { start: 25.0, end: 75.0 }
+    assert h.click("root/price/slider/track_hit/start")
+    assert h.click("root/price/slider/track_hit/end")
+    assert h.model.updates == 0
+}
+
+test "range slider drag moves thumbs and track clicks target nearest thumb" {
+    let model = RangeTestApp {
+        theme: poraui.theme.Theme.light()
+        value: RangeValue { start: 20.0, end: 80.0 }
+        spec: RangeSlider { min: 0.0, max: 100.0, step: 1.0, width: 224.0 }
+    }
+    let h = poraui.scene.Harness.open<RangeTestApp, RangeValue>(move model, 320.0, 120.0, false)
+    h.redraw()
+    let .Some(track) = h.find("root/price/slider/track_hit") else { assert false
+        return }
+    // Click near left side of track (10% of travel = 10) moves lower thumb.
+    let left_x = track.x + 12.0 + 0.10 * (track.w - 24.0)
+    let mid_y = track.y + track.h * 0.5
+    h.input(.Move { x: left_x, y: mid_y })
+    h.input(.Down { x: left_x, y: mid_y })
+    h.input(.Up { x: left_x, y: mid_y })
+    assert h.model.value.start == 10.0 && h.model.value.end == 80.0
+    assert h.settle(240)
+
+    // Click near right side of track (90% of travel = 90) moves upper thumb.
+    let right_x = track.x + 12.0 + 0.90 * (track.w - 24.0)
+    h.input(.Move { x: right_x, y: mid_y })
+    h.input(.Down { x: right_x, y: mid_y })
+    h.input(.Up { x: right_x, y: mid_y })
+    assert h.model.value.start == 10.0 && h.model.value.end == 90.0
+    assert h.settle(240)
+
+    // Drag upper thumb to midpoint (50).
+    let .Some(hi_thumb) = h.find("root/price/slider/end_thumb/thumb") else { assert false
+        return }
+    let hi_cx = hi_thumb.x + hi_thumb.w * 0.5
+    let center_x = track.x + 12.0 + 0.50 * (track.w - 24.0)
+    h.input(.Move { x: hi_cx, y: mid_y })
+    h.input(.Down { x: hi_cx, y: mid_y })
+    h.input(.Move { x: center_x, y: mid_y })
+    h.input(.Up { x: center_x, y: mid_y })
+    assert h.model.value == RangeValue { start: 10.0, end: 50.0 }
+    assert h.settle(240)
+
+    // Coincident thumbs at [max, max] let a drag to the left lower start.
+    h.model.value = RangeValue { start: 100.0, end: 100.0 }
+    h.redraw()
+    assert h.settle(240)
+    let .Some(lo_at_max) = h.find("root/price/slider/start_thumb/thumb") else { assert false
+        return }
+    let max_cx = lo_at_max.x + lo_at_max.w * 0.5
+    h.input(.Move { x: max_cx, y: mid_y })
+    h.input(.Down { x: max_cx, y: mid_y })
+    h.input(.Move { x: center_x, y: mid_y })
+    h.input(.Up { x: center_x, y: mid_y })
+    assert h.model.value == RangeValue { start: 50.0, end: 100.0 }
+}
+
+test "range slider hides header when show_label is false and renders focus preview ring" {
+    let model = RangeTestApp {
+        theme: poraui.theme.Theme.light()
+        value: RangeValue { start: 25.0, end: 75.0 }
+        spec: RangeSlider { show_label: false, preview: .Focus }
+    }
+    let h = poraui.scene.Harness.open<RangeTestApp, RangeValue>(move model, 320.0, 120.0, false)
+    h.redraw()
+    assert h.find("root/price/header").is_none()
+    assert h.find("root/price/slider/track_hit/start").is_some()
+    assert h.find("root/price/slider/track_hit/end").is_some()
+    assert h.find("root/price/slider/ring/outline").is_some()
+    assert h.speak("root/price/slider/track_hit").contains("Price")
+    assert h.speak("root/price/slider/track_hit/start").contains("Minimum")
+    assert h.speak("root/price/slider/track_hit/end").contains("Maximum")
+    assert h.speak("root/price/slider/track_hit/start").contains("25")
+    assert h.speak("root/price/slider/track_hit/end").contains("75")
+}
+
+test "track drag keeps the initially selected thumb through crossing and reversal" {
+    let model = RangeTestApp {
+        theme: poraui.theme.Theme.light()
+        spec: RangeSlider { width: 224.0, min_distance: 10.0 }
+    }
+    let h = poraui.scene.Harness.open<RangeTestApp, RangeValue>(move model, 320.0, 120.0, false)
+    h.redraw()
+    let .Some(track) = h.find("root/price/slider/track_hit") else { assert false
+        return }
+    let x = track.x + 12.0
+    let y = track.y + track.h * 0.5
+    h.input(.Down { x: x + 60.0, y })
+    assert h.model.value == RangeValue { start: 30.0, end: 80.0 }
+    h.redraw()
+    h.input(.Move { x: x + 190.0, y })
+    assert h.model.value == RangeValue { start: 70.0, end: 80.0 }
+    h.redraw()
+    h.input(.Up { x: x + 80.0, y })
+    assert h.model.value == RangeValue { start: 40.0, end: 80.0 }
+}
+
+test "RTL upper thumb stays captured across redraws and releases on cancel" {
+    let model = RangeTestApp {
+        theme: poraui.theme.Theme.dark()
+        spec: RangeSlider { width: 224.0, min_distance: 10.0 }
+        rtl: true
+    }
+    let h = poraui.scene.Harness.open<RangeTestApp, RangeValue>(move model, 320.0, 120.0, true)
+    h.redraw()
+    let .Some(track) = h.find("rtl/price/slider/track_hit") else { assert false
+        return }
+    let right = track.x + track.w - 12.0
+    let y = track.y + track.h * 0.5
+    h.input(.Down { x: right - 140.0, y })
+    assert h.model.value == RangeValue { start: 20.0, end: 70.0 }
+    let _ = h.frame(16666667)
+    h.input(.Move { x: right - 10.0, y })
+    assert h.model.value == RangeValue { start: 20.0, end: 30.0 }
+    h.input(.Cancel)
+    assert h.settle(240)
+    h.input(.Move { x: right - 180.0, y })
+    assert h.model.value == RangeValue { start: 20.0, end: 30.0 }
+    h.input(.Down { x: right - 10.0, y })
+    h.input(.Up { x: right - 10.0, y })
+    assert h.model.value == RangeValue { start: 5.0, end: 30.0 }
+}

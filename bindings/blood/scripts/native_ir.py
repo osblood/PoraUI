@@ -14,7 +14,7 @@ DEPLIB_NAME = re.compile(r"^[A-Za-z0-9_][A-Za-z0-9._+-]*$")
 
 
 def elf_blood_deplibs(objects):
-    """Extract NUL-terminated library names from Blood 0.0.25 `.blood.deplibs` ELF64 sections."""
+    """Extract NUL-terminated library names from Blood 0.0.28 `.blood.deplibs` ELF64 sections."""
     libs = []
     seen = set()
     for path in objects:
@@ -88,7 +88,7 @@ def compile_executable(
         "schema: b2.seed.ir.v1" not in manifest
         or "target: " + triple + "\n" not in manifest
     ):
-        raise ValueError(f"Expected a Blood 0.0.25 {triple} build manifest")
+        raise ValueError(f"Expected a Blood 0.0.28 {triple} build manifest")
     if instrument_heap and "entry: benchmarks.main" not in manifest:
         raise ValueError("The counter is for the benchmark entry point only")
     compiler = os.environ.get("BLOOD_CC", "clang.exe" if windows else "clang-19")

@@ -10,8 +10,21 @@ pub struct Size {
     pub height: u64 = 800
 }
 
+/// A trusted, process-local face to register before layout in capture or replay.
+/// Supply a file for an exact static instance, or an installed family and weight.
+pub struct Face {
+    /// Target font face slot (`>= ui.FACE_USER`).
+    pub slot: u8
+    /// Local font file path or installed family name.
+    pub spec: str
+    /// Optional weight hint; 0 uses the font's intrinsic or default weight. Default 0.
+    pub weight: u8 = 0
+}
+
 /// Common gallery and example arguments. Any output option selects an offscreen surface.
 pub struct Options {
+    /// Programmatic only. Scripts cannot supply paths or register fonts. Default empty.
+    pub faces: Vec<Face> = []
     /// Registered scene identifier. Initially empty.
     pub scene: str = ""
     /// Print names without opening a window. Default false.
@@ -104,6 +117,14 @@ priv fn check_paths(paths: [str], count: u64) fails { Error } {
         }
         if i < 5 && frame_output(path, paths[5], count) {
             fail Error { message: "A capture path conflicts with the generated frame sequence" }
+        }
+    }
+}
+
+priv fn check_faces(faces: [Face]) fails { Error } {
+    for face in faces {
+        if face.slot < ui.FACE_USER || face.spec.is_empty() {
+            fail Error { message: "Failed to bind requested capture face" }
         }
     }
 }

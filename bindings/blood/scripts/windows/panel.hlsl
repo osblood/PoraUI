@@ -34,7 +34,12 @@ float4 panel_fs(PanelVOut input) : SV_Target0 {
     float d = length(max(sd, 0.0)) + min(max(sd.x, sd.y), 0.0) - radius;
     float coverage = saturate(0.5 - d * max(scale, 1.0));
     float4 fill = input.color * coverage;
-    if (fill.a == 1.0) return fill;
+    // Blood 0.0.28 keeps box shadows exterior-only (has_shadow requires fill_cov < 1.0),
+    // so full-coverage interior pixels stay unshadowed and undithered even when translucent.
+    if (coverage >= 1.0) {
+        if (fill.a <= 0.0005) discard;
+        return fill;
+    }
 
     float2 sp = p - float2(0, input.shade.y);
     float2 dist = abs(sp) - halfExtent;
@@ -52,7 +57,7 @@ float4 panel_fs(PanelVOut input) : SV_Target0 {
         opacity = shadow_rounded_box(sp,halfExtent,radius,input.shade.x,false);
     }
     float4 result = fill;
-    result.a += opacity * input.shade.z * (1.0 - saturate(fill.a));
+    result.a += opacity * input.shade.z * (1.0 - coverage);
     if (result.a <= 0.0005) discard;
     // The transfer slope saturates at one for light fills. Preserve the
     // original dither for both the straight edge and corner paths.

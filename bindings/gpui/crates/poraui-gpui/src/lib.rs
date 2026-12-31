@@ -2,7 +2,7 @@
 //!
 //! Thin GPUI (`=0.3.0`) binding powered by Pora.UI's single canonical Blood
 //! component library (`bindings/blood/packages/components`) via `blood-bridge`,
-//! `blood-bridge-gpui`, and `tools/blood-bindgen`.
+//! `blood-bridge-gpui`, and `blood-bindgen`.
 //!
 //! Two first-class execution modes run over one versioned `blood_bridge_*` C-ABI:
 //! - **Mode A (Whole-Module Embed)**: Mount any Blood `ui.App<Msg>` cdylib as a

@@ -4,15 +4,18 @@
 #ifndef UIA_E_INVALIDOPERATION
 #define UIA_E_INVALIDOPERATION ((HRESULT)0x80131509L)
 #endif
+#ifndef PORAUI_MAX_VALUE_EDIT_CAP
+#define PORAUI_MAX_VALUE_EDIT_CAP 1024u
+#endif
 HRESULT poraui_set_value(void *ctx, HWND hwnd, LPCWSTR value) {
     WinShell *s = (WinShell *)ctx;
     if (!s || !hwnd || !value) return E_INVALIDARG;
     if (GetForegroundWindow() != hwnd || !IsWindowVisible(hwnd)) return UIA_E_INVALIDOPERATION;
 
     size_t units = 0;
-    while (units < UI_IME_BUF_CAP && value[units]) ++units;
-    if (units >= UI_IME_BUF_CAP) return E_INVALIDARG;
-    uint8_t bytes[UI_IME_BUF_CAP];
+    while (units < PORAUI_MAX_VALUE_EDIT_CAP && value[units]) ++units;
+    if (units >= PORAUI_MAX_VALUE_EDIT_CAP) return E_INVALIDARG;
+    uint8_t bytes[PORAUI_MAX_VALUE_EDIT_CAP];
     int length = units ? WideCharToMultiByte(CP_UTF8, WC_ERR_INVALID_CHARS, value,
         (int)units, (char *)bytes, (int)sizeof(bytes) - 1, NULL, NULL) : 0;
     if (units && length <= 0) {
@@ -23,7 +26,7 @@ HRESULT poraui_set_value(void *ctx, HWND hwnd, LPCWSTR value) {
     HRESULT hr = UIA_E_INVALIDOPERATION;
     AcquireSRWLockExclusive(&s->mu);
     if (!s->headless && !ui_shell_core_is_closing(&s->core) && s->hwnd == hwnd &&
-        s->ime_cursor.active && !s->ime_preedit_len && !s->ime_commits.count &&
+        s->ime_cursor.active && !s->ime_preedit.len && !s->ime_commits.count &&
         s->head == s->tail && !s->quit_pending) {
         const uint32_t tail = s->tail;
         const uint64_t now = mono_ns();

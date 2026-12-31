@@ -143,6 +143,7 @@ priv fn launch<A: ui.App<Msg>, Msg: std.Clone + std.Storable>(
     }
     let pixels = size.width * size.height * o.scale * o.scale
     if pixels > 16777216 || (!o.strip.is_empty() && pixels > 8388608) { fail Error { message: "Image exceeds capture pixel budget" } }
+    check_faces(o.faces.view_of())?
     if o.offscreen() { validate_targets(o)? }
     let scale: ui.BackingScale = if o.scale == 1 { .Scale1x } else { .Retina2x }
     let mode: ui.SurfaceMode = if o.offscreen() { .Headless { scale } } else { .Standard {} }
@@ -152,6 +153,11 @@ priv fn launch<A: ui.App<Msg>, Msg: std.Clone + std.Storable>(
     let sh = ui.Window.open(w, h, title, if initial_dark { .Dark } else { .Light }, mode)
     if !sh.is_open() { fail Error { message: "Could not open the native Blood GPU surface" } }
     defer sh.close()
+    for face in o.faces {
+        if face.slot < ui.FACE_USER || !sh.font(face.slot, face.spec, face.weight) {
+            fail Error { message: "Failed to bind requested capture face" }
+        }
+    }
     let scene = ui.Scene.open<Msg>(512, w, h)
     defer scene.close()
     scene.prefer(o.motion)

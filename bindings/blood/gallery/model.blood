@@ -43,6 +43,7 @@ priv enum Msg {
     DisclosureGroup { event: poraui.DisclosureGroupEvent }
     ToggleGroup { event: poraui.ToggleGroupEvent }
     Value { value: f32 }
+    Interval { value: poraui.RangeValue }
     Edit { field: Editor, value: str }
     Area { change: ui.FieldChange }
     Number { change: poraui.NumberEvent }
@@ -87,6 +88,7 @@ priv struct Model {
     last: str = "No action triggered yet"
     icons: IconBrowser = IconBrowser {}
     volume: f32 = 64.0
+    interval: poraui.RangeValue = poraui.RangeValue { start: 20.0, end: 80.0 }
     page: u64 = 3
     tab: u64 = 0
     vertical: u64 = 0

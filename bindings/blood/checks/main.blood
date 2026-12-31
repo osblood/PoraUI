@@ -1,12 +1,29 @@
 /// A text-free diagnostic sheet isolates coverage and channel order from font differences.
 namespace checks
 
+priv const SHEET_COLS: u64 = 35
+priv const PAGE_ICONS: u64 = 210
+
 @derive(Copy)
 priv enum Msg { None }
 
 @derive(Copy)
 priv struct Sheet {
     dark: bool
+    page: u64
+}
+
+priv fn page_rows(page: u64) -> u64 {
+    let start = page * PAGE_ICONS
+    if start >= poraui.theme.ICON_COUNT { return 1 }
+    let remaining = poraui.theme.ICON_COUNT - start
+    let count = if remaining > PAGE_ICONS { PAGE_ICONS } else { remaining }
+    (count + SHEET_COLS - 1) / SHEET_COLS
+}
+
+priv fn page_size(scene: str) -> poraui.capture.Size {
+    let page: u64 = if scene == "icons-2" { 1 } else { 0 }
+    poraui.capture.Size { width: SHEET_COLS * 32, height: page_rows(page) * 32 }
 }
 
 impl ui.App<Msg> for Sheet {
@@ -15,13 +32,18 @@ impl ui.App<Msg> for Sheet {
         let tint = poraui.core.rgba32(if s.dark { 0x76bdffff } else { 0x0071e3ff })
         let style = v.style(ui.Style { bg: .Some(poraui.ink(paper)) })
         let cell = ui.Box { w: .Fixed(32.0), h: .Fixed(32.0), align: .Center, justify: .Center }
+        let start = s.page * PAGE_ICONS
+        let rows = page_rows(s.page)
         v.col("sheet", ui.Box { h: .Fill, style }) { mut v =>
-            for y in 0..7 {
+            for y in 0u64..rows {
                 v.row_ix(y, ui.Box { h: .Fixed(32.0) }) { mut v =>
-                    for x in 0..35 {
-                        if poraui.theme.IconName.at(y * 35 + x) is .Some(icon) {
-                            v.col_ix(x, cell) { mut v =>
-                                poraui.pora_icon(mut v, "icon", icon, 24.0, tint, icon.name())
+                    for x in 0u64..SHEET_COLS {
+                        let idx = start + y * SHEET_COLS + x
+                        if idx < start + PAGE_ICONS {
+                            if poraui.theme.IconName.at(idx) is .Some(icon) {
+                                v.col_ix(x, cell) { mut v =>
+                                    poraui.pora_icon(mut v, "icon", icon, 24.0, tint, icon.name())
+                                }
                             }
                         }
                     }
@@ -33,11 +55,11 @@ impl ui.App<Msg> for Sheet {
     fn on(mut _s: Sheet, _msg: Msg, mut _cmds: ui.Cmds<Msg>) {}
 }
 
-/// Render all 245 symbols through the actual native UI host at either backing scale.
+/// Render all symbols across bounded pages (staying within D3D12's 4096-stroke cap, anomalyco/blood#13139) at either backing scale.
 pub fn main() -> u8 {
     provide { std.sys.Host, ui.WindowHost } {
-        poraui.capture.command<Sheet, Msg>("PoraUI · Icon verification", poraui.capture.Size { width: 1120, height: 224 }, ["icons"]) { opts =>
-            Sheet { dark: opts.dark }
+        poraui.capture.command_sized<Sheet, Msg>("PoraUI · Icon verification", ["icons", "icons-2"], page_size) { opts =>
+            Sheet { dark: opts.dark, page: if opts.scene == "icons-2" { 1 } else { 0 } }
         }
     }
 }

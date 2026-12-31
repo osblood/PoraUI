@@ -1,0 +1,122 @@
+namespace poraui
+
+@derive(Copy)
+priv struct DisabledPaintProbe {
+    dark: bool
+    actions: u64 = 0
+}
+
+impl ui.App<u64> for DisabledPaintProbe {
+    fn draw(p: DisabledPaintProbe, mut v: ui.View<u64>) {
+        let t = if p.dark { poraui.theme.Theme.dark() } else { poraui.theme.Theme.light() }
+        let muted = poraui.core.rgba32(0x68686fff)
+        let supplied = poraui.theme.Theme { default: poraui.core.rgba32(0xd1d1d4ff), foreground: muted, muted, ..t }
+        v.row("buttons", ui.Box { w: .Fill, h: .Fill }) { mut v =>
+            button(mut v, "blocked", "Send", supplied, Button {
+                disabled: true, disabled_paint: .AsProvided, icon: .Some(.ArrowUp), icon_only: true, variant: .Tertiary
+            }, 1)
+            button(mut v, "enabled", "Launch", t, Button { disabled_paint: .AsProvided, variant: .Tertiary }, 2)
+        }
+    }
+    fn on(mut p: DisabledPaintProbe, event: u64, mut _cmds: ui.Cmds<u64>) { p.actions += event }
+}
+
+test "disabled button AsProvided preserves explicit ink, blocks input and leaves enabled controls alone" {
+    for dark in [true, false] {
+        let h = poraui.scene.Harness.open<DisabledPaintProbe, u64>(DisabledPaintProbe { dark }, 240.0, 80.0, dark)
+        h.redraw()
+        let expected = poraui.core.rgba32(0x68686fff)
+        assert !h.scene.slab.shown.live.is_empty()
+        for st in h.scene.slab.shown.live {
+            let rgba = std.simd.f16x4.to_array(st.ink)
+            assert rgba[0] == expected.r.to_f16() && rgba[1] == expected.g.to_f16() && rgba[2] == expected.b.to_f16()
+            assert rgba[3].to_f32() == 1.0
+        }
+        assert h.speak("buttons/blocked/action").contains("Send")
+        let _ = h.click("buttons/blocked/action")
+        h.redraw()
+        assert h.model.actions == 0
+        assert h.click("buttons/enabled/action")
+        h.redraw()
+        assert h.model.actions == 2
+    }
+}
+
+priv struct ButtonNameProbe {
+    label: str
+    close_label: str
+}
+
+impl ui.App<u64> for ButtonNameProbe {
+    fn draw(p: ButtonNameProbe, mut v: ui.View<u64>) {
+        let t = poraui.theme.Theme.dark()
+        v.row("row", ui.Box { gap: 8.0 }) { mut v =>
+            button(mut v, "add", p.label, t, Button {
+                icon: .Some(.Plus), icon_only: true, variant: .Ghost
+            }, 1)
+            close_button(mut v, "dismiss", p.close_label, t, 2)
+        }
+    }
+    fn on(mut _p: ButtonNameProbe, _event: u64, mut _cmds: ui.Cmds<u64>) {}
+}
+
+@budget(max_heap_allocs: 0)
+priv fn redraw_named_buttons(mut h: poraui.scene.Harness<ButtonNameProbe, u64>) { h.redraw() }
+
+test "button and close_button borrow long localized names with zero heap allocations on redraw" {
+    let name = "Attach referenced assets and enable additional workspace tools"
+    let close_name = "Dismiss the currently open notification drawer without saving"
+    let h = poraui.scene.Harness.open<ButtonNameProbe, u64>(
+        ButtonNameProbe { label: name.clone(), close_label: close_name.clone() }, 240.0, 100.0, true
+    )
+    h.redraw()
+    h.redraw()
+    let _ = h.settle(90)
+    assert h.speak("row/add/action").contains(name)
+    assert h.speak("row/dismiss/action").contains(close_name)
+    let before = std.perf.heap_allocs()
+    redraw_named_buttons(mut h)
+    assert std.perf.heap_allocs() == before
+}
+
+@derive(Copy)
+priv struct CenteredIconProbe {
+    trailing: bool
+    rtl: bool
+}
+
+impl ui.App<u64> for CenteredIconProbe {
+    fn draw(p: CenteredIconProbe, mut v: ui.View<u64>) {
+        let t = poraui.theme.Theme.dark()
+        let dir = ui.Style { direction: if p.rtl { .RightToLeft } else { .LeftToRight } }
+        v.col("root", ui.Box { w: .Fixed(240.0), style: v.style(dir) }) { mut v =>
+            button(mut v, "save", "Save", t, Button {
+                full_width: true, trailing: p.trailing
+                icon: .Some(.Check), icon_size: .Some(16.0), icon_gap: 6.0, inset: .Some(12.0)
+            }, 1)
+        }
+    }
+    fn on(mut _p: CenteredIconProbe, _event: u64, mut _cmds: ui.Cmds<u64>) {}
+}
+
+test "full-width button centers icon with label across leading, trailing and RTL" {
+    for rtl in [false, true] {
+        let h_lead = poraui.scene.Harness.open<CenteredIconProbe, u64>(CenteredIconProbe { trailing: false, rtl }, 260.0, 80.0, true)
+        h_lead.redraw()
+        let .Some(lead_icon) = h_lead.find("root/save/mark/icon") else { assert false; return }
+        assert lead_icon.w == 16.0 && lead_icon.h == 16.0
+
+        let h_trail = poraui.scene.Harness.open<CenteredIconProbe, u64>(CenteredIconProbe { trailing: true, rtl }, 260.0, 80.0, true)
+        h_trail.redraw()
+        let .Some(trail_icon) = h_trail.find("root/save/mark/icon") else { assert false; return }
+        assert trail_icon.w == 16.0 && trail_icon.h == 16.0
+
+        if !rtl {
+            assert lead_icon.x > 60.0 && lead_icon.x < 120.0
+            assert trail_icon.x > 120.0 && trail_icon.x < 180.0
+        } else {
+            assert lead_icon.x > 120.0 && lead_icon.x < 180.0
+            assert trail_icon.x > 60.0 && trail_icon.x < 120.0
+        }
+    }
+}

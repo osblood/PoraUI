@@ -25,9 +25,9 @@ Package {
     deps: [
         Dep { name: "ui", source: .Blood, allow_ffi: true, allow_callbacks: ["blood_ui_live_relayout_cb"] }
         Dep { name: "ui.app", source: .Blood, allow_ffi: true }
-        Dep { name: "poraui.core", source: .Git { url: "https://github.com/Porabuild/PoraUI.git", tag: "v0.3.0", path: "bindings/blood/packages/core" } }
-        Dep { name: "poraui.theme", source: .Git { url: "https://github.com/Porabuild/PoraUI.git", tag: "v0.3.0", path: "bindings/blood/packages/theme" } }
-        Dep { name: "poraui", source: .Git { url: "https://github.com/Porabuild/PoraUI.git", tag: "v0.3.0", path: "bindings/blood/packages/components" } }
+        Dep { name: "poraui.core", source: .Git { url: "https://github.com/Porabuild/PoraUI.git", tag: "v0.4.0", path: "bindings/blood/packages/core" } }
+        Dep { name: "poraui.theme", source: .Git { url: "https://github.com/Porabuild/PoraUI.git", tag: "v0.4.0", path: "bindings/blood/packages/theme" } }
+        Dep { name: "poraui", source: .Git { url: "https://github.com/Porabuild/PoraUI.git", tag: "v0.4.0", path: "bindings/blood/packages/components" } }
     ]
 }
 ```
@@ -90,7 +90,7 @@ pub fn poraui.alert<Msg>(mut v: ui.View<Msg>, key: str, t: poraui.theme.Theme, s
 pub fn poraui.avatar<Msg>(mut v: ui.View<Msg>, key: str, name: str, t: poraui.theme.Theme, spec: Avatar)
 pub fn poraui.card<Msg>(mut v: ui.View<Msg>, key: str, t: poraui.theme.Theme, spec: Card, body: (mut ui.View<Msg>) -> ())
 pub fn poraui.empty_state<Msg>(mut v: ui.View<Msg>, key: str, t: poraui.theme.Theme, spec: EmptyState, actions: (mut ui.View<Msg>) -> ())
-pub fn poraui.pora_icon<Msg>(mut v: ui.View<Msg>, key: str, name: poraui.theme.IconName, size: f32, tint: poraui.core.RgbaColor, label: str)
+pub fn poraui.pora_icon<Msg>(mut v: ui.View<Msg>, key: str, name: poraui.theme.IconName, size: f32, tint: poraui.core.RgbaColor, label: str, stroke_width: f32 = 2.0, tile: Option<IconTile> = .None, ground: Option<poraui.core.RgbaColor> = .None)
 pub fn poraui.progress_circle<Msg>(mut v: ui.View<Msg>, key: str, label: str, value: f32, t: poraui.theme.Theme, spec: ProgressCircle)
 pub fn poraui.scroll_shadow<Msg>(mut v: ui.View<Msg>, key: str, t: poraui.theme.Theme, size: ui.Size, fade: f32, body: (mut ui.View<Msg>) -> ())
 pub fn poraui.separator<Msg>(mut v: ui.View<Msg>, key: str, direction: poraui.core.Orientation, t: poraui.theme.Theme)
@@ -161,7 +161,7 @@ pub fn poraui.modal<Msg: std.Clone + std.Storable>(mut v: ui.View<Msg>, key: str
 pub fn poraui.popover<Msg: std.Clone + std.Storable>(mut v: ui.View<Msg>, key: str, t: poraui.theme.Theme, spec: Popover, move dismiss: Msg, body: (mut ui.View<Msg>) -> ())
 pub fn poraui.select<Msg: std.Clone + std.Storable>(mut v: ui.View<Msg>, key: str, label: str, s: PickerState, t: poraui.theme.Theme, spec: Picker, send: (move PickerEvent) -> Msg)
 pub fn poraui.toast<Msg>(mut v: ui.View<Msg>, notice: Toast, t: poraui.theme.Theme, move dismiss: Msg)
-pub fn poraui.tooltip<Msg: std.Clone + std.Storable>(mut v: ui.View<Msg>, key: str, message: str, t: poraui.theme.Theme, spec: Popover, move dismiss: Msg)
+pub fn poraui.tooltip<Msg: std.Clone + std.Storable>( mut v: ui.View<Msg>, key: str, message: str, t: poraui.theme.Theme, spec: Popover, move dismiss: Msg, metrics: TooltipMetrics = TooltipMetrics {} )
 ```
 
 ### colors

@@ -9,7 +9,7 @@
       "visibility": "pub",
       "file": "packages/components/buttons/disclosure.blood",
       "doc": "A set of disclosures.",
-      "sig": "pub fn accordion<Msg: std.Storable>(mut v: ui.View<Msg>, key: str, items: [Item], expanded: poraui.core.SelectedKeys, t: poraui.theme.Theme, spec: Disclosure, send: (u64) -> Msg)"
+      "sig": "pub fn poraui.accordion<Msg: std.Storable>(mut v: ui.View<Msg>, key: str, items: [Item], expanded: poraui.core.SelectedKeys, t: poraui.theme.Theme, spec: Disclosure, send: (u64) -> Msg)"
     },
     {
       "name": "poraui.alert",
@@ -17,7 +17,7 @@
       "visibility": "pub",
       "file": "packages/components/display/status.blood",
       "doc": "Status alert with an optional, explicitly named dismissal action.",
-      "sig": "pub fn alert<Msg>(mut v: ui.View<Msg>, key: str, t: poraui.theme.Theme, spec: Alert, move dismiss: Option<Msg>)"
+      "sig": "pub fn poraui.alert<Msg>(mut v: ui.View<Msg>, key: str, t: poraui.theme.Theme, spec: Alert, move dismiss: Option<Msg>)"
     },
     {
       "name": "poraui.alert_dialog",
@@ -25,7 +25,7 @@
       "visibility": "pub",
       "file": "packages/components/overlays/layer.blood",
       "doc": "Confirmation dialog.",
-      "sig": "pub fn alert_dialog<Msg: std.Clone + std.Storable>(mut v: ui.View<Msg>, key: str, t: poraui.theme.Theme, spec: AlertDialog, move dismiss: Msg, move confirm: Msg)"
+      "sig": "pub fn poraui.alert_dialog<Msg: std.Clone + std.Storable>(mut v: ui.View<Msg>, key: str, t: poraui.theme.Theme, spec: AlertDialog, move dismiss: Msg, move confirm: Msg)"
     },
     {
       "name": "poraui.area_chart",
@@ -33,7 +33,7 @@
       "visibility": "pub",
       "file": "packages/components/charts/cartesian.blood",
       "doc": "Volume under one or more series: overlaid, stacked, or stretched to 100%.",
-      "sig": "pub fn area_chart<Msg>(mut v: ui.View<Msg>, key: str, title: str, data: ChartData, state: ChartState, t: poraui.theme.Theme, spec: Chart, send: (ChartEvent) -> Msg)"
+      "sig": "pub fn poraui.area_chart<Msg>(mut v: ui.View<Msg>, key: str, title: str, data: ChartData, state: ChartState, t: poraui.theme.Theme, spec: Chart, send: (ChartEvent) -> Msg)"
     },
     {
       "name": "poraui.autocomplete",
@@ -41,7 +41,7 @@
       "visibility": "pub",
       "file": "packages/components/overlays/picker.blood",
       "doc": "Search suggestions using a once-folded Unicode pattern.",
-      "sig": "pub fn autocomplete<Msg: std.Clone + std.Storable>(mut v: ui.View<Msg>, key: str, label: str, s: PickerState, t: poraui.theme.Theme, spec: Picker, send: (move PickerEvent) -> Msg)"
+      "sig": "pub fn poraui.autocomplete<Msg: std.Clone + std.Storable>(mut v: ui.View<Msg>, key: str, label: str, s: PickerState, t: poraui.theme.Theme, spec: Picker, send: (move PickerEvent) -> Msg)"
     },
     {
       "name": "poraui.avatar",
@@ -49,7 +49,7 @@
       "visibility": "pub",
       "file": "packages/components/display/status.blood",
       "doc": "Render an image, initials or a user glyph, retaining the full name for accessibility.",
-      "sig": "pub fn avatar<Msg>(mut v: ui.View<Msg>, key: str, name: str, t: poraui.theme.Theme, spec: Avatar)"
+      "sig": "pub fn poraui.avatar<Msg>(mut v: ui.View<Msg>, key: str, name: str, t: poraui.theme.Theme, spec: Avatar)"
     },
     {
       "name": "poraui.badge",
@@ -57,7 +57,7 @@
       "visibility": "pub",
       "file": "packages/components/buttons/chip.blood",
       "doc": "A count or status dot attached to the top trailing corner of a child.",
-      "sig": "pub fn badge<Msg>(mut v: ui.View<Msg>, key: str, value: str, t: poraui.theme.Theme, color: poraui.core.Color, body: (mut ui.View<Msg>) -> ())"
+      "sig": "pub fn poraui.badge<Msg>(mut v: ui.View<Msg>, key: str, value: str, t: poraui.theme.Theme, color: poraui.core.Color, body: (mut ui.View<Msg>) -> ())"
     },
     {
       "name": "poraui.bar_chart",
@@ -65,7 +65,7 @@
       "visibility": "pub",
       "file": "packages/components/charts/cartesian.blood",
       "doc": "Magnitude per category, upright or sideways.",
-      "sig": "pub fn bar_chart<Msg>(mut v: ui.View<Msg>, key: str, title: str, data: ChartData, state: ChartState, t: poraui.theme.Theme, spec: Chart, send: (ChartEvent) -> Msg)"
+      "sig": "pub fn poraui.bar_chart<Msg>(mut v: ui.View<Msg>, key: str, title: str, data: ChartData, state: ChartState, t: poraui.theme.Theme, spec: Chart, send: (ChartEvent) -> Msg)"
     },
     {
       "name": "poraui.breadcrumbs",
@@ -73,7 +73,7 @@
       "visibility": "pub",
       "file": "packages/components/buttons/actions.blood",
       "doc": "Current breadcrumb is inert.",
-      "sig": "pub fn breadcrumbs<Msg: std.Storable>(mut v: ui.View<Msg>, key: str, items: [Item], t: poraui.theme.Theme, send: (u64) -> Msg)"
+      "sig": "pub fn poraui.breadcrumbs<Msg: std.Storable>(mut v: ui.View<Msg>, key: str, items: [Item], t: poraui.theme.Theme, send: (u64) -> Msg)"
     },
     {
       "name": "poraui.button",
@@ -81,7 +81,7 @@
       "visibility": "pub",
       "file": "packages/components/buttons/button.blood",
       "doc": "Emit a labelled action.",
-      "sig": "pub fn button<Msg>(mut v: ui.View<Msg>, key: str, label: str, t: poraui.theme.Theme, spec: Button, move press: Msg)"
+      "sig": "pub fn poraui.button<Msg>(mut v: ui.View<Msg>, key: str, label: str, t: poraui.theme.Theme, spec: Button, move press: Msg)"
     },
     {
       "name": "poraui.button_group",
@@ -89,7 +89,7 @@
       "visibility": "pub",
       "file": "packages/components/buttons/button.blood",
       "doc": "A horizontal or vertical group of related actions.",
-      "sig": "pub fn button_group<Msg>(mut v: ui.View<Msg>, key: str, direction: poraui.core.Orientation, body: (mut ui.View<Msg>) -> ())"
+      "sig": "pub fn poraui.button_group<Msg>(mut v: ui.View<Msg>, key: str, direction: poraui.core.Orientation, body: (mut ui.View<Msg>) -> ())"
     },
     {
       "name": "poraui.calendar",
@@ -97,7 +97,7 @@
       "visibility": "pub",
       "file": "packages/components/dates/calendar.blood",
       "doc": "Standalone single-date calendar with optional selection.",
-      "sig": "pub fn calendar<Msg: std.Storable>(mut v: ui.View<Msg>, key: str, nav: poraui.core.CalendarNavState, selected: Option<poraui.core.DateValue>, t: poraui.theme.Theme, spec: Calendar, send: (CalendarEvent) -> Msg)"
+      "sig": "pub fn poraui.calendar<Msg: std.Storable>(mut v: ui.View<Msg>, key: str, nav: poraui.core.CalendarNavState, selected: Option<poraui.core.DateValue>, t: poraui.theme.Theme, spec: Calendar, send: (CalendarEvent) -> Msg)"
     },
     {
       "name": "poraui.calendar_year_picker",
@@ -105,7 +105,7 @@
       "visibility": "pub",
       "file": "packages/components/dates/calendar.blood",
       "doc": "Standalone three-column scrollable year selector matching PoraUI CalendarYearPicker.",
-      "sig": "pub fn calendar_year_picker<Msg: std.Storable>( mut v: ui.View<Msg>, key: str, state: poraui.core.YearPickerState, selected_year: Option<i32>, t: poraui.theme.Theme, spec: CalendarYearPicker, send: (YearPickerEvent) -> Msg )"
+      "sig": "pub fn poraui.calendar_year_picker<Msg: std.Storable>( mut v: ui.View<Msg>, key: str, state: poraui.core.YearPickerState, selected_year: Option<i32>, t: poraui.theme.Theme, spec: CalendarYearPicker, send: (YearPickerEvent) -> Msg )"
     },
     {
       "name": "poraui.card",
@@ -113,7 +113,7 @@
       "visibility": "pub",
       "file": "packages/components/display/card.blood",
       "doc": "Compose a surface with named header, body and footer groups.",
-      "sig": "pub fn card<Msg>(mut v: ui.View<Msg>, key: str, t: poraui.theme.Theme, spec: Card, body: (mut ui.View<Msg>) -> ())"
+      "sig": "pub fn poraui.card<Msg>(mut v: ui.View<Msg>, key: str, t: poraui.theme.Theme, spec: Card, body: (mut ui.View<Msg>) -> ())"
     },
     {
       "name": "poraui.checkbox",
@@ -121,7 +121,7 @@
       "visibility": "pub",
       "file": "packages/components/forms/choice.blood",
       "doc": "Controlled checkbox with a separately announced mixed state.",
-      "sig": "pub fn checkbox<Msg>(mut v: ui.View<Msg>, key: str, label: str, checked: bool, t: poraui.theme.Theme, spec: Choice, move change: Msg)"
+      "sig": "pub fn poraui.checkbox<Msg>(mut v: ui.View<Msg>, key: str, label: str, checked: bool, t: poraui.theme.Theme, spec: Choice, move change: Msg)"
     },
     {
       "name": "poraui.checkbox_group",
@@ -129,7 +129,7 @@
       "visibility": "pub",
       "file": "packages/components/forms/choice.blood",
       "doc": "Multi-select checkboxes using stable-key membership, including disabled options.",
-      "sig": "pub fn checkbox_group<Msg>(mut v: ui.View<Msg>, key: str, items: [Item], selected: poraui.core.SelectedKeys, t: poraui.theme.Theme, spec: Choice, send: (u64) -> Msg)"
+      "sig": "pub fn poraui.checkbox_group<Msg: std.Storable>(mut v: ui.View<Msg>, key: str, items: [Item], selected: poraui.core.SelectedKeys, t: poraui.theme.Theme, spec: Choice, send: (u64) -> Msg)"
     },
     {
       "name": "poraui.chip",
@@ -137,7 +137,7 @@
       "visibility": "pub",
       "file": "packages/components/buttons/chip.blood",
       "doc": "Emit a compact status or category label.",
-      "sig": "pub fn chip<Msg>(mut v: ui.View<Msg>, key: str, label: str, t: poraui.theme.Theme, spec: Chip)"
+      "sig": "pub fn poraui.chip<Msg>(mut v: ui.View<Msg>, key: str, label: str, t: poraui.theme.Theme, spec: Chip)"
     },
     {
       "name": "poraui.close_button",
@@ -145,7 +145,7 @@
       "visibility": "pub",
       "file": "packages/components/buttons/button.blood",
       "doc": "Named close action with a Lucide X and a compact 24x24 circular target.",
-      "sig": "pub fn close_button<Msg>(mut v: ui.View<Msg>, key: str, label: str, t: poraui.theme.Theme, move press: Msg)"
+      "sig": "pub fn poraui.close_button<Msg>(mut v: ui.View<Msg>, key: str, label: str, t: poraui.theme.Theme, move press: Msg)"
     },
     {
       "name": "poraui.code",
@@ -153,7 +153,7 @@
       "visibility": "pub",
       "file": "packages/components/display/typography.blood",
       "doc": "Inline code using the platform monospace face and neutral background.",
-      "sig": "pub fn code<Msg>(mut v: ui.View<Msg>, key: str, value: str, t: poraui.theme.Theme)"
+      "sig": "pub fn poraui.code<Msg>(mut v: ui.View<Msg>, key: str, value: str, t: poraui.theme.Theme)"
     },
     {
       "name": "poraui.color_area",
@@ -161,7 +161,7 @@
       "visibility": "pub",
       "file": "packages/components/colors/area.blood",
       "doc": "A two-dimensional saturation/brightness control with pointer capture and one-percent arrow steps.",
-      "sig": "pub fn color_area<Msg>(mut v: ui.View<Msg>, key: str, p: poraui.core.PickerColor, t: poraui.theme.Theme, spec: ColorArea, send: (poraui.core.PickerColor) -> Msg)"
+      "sig": "pub fn poraui.color_area<Msg>(mut v: ui.View<Msg>, key: str, p: poraui.core.PickerColor, t: poraui.theme.Theme, spec: ColorArea, send: (poraui.core.PickerColor) -> Msg)"
     },
     {
       "name": "poraui.color_field",
@@ -169,7 +169,7 @@
       "visibility": "pub",
       "file": "packages/components/colors/picker.blood",
       "doc": "Color input with a live sample and Enter/Escape draft management.",
-      "sig": "pub fn color_field<Msg: std.Storable>(mut v: ui.View<Msg>, key: str, name: str, s: ColorPickerState, t: poraui.theme.Theme, spec: Input, send: (move ColorEvent) -> Msg)"
+      "sig": "pub fn poraui.color_field<Msg: std.Storable>(mut v: ui.View<Msg>, key: str, name: str, s: ColorPickerState, t: poraui.theme.Theme, spec: Input, send: (move ColorEvent) -> Msg)"
     },
     {
       "name": "poraui.color_picker",
@@ -177,7 +177,7 @@
       "visibility": "pub",
       "file": "packages/components/colors/picker.blood",
       "doc": "Choose a color using saturation, brightness, hue, optional opacity and a live hex field.",
-      "sig": "pub fn color_picker<Msg: std.Clone + std.Storable>( mut v: ui.View<Msg>, key: str, label: str, s: ColorPickerState, t: poraui.theme.Theme, spec: ColorPicker, send: (move ColorEvent) -> Msg )"
+      "sig": "pub fn poraui.color_picker<Msg: std.Clone + std.Storable>( mut v: ui.View<Msg>, key: str, label: str, s: ColorPickerState, t: poraui.theme.Theme, spec: ColorPicker, send: (move ColorEvent) -> Msg )"
     },
     {
       "name": "poraui.color_slider",
@@ -185,7 +185,7 @@
       "visibility": "pub",
       "file": "packages/components/colors/area.blood",
       "doc": "Keyboard and drag editing of a single color channel.",
-      "sig": "pub fn color_slider<Msg: std.Storable>(mut v: ui.View<Msg>, key: str, label: str, p: poraui.core.PickerColor, t: poraui.theme.Theme, spec: ColorSlider, send: (poraui.core.PickerColor) -> Msg)"
+      "sig": "pub fn poraui.color_slider<Msg: std.Storable>(mut v: ui.View<Msg>, key: str, label: str, p: poraui.core.PickerColor, t: poraui.theme.Theme, spec: ColorSlider, send: (poraui.core.PickerColor) -> Msg)"
     },
     {
       "name": "poraui.color_swatch",
@@ -193,7 +193,7 @@
       "visibility": "pub",
       "file": "packages/components/colors/picker.blood",
       "doc": "Emit a named, circular swatch with a subtle outline on pale surfaces.",
-      "sig": "pub fn color_swatch<Msg>(mut v: ui.View<Msg>, key: str, p: poraui.core.PickerColor, size: f32, t: poraui.theme.Theme)"
+      "sig": "pub fn poraui.color_swatch<Msg>(mut v: ui.View<Msg>, key: str, p: poraui.core.PickerColor, size: f32, t: poraui.theme.Theme)"
     },
     {
       "name": "poraui.color_swatch_picker",
@@ -201,7 +201,7 @@
       "visibility": "pub",
       "file": "packages/components/colors/picker.blood",
       "doc": "A responsive swatch grid with roving focus, a moving ring and an accessible color value.",
-      "sig": "pub fn color_swatch_picker<Msg: std.Storable>( mut v: ui.View<Msg>, key: str, palette: [poraui.core.PickerColor], selected: poraui.core.PickerColor, t: poraui.theme.Theme, send: (move ColorEvent) -> Msg )"
+      "sig": "pub fn poraui.color_swatch_picker<Msg: std.Storable>( mut v: ui.View<Msg>, key: str, palette: [poraui.core.PickerColor], selected: poraui.core.PickerColor, t: poraui.theme.Theme, send: (move ColorEvent) -> Msg )"
     },
     {
       "name": "poraui.combo_box",
@@ -209,7 +209,7 @@
       "visibility": "pub",
       "file": "packages/components/overlays/picker.blood",
       "doc": "Editable select with a persistent query, selection and native keyboard routing.",
-      "sig": "pub fn combo_box<Msg: std.Clone + std.Storable>(mut v: ui.View<Msg>, key: str, label: str, s: PickerState, t: poraui.theme.Theme, spec: Picker, send: (move PickerEvent) -> Msg)"
+      "sig": "pub fn poraui.combo_box<Msg: std.Clone + std.Storable>(mut v: ui.View<Msg>, key: str, label: str, s: PickerState, t: poraui.theme.Theme, spec: Picker, send: (move PickerEvent) -> Msg)"
     },
     {
       "name": "poraui.command_palette",
@@ -217,7 +217,7 @@
       "visibility": "pub",
       "file": "packages/components/overlays/picker.blood",
       "doc": "Modal command search with an editable query, section headings and roving result focus.",
-      "sig": "pub fn command_palette<Msg: std.Clone + std.Storable>(mut v: ui.View<Msg>, key: str, s: PickerState, t: poraui.theme.Theme, spec: Picker, send: (move PickerEvent) -> Msg)"
+      "sig": "pub fn poraui.command_palette<Msg: std.Clone + std.Storable>(mut v: ui.View<Msg>, key: str, s: PickerState, t: poraui.theme.Theme, spec: Picker, send: (move PickerEvent) -> Msg)"
     },
     {
       "name": "poraui.date_field",
@@ -225,7 +225,7 @@
       "visibility": "pub",
       "file": "packages/components/dates/field.blood",
       "doc": "Editable month, day and year with keyboard navigation and validated paste.",
-      "sig": "pub fn date_field<Msg: std.Storable>(mut v: ui.View<Msg>, key: str, state: poraui.core.DateFieldState, t: poraui.theme.Theme, spec: Input, send: (move SegmentEvent) -> Msg)"
+      "sig": "pub fn poraui.date_field<Msg: std.Storable>(mut v: ui.View<Msg>, key: str, state: poraui.core.DateFieldState, t: poraui.theme.Theme, spec: Input, send: (move SegmentEvent) -> Msg)"
     },
     {
       "name": "poraui.date_picker",
@@ -233,7 +233,7 @@
       "visibility": "pub",
       "file": "packages/components/dates/picker.blood",
       "doc": "Editable date with an optional labelled anchor and keyboard calendar.",
-      "sig": "pub fn date_picker<Msg: std.Storable>(mut v: ui.View<Msg>, key: str, s: DatePickerState, t: poraui.theme.Theme, spec: DatePicker, send: (move DateEvent) -> Msg)"
+      "sig": "pub fn poraui.date_picker<Msg: std.Storable>(mut v: ui.View<Msg>, key: str, s: DatePickerState, t: poraui.theme.Theme, spec: DatePicker, send: (move DateEvent) -> Msg)"
     },
     {
       "name": "poraui.date_range_picker",
@@ -241,7 +241,7 @@
       "visibility": "pub",
       "file": "packages/components/dates/picker.blood",
       "doc": "Editable inclusive range.",
-      "sig": "pub fn date_range_picker<Msg: std.Storable>(mut v: ui.View<Msg>, key: str, s: DatePickerState, t: poraui.theme.Theme, spec: DatePicker, send: (move DateEvent) -> Msg)"
+      "sig": "pub fn poraui.date_range_picker<Msg: std.Storable>(mut v: ui.View<Msg>, key: str, s: DatePickerState, t: poraui.theme.Theme, spec: DatePicker, send: (move DateEvent) -> Msg)"
     },
     {
       "name": "poraui.disclosure",
@@ -249,7 +249,7 @@
       "visibility": "pub",
       "file": "packages/components/buttons/disclosure.blood",
       "doc": "Toggle an accessible body with a pill trigger matching PoraUI and a spring-sized viewport.",
-      "sig": "pub fn disclosure<Msg>(mut v: ui.View<Msg>, key: str, title: str, expanded: bool, t: poraui.theme.Theme, spec: Disclosure, move toggle: Msg, body: (mut ui.View<Msg>) -> ())"
+      "sig": "pub fn poraui.disclosure<Msg>(mut v: ui.View<Msg>, key: str, title: str, expanded: bool, t: poraui.theme.Theme, spec: Disclosure, move toggle: Msg, body: (mut ui.View<Msg>) -> ())"
     },
     {
       "name": "poraui.disclosure_group",
@@ -257,7 +257,7 @@
       "visibility": "pub",
       "file": "packages/components/buttons/disclosure.blood",
       "doc": "Coordinated group of disclosures matching PoraUI DisclosureGroup.",
-      "sig": "pub fn disclosure_group<Msg: std.Storable>( mut v: ui.View<Msg>, key: str, items: [Item], expanded: poraui.core.SelectedKeys, t: poraui.theme.Theme, spec: DisclosureGroup, send: (DisclosureGroupEvent) -> Msg, )"
+      "sig": "pub fn poraui.disclosure_group<Msg: std.Storable>( mut v: ui.View<Msg>, key: str, items: [Item], expanded: poraui.core.SelectedKeys, t: poraui.theme.Theme, spec: DisclosureGroup, send: (DisclosureGroupEvent) -> Msg, )"
     },
     {
       "name": "poraui.donut_chart",
@@ -265,7 +265,7 @@
       "visibility": "pub",
       "file": "packages/components/charts/pie.blood",
       "doc": "Shares of a whole around a readout of the total, or of the inspected slice.",
-      "sig": "pub fn donut_chart<Msg>(mut v: ui.View<Msg>, key: str, title: str, data: ChartData, state: ChartState, t: poraui.theme.Theme, spec: Pie, send: (ChartEvent) -> Msg)"
+      "sig": "pub fn poraui.donut_chart<Msg>(mut v: ui.View<Msg>, key: str, title: str, data: ChartData, state: ChartState, t: poraui.theme.Theme, spec: Pie, send: (ChartEvent) -> Msg)"
     },
     {
       "name": "poraui.drawer",
@@ -273,7 +273,7 @@
       "visibility": "pub",
       "file": "packages/components/overlays/layer.blood",
       "doc": "Present a side sheet.",
-      "sig": "pub fn drawer<Msg: std.Clone + std.Storable>(mut v: ui.View<Msg>, key: str, title: str, side: DrawerSide, t: poraui.theme.Theme, spec: Panel, move dismiss: Msg, body: (mut ui.View<Msg>) -> ())"
+      "sig": "pub fn poraui.drawer<Msg: std.Clone + std.Storable>(mut v: ui.View<Msg>, key: str, title: str, side: DrawerSide, t: poraui.theme.Theme, spec: Panel, move dismiss: Msg, body: (mut ui.View<Msg>) -> ())"
     },
     {
       "name": "poraui.dropdown",
@@ -281,7 +281,7 @@
       "visibility": "pub",
       "file": "packages/components/overlays/picker.blood",
       "doc": "Action menu.",
-      "sig": "pub fn dropdown<Msg: std.Clone + std.Storable>(mut v: ui.View<Msg>, key: str, label: str, s: PickerState, t: poraui.theme.Theme, spec: Picker, send: (move PickerEvent) -> Msg)"
+      "sig": "pub fn poraui.dropdown<Msg: std.Clone + std.Storable>(mut v: ui.View<Msg>, key: str, label: str, s: PickerState, t: poraui.theme.Theme, spec: Picker, send: (move PickerEvent) -> Msg)"
     },
     {
       "name": "poraui.empty_state",
@@ -289,7 +289,7 @@
       "visibility": "pub",
       "file": "packages/components/display/status.blood",
       "doc": "Centered placeholder for empty lists, searches and views with optional action slots.",
-      "sig": "pub fn empty_state<Msg>(mut v: ui.View<Msg>, key: str, t: poraui.theme.Theme, spec: EmptyState, actions: (mut ui.View<Msg>) -> ())"
+      "sig": "pub fn poraui.empty_state<Msg>(mut v: ui.View<Msg>, key: str, t: poraui.theme.Theme, spec: EmptyState, actions: (mut ui.View<Msg>) -> ())"
     },
     {
       "name": "poraui.field",
@@ -297,7 +297,7 @@
       "visibility": "pub",
       "file": "packages/components/forms/field.blood",
       "doc": "Wrap a field with its name, required state and a scoped control body.",
-      "sig": "pub fn field<Msg>(mut v: ui.View<Msg>, key: str, title: str, required: bool, t: poraui.theme.Theme, body: (mut ui.View<Msg>) -> ())"
+      "sig": "pub fn poraui.field<Msg>(mut v: ui.View<Msg>, key: str, title: str, required: bool, t: poraui.theme.Theme, body: (mut ui.View<Msg>) -> ())"
     },
     {
       "name": "poraui.fieldset",
@@ -305,7 +305,7 @@
       "visibility": "pub",
       "file": "packages/components/forms/field.blood",
       "doc": "Compose a labelled region of related fields.",
-      "sig": "pub fn fieldset<Msg>(mut v: ui.View<Msg>, key: str, legend: str, t: poraui.theme.Theme, body: (mut ui.View<Msg>) -> ())"
+      "sig": "pub fn poraui.fieldset<Msg>(mut v: ui.View<Msg>, key: str, legend: str, t: poraui.theme.Theme, body: (mut ui.View<Msg>) -> ())"
     },
     {
       "name": "poraui.form",
@@ -313,7 +313,7 @@
       "visibility": "pub",
       "file": "packages/components/forms/field.blood",
       "doc": "A named form with a local submit action.",
-      "sig": "pub fn form<Msg>(mut v: ui.View<Msg>, key: str, name: str, t: poraui.theme.Theme, move submit: Msg, body: (mut ui.View<Msg>) -> ())"
+      "sig": "pub fn poraui.form<Msg>(mut v: ui.View<Msg>, key: str, name: str, t: poraui.theme.Theme, move submit: Msg, body: (mut ui.View<Msg>) -> ())"
     },
     {
       "name": "poraui.heading",
@@ -321,7 +321,7 @@
       "visibility": "pub",
       "file": "packages/components/display/typography.blood",
       "doc": "A heading tagged for native accessibility.",
-      "sig": "pub fn heading<Msg>(mut v: ui.View<Msg>, key: str, value: str, t: poraui.theme.Theme, level: Heading)"
+      "sig": "pub fn poraui.heading<Msg>(mut v: ui.View<Msg>, key: str, value: str, t: poraui.theme.Theme, level: Heading)"
     },
     {
       "name": "poraui.hover_card",
@@ -329,7 +329,7 @@
       "visibility": "pub",
       "file": "packages/components/overlays/popover.blood",
       "doc": "Nonblocking rich preview.",
-      "sig": "pub fn hover_card<Msg: std.Clone + std.Storable>(mut v: ui.View<Msg>, key: str, t: poraui.theme.Theme, spec: Popover, move dismiss: Msg, body: (mut ui.View<Msg>) -> ())"
+      "sig": "pub fn poraui.hover_card<Msg: std.Clone + std.Storable>(mut v: ui.View<Msg>, key: str, t: poraui.theme.Theme, spec: Popover, move dismiss: Msg, body: (mut ui.View<Msg>) -> ())"
     },
     {
       "name": "poraui.input",
@@ -337,7 +337,7 @@
       "visibility": "pub",
       "file": "packages/components/forms/field.blood",
       "doc": "Native text input with IME, undo, selection and clipboard support from ui.View.field.",
-      "sig": "pub fn input<Msg>(mut v: ui.View<Msg>, key: str, hint: str, value: str, t: poraui.theme.Theme, spec: Input, send: (move str) -> Msg)"
+      "sig": "pub fn poraui.input<Msg: std.Storable>(mut v: ui.View<Msg>, key: str, hint: str, value: str, t: poraui.theme.Theme, spec: Input, send: (move str) -> Msg)"
     },
     {
       "name": "poraui.input_group",
@@ -345,7 +345,7 @@
       "visibility": "pub",
       "file": "packages/components/forms/field.blood",
       "doc": "Prefix and suffix are distinct from the user-controlled text and its undo history.",
-      "sig": "pub fn input_group<Msg>(mut v: ui.View<Msg>, key: str, hint: str, value: str, affixes: Affixes, t: poraui.theme.Theme, spec: Input, send: (move str) -> Msg)"
+      "sig": "pub fn poraui.input_group<Msg>(mut v: ui.View<Msg>, key: str, hint: str, value: str, affixes: Affixes, t: poraui.theme.Theme, spec: Input, send: (move str) -> Msg)"
     },
     {
       "name": "poraui.input_otp",
@@ -353,7 +353,7 @@
       "visibility": "pub",
       "file": "packages/components/forms/field.blood",
       "doc": "A code entry backed by one real text field for paste, selection and keyboard focus.",
-      "sig": "pub fn input_otp<Msg>(mut v: ui.View<Msg>, key: str, value: str, digits: u64, t: poraui.theme.Theme, spec: Input, send: (move str) -> Msg)"
+      "sig": "pub fn poraui.input_otp<Msg>(mut v: ui.View<Msg>, key: str, value: str, digits: u64, t: poraui.theme.Theme, spec: Input, send: (move str) -> Msg)"
     },
     {
       "name": "poraui.kbd",
@@ -361,7 +361,7 @@
       "visibility": "pub",
       "file": "packages/components/buttons/actions.blood",
       "doc": "A compact keyboard shortcut, with one accessible label for the whole chord.",
-      "sig": "pub fn kbd<Msg>(mut v: ui.View<Msg>, key: str, chord: str, t: poraui.theme.Theme)"
+      "sig": "pub fn poraui.kbd<Msg>(mut v: ui.View<Msg>, key: str, chord: str, t: poraui.theme.Theme)"
     },
     {
       "name": "poraui.label",
@@ -369,7 +369,7 @@
       "visibility": "pub",
       "file": "packages/components/forms/field.blood",
       "doc": "Emit the field label and a visible required marker.",
-      "sig": "pub fn label<Msg>(mut v: ui.View<Msg>, key: str, value: str, required: bool, t: poraui.theme.Theme)"
+      "sig": "pub fn poraui.label<Msg>(mut v: ui.View<Msg>, key: str, value: str, required: bool, t: poraui.theme.Theme)"
     },
     {
       "name": "poraui.line_chart",
@@ -377,7 +377,7 @@
       "visibility": "pub",
       "file": "packages/components/charts/cartesian.blood",
       "doc": "Trend of one or more series over ordered categories.",
-      "sig": "pub fn line_chart<Msg>(mut v: ui.View<Msg>, key: str, title: str, data: ChartData, state: ChartState, t: poraui.theme.Theme, spec: Chart, send: (ChartEvent) -> Msg)"
+      "sig": "pub fn poraui.line_chart<Msg>(mut v: ui.View<Msg>, key: str, title: str, data: ChartData, state: ChartState, t: poraui.theme.Theme, spec: Chart, send: (ChartEvent) -> Msg)"
     },
     {
       "name": "poraui.link",
@@ -385,7 +385,7 @@
       "visibility": "pub",
       "file": "packages/components/buttons/actions.blood",
       "doc": "Inline link.",
-      "sig": "pub fn link<Msg>(mut v: ui.View<Msg>, key: str, label: str, color: poraui.core.Color, disabled: bool, t: poraui.theme.Theme, move open: Msg)"
+      "sig": "pub fn poraui.link<Msg>(mut v: ui.View<Msg>, key: str, label: str, color: poraui.core.Color, disabled: bool, t: poraui.theme.Theme, move open: Msg)"
     },
     {
       "name": "poraui.list_box",
@@ -393,7 +393,7 @@
       "visibility": "pub",
       "file": "packages/components/forms/list_box.blood",
       "doc": "Render a virtualized, selectable list.",
-      "sig": "pub fn list_box<Msg: std.Clone>(mut v: ui.View<Msg>, key: str, c: Collection, t: poraui.theme.Theme, spec: ListBox, send: (ListEvent) -> Msg)"
+      "sig": "pub fn poraui.list_box<Msg: std.Clone + std.Storable>(mut v: ui.View<Msg>, key: str, c: Collection, t: poraui.theme.Theme, spec: ListBox, send: (ListEvent) -> Msg)"
     },
     {
       "name": "poraui.meter",
@@ -401,7 +401,7 @@
       "visibility": "pub",
       "file": "packages/components/forms/range.blood",
       "doc": "Read-only normalized gauge for a bounded quantity.",
-      "sig": "pub fn meter<Msg>(mut v: ui.View<Msg>, key: str, label: str, value: f32, t: poraui.theme.Theme, spec: Progress)"
+      "sig": "pub fn poraui.meter<Msg>(mut v: ui.View<Msg>, key: str, label: str, value: f32, t: poraui.theme.Theme, spec: Progress)"
     },
     {
       "name": "poraui.modal",
@@ -409,7 +409,7 @@
       "visibility": "pub",
       "file": "packages/components/overlays/layer.blood",
       "doc": "Center a keyboard-isolated dialog over a viewport-sized page.",
-      "sig": "pub fn modal<Msg: std.Clone + std.Storable>(mut v: ui.View<Msg>, key: str, title: str, t: poraui.theme.Theme, spec: Panel, move dismiss: Msg, body: (mut ui.View<Msg>) -> ())"
+      "sig": "pub fn poraui.modal<Msg: std.Clone + std.Storable>(mut v: ui.View<Msg>, key: str, title: str, t: poraui.theme.Theme, spec: Panel, move dismiss: Msg, body: (mut ui.View<Msg>) -> ())"
     },
     {
       "name": "poraui.number_field",
@@ -417,7 +417,7 @@
       "visibility": "pub",
       "file": "packages/components/forms/number.blood",
       "doc": "Editable number with step buttons, Up and Down, Enter to commit and Escape to revert.",
-      "sig": "pub fn number_field<Msg>(mut v: ui.View<Msg>, key: str, name: str, s: NumberFieldState, t: poraui.theme.Theme, spec: Input, send: (move NumberEvent) -> Msg)"
+      "sig": "pub fn poraui.number_field<Msg: std.Storable>(mut v: ui.View<Msg>, key: str, name: str, s: NumberFieldState, t: poraui.theme.Theme, spec: Input, send: (move NumberEvent) -> Msg)"
     },
     {
       "name": "poraui.pagination",
@@ -425,7 +425,7 @@
       "visibility": "pub",
       "file": "packages/components/buttons/actions.blood",
       "doc": "Compact bounded pagination.",
-      "sig": "pub fn pagination<Msg: std.Storable>(mut v: ui.View<Msg>, key: str, page: u64, total: u64, t: poraui.theme.Theme, send: (u64) -> Msg)"
+      "sig": "pub fn poraui.pagination<Msg: std.Storable>(mut v: ui.View<Msg>, key: str, page: u64, total: u64, t: poraui.theme.Theme, send: (u64) -> Msg)"
     },
     {
       "name": "poraui.pie_chart",
@@ -433,7 +433,7 @@
       "visibility": "pub",
       "file": "packages/components/charts/pie.blood",
       "doc": "Shares of a whole as wedges.",
-      "sig": "pub fn pie_chart<Msg>(mut v: ui.View<Msg>, key: str, title: str, data: ChartData, state: ChartState, t: poraui.theme.Theme, spec: Pie, send: (ChartEvent) -> Msg)"
+      "sig": "pub fn poraui.pie_chart<Msg>(mut v: ui.View<Msg>, key: str, title: str, data: ChartData, state: ChartState, t: poraui.theme.Theme, spec: Pie, send: (ChartEvent) -> Msg)"
     },
     {
       "name": "poraui.popover",
@@ -441,7 +441,7 @@
       "visibility": "pub",
       "file": "packages/components/overlays/popover.blood",
       "doc": "Place a floating panel as the last child of the viewport stack.",
-      "sig": "pub fn popover<Msg: std.Clone + std.Storable>(mut v: ui.View<Msg>, key: str, t: poraui.theme.Theme, spec: Popover, move dismiss: Msg, body: (mut ui.View<Msg>) -> ())"
+      "sig": "pub fn poraui.popover<Msg: std.Clone + std.Storable>(mut v: ui.View<Msg>, key: str, t: poraui.theme.Theme, spec: Popover, move dismiss: Msg, body: (mut ui.View<Msg>) -> ())"
     },
     {
       "name": "poraui.pora_icon",
@@ -449,7 +449,7 @@
       "visibility": "pub",
       "file": "packages/components/display/icon.blood",
       "doc": "Emit a square Lucide glyph.",
-      "sig": "pub fn pora_icon<Msg>(mut v: ui.View<Msg>, key: str, name: poraui.theme.IconName, size: f32, tint: poraui.core.RgbaColor, label: str)"
+      "sig": "pub fn poraui.pora_icon<Msg>(mut v: ui.View<Msg>, key: str, name: poraui.theme.IconName, size: f32, tint: poraui.core.RgbaColor, label: str, stroke_width: f32 = 2.0, tile: Option<IconTile> = .None, ground: Option<poraui.core.RgbaColor> = .None)"
     },
     {
       "name": "poraui.progress_bar",
@@ -457,7 +457,7 @@
       "visibility": "pub",
       "file": "packages/components/forms/range.blood",
       "doc": "Determinate or indeterminate progress.",
-      "sig": "pub fn progress_bar<Msg>(mut v: ui.View<Msg>, key: str, label: str, value: Option<f32>, t: poraui.theme.Theme, spec: Progress)"
+      "sig": "pub fn poraui.progress_bar<Msg>(mut v: ui.View<Msg>, key: str, label: str, value: Option<f32>, t: poraui.theme.Theme, spec: Progress)"
     },
     {
       "name": "poraui.progress_circle",
@@ -465,7 +465,7 @@
       "visibility": "pub",
       "file": "packages/components/display/progress.blood",
       "doc": "Progress arc using a normalized fraction and a retargetable spring.",
-      "sig": "pub fn progress_circle<Msg>(mut v: ui.View<Msg>, key: str, label: str, value: f32, t: poraui.theme.Theme, spec: ProgressCircle)"
+      "sig": "pub fn poraui.progress_circle<Msg>(mut v: ui.View<Msg>, key: str, label: str, value: f32, t: poraui.theme.Theme, spec: ProgressCircle)"
     },
     {
       "name": "poraui.radar_chart",
@@ -473,7 +473,7 @@
       "visibility": "pub",
       "file": "packages/components/charts/radar.blood",
       "doc": "Compare a few subjects across three or more measures that share one scale, such as scores out of ten.",
-      "sig": "pub fn radar_chart<Msg>(mut v: ui.View<Msg>, key: str, title: str, data: ChartData, state: ChartState, t: poraui.theme.Theme, spec: Radar, send: (ChartEvent) -> Msg)"
+      "sig": "pub fn poraui.radar_chart<Msg>(mut v: ui.View<Msg>, key: str, title: str, data: ChartData, state: ChartState, t: poraui.theme.Theme, spec: Radar, send: (ChartEvent) -> Msg)"
     },
     {
       "name": "poraui.radial_chart",
@@ -481,7 +481,7 @@
       "visibility": "pub",
       "file": "packages/components/charts/radial.blood",
       "doc": "One arc per category, each measured against the same full ring.",
-      "sig": "pub fn radial_chart<Msg>(mut v: ui.View<Msg>, key: str, title: str, data: ChartData, state: ChartState, t: poraui.theme.Theme, spec: Radial, send: (ChartEvent) -> Msg)"
+      "sig": "pub fn poraui.radial_chart<Msg>(mut v: ui.View<Msg>, key: str, title: str, data: ChartData, state: ChartState, t: poraui.theme.Theme, spec: Radial, send: (ChartEvent) -> Msg)"
     },
     {
       "name": "poraui.radio_group",
@@ -489,7 +489,7 @@
       "visibility": "pub",
       "file": "packages/components/forms/choice.blood",
       "doc": "A single-selection group with wrapping arrow navigation and a controlled active index.",
-      "sig": "pub fn radio_group<Msg: std.Storable>(mut v: ui.View<Msg>, key: str, items: [Item], selected: u64, t: poraui.theme.Theme, spec: Choice, send: (Navigation) -> Msg)"
+      "sig": "pub fn poraui.radio_group<Msg: std.Storable>(mut v: ui.View<Msg>, key: str, items: [Item], selected: u64, t: poraui.theme.Theme, spec: Choice, send: (Navigation) -> Msg)"
     },
     {
       "name": "poraui.range_calendar",
@@ -497,7 +497,7 @@
       "visibility": "pub",
       "file": "packages/components/dates/calendar.blood",
       "doc": "Inclusive two-endpoint calendar.",
-      "sig": "pub fn range_calendar<Msg: std.Storable>(mut v: ui.View<Msg>, key: str, nav: poraui.core.CalendarNavState, state: poraui.core.DateRangePickerState, t: poraui.theme.Theme, spec: Calendar, send: (CalendarEvent) -> Msg)"
+      "sig": "pub fn poraui.range_calendar<Msg: std.Storable>(mut v: ui.View<Msg>, key: str, nav: poraui.core.CalendarNavState, state: poraui.core.DateRangePickerState, t: poraui.theme.Theme, spec: Calendar, send: (CalendarEvent) -> Msg)"
     },
     {
       "name": "poraui.scroll_shadow",
@@ -505,7 +505,7 @@
       "visibility": "pub",
       "file": "packages/components/display/status.blood",
       "doc": "Scrollable body with a stationary, noninteractive bottom gradient edge.",
-      "sig": "pub fn scroll_shadow<Msg>(mut v: ui.View<Msg>, key: str, t: poraui.theme.Theme, size: ui.Size, fade: f32, body: (mut ui.View<Msg>) -> ())"
+      "sig": "pub fn poraui.scroll_shadow<Msg>(mut v: ui.View<Msg>, key: str, t: poraui.theme.Theme, size: ui.Size, fade: f32, body: (mut ui.View<Msg>) -> ())"
     },
     {
       "name": "poraui.search_field",
@@ -513,7 +513,7 @@
       "visibility": "pub",
       "file": "packages/components/forms/field.blood",
       "doc": "Search affordance with Lucide icon, Escape clearing, and a named clear action.",
-      "sig": "pub fn search_field<Msg>(mut v: ui.View<Msg>, key: str, hint: str, value: str, t: poraui.theme.Theme, spec: Input, send: (move str) -> Msg)"
+      "sig": "pub fn poraui.search_field<Msg: std.Storable>(mut v: ui.View<Msg>, key: str, hint: str, value: str, t: poraui.theme.Theme, spec: Input, send: (move str) -> Msg)"
     },
     {
       "name": "poraui.select",
@@ -521,7 +521,7 @@
       "visibility": "pub",
       "file": "packages/components/overlays/picker.blood",
       "doc": "Single or multiple select using the persistent collection and a controlled disclosure.",
-      "sig": "pub fn select<Msg: std.Clone + std.Storable>(mut v: ui.View<Msg>, key: str, label: str, s: PickerState, t: poraui.theme.Theme, spec: Picker, send: (move PickerEvent) -> Msg)"
+      "sig": "pub fn poraui.select<Msg: std.Clone + std.Storable>(mut v: ui.View<Msg>, key: str, label: str, s: PickerState, t: poraui.theme.Theme, spec: Picker, send: (move PickerEvent) -> Msg)"
     },
     {
       "name": "poraui.separator",
@@ -529,7 +529,7 @@
       "visibility": "pub",
       "file": "packages/components/display/status.blood",
       "doc": "A horizontal or vertical hairline within the supplied parent.",
-      "sig": "pub fn separator<Msg>(mut v: ui.View<Msg>, key: str, direction: poraui.core.Orientation, t: poraui.theme.Theme)"
+      "sig": "pub fn poraui.separator<Msg>(mut v: ui.View<Msg>, key: str, direction: poraui.core.Orientation, t: poraui.theme.Theme)"
     },
     {
       "name": "poraui.skeleton",
@@ -537,7 +537,7 @@
       "visibility": "pub",
       "file": "packages/components/display/progress.blood",
       "doc": "Pulsing placeholder.",
-      "sig": "pub fn skeleton<Msg>(mut v: ui.View<Msg>, key: str, t: poraui.theme.Theme, width: f32, height: f32)"
+      "sig": "pub fn poraui.skeleton<Msg>(mut v: ui.View<Msg>, key: str, t: poraui.theme.Theme, width: f32, height: f32)"
     },
     {
       "name": "poraui.slider",
@@ -545,7 +545,7 @@
       "visibility": "pub",
       "file": "packages/components/forms/range.blood",
       "doc": "Controlled slider with pointer capture, Home, End, page steps and RTL-aware arrow keys.",
-      "sig": "pub fn slider<Msg>(mut v: ui.View<Msg>, key: str, label: str, value: f32, t: poraui.theme.Theme, spec: Slider, send: (f32) -> Msg)"
+      "sig": "pub fn poraui.slider<Msg>(mut v: ui.View<Msg>, key: str, label: str, value: f32, t: poraui.theme.Theme, spec: Slider, send: (f32) -> Msg)"
     },
     {
       "name": "poraui.sparkline",
@@ -553,7 +553,7 @@
       "visibility": "pub",
       "file": "packages/components/charts/sparkline.blood",
       "doc": "The first series as a read-only trend scaled to its own range.",
-      "sig": "pub fn sparkline<Msg>(mut v: ui.View<Msg>, key: str, label: str, data: ChartData, t: poraui.theme.Theme, spec: Sparkline)"
+      "sig": "pub fn poraui.sparkline<Msg>(mut v: ui.View<Msg>, key: str, label: str, data: ChartData, t: poraui.theme.Theme, spec: Sparkline)"
     },
     {
       "name": "poraui.spinner",
@@ -561,7 +561,7 @@
       "visibility": "pub",
       "file": "packages/components/display/progress.blood",
       "doc": "Indeterminate activity indicator.",
-      "sig": "pub fn spinner<Msg>(mut v: ui.View<Msg>, key: str, label: str, t: poraui.theme.Theme, color: poraui.core.Color, size: f32)"
+      "sig": "pub fn poraui.spinner<Msg>(mut v: ui.View<Msg>, key: str, label: str, t: poraui.theme.Theme, color: poraui.core.Color, size: f32)"
     },
     {
       "name": "poraui.surface",
@@ -569,7 +569,7 @@
       "visibility": "pub",
       "file": "packages/components/display/card.blood",
       "doc": "A themed fill that preserves the caller's borders, shadows, clipping and layout.",
-      "sig": "pub fn surface<Msg>(mut v: ui.View<Msg>, key: str, t: poraui.theme.Theme, level: Surface, layout: ui.Box, body: (mut ui.View<Msg>) -> ())"
+      "sig": "pub fn poraui.surface<Msg>(mut v: ui.View<Msg>, key: str, t: poraui.theme.Theme, level: Surface, layout: ui.Box, body: (mut ui.View<Msg>) -> ())"
     },
     {
       "name": "poraui.switch",
@@ -577,7 +577,7 @@
       "visibility": "pub",
       "file": "packages/components/forms/choice.blood",
       "doc": "Controlled switch.",
-      "sig": "pub fn switch<Msg>(mut v: ui.View<Msg>, key: str, label: str, checked: bool, t: poraui.theme.Theme, spec: Choice, move change: Msg)"
+      "sig": "pub fn poraui.switch<Msg>(mut v: ui.View<Msg>, key: str, label: str, checked: bool, t: poraui.theme.Theme, spec: Choice, move change: Msg)"
     },
     {
       "name": "poraui.switch_group",
@@ -585,7 +585,7 @@
       "visibility": "pub",
       "file": "packages/components/forms/choice.blood",
       "doc": "Controlled group of switches keyed by stable item IDs, matching PoraUI SwitchGroup.",
-      "sig": "pub fn switch_group<Msg>(mut v: ui.View<Msg>, key: str, items: [Item], selected: poraui.core.SelectedKeys, t: poraui.theme.Theme, spec: SwitchGroup, send: (u64) -> Msg)"
+      "sig": "pub fn poraui.switch_group<Msg: std.Storable>(mut v: ui.View<Msg>, key: str, items: [Item], selected: poraui.core.SelectedKeys, t: poraui.theme.Theme, spec: SwitchGroup, send: (u64) -> Msg)"
     },
     {
       "name": "poraui.table",
@@ -593,7 +593,7 @@
       "visibility": "pub",
       "file": "packages/components/display/table.blood",
       "doc": "Render column headers and virtualized rows.",
-      "sig": "pub fn table<Msg: std.Clone>(mut v: ui.View<Msg>, key: str, c: Collection, columns: [TableColumn], t: poraui.theme.Theme, spec: ListBox, send: (ListEvent) -> Msg)"
+      "sig": "pub fn poraui.table<Msg: std.Clone + std.Storable>(mut v: ui.View<Msg>, key: str, c: Collection, columns: [TableColumn], t: poraui.theme.Theme, spec: ListBox, send: (ListEvent) -> Msg)"
     },
     {
       "name": "poraui.tabs",
@@ -601,7 +601,7 @@
       "visibility": "pub",
       "file": "packages/components/buttons/navigation.blood",
       "doc": "Roving tab strip.",
-      "sig": "pub fn tabs<Msg>(mut v: ui.View<Msg>, key: str, items: [Item], active: u64, t: poraui.theme.Theme, spec: Tabs, send: (Navigation) -> Msg)"
+      "sig": "pub fn poraui.tabs<Msg>(mut v: ui.View<Msg>, key: str, items: [Item], active: u64, t: poraui.theme.Theme, spec: Tabs, send: (Navigation) -> Msg)"
     },
     {
       "name": "poraui.tag_group",
@@ -609,7 +609,7 @@
       "visibility": "pub",
       "file": "packages/components/buttons/actions.blood",
       "doc": "A row of selectable tags keyed by stable item IDs.",
-      "sig": "pub fn tag_group<Msg: std.Storable>(mut v: ui.View<Msg>, key: str, items: [Item], selected: poraui.core.SelectedKeys, t: poraui.theme.Theme, send: (u64) -> Msg)"
+      "sig": "pub fn poraui.tag_group<Msg: std.Storable>(mut v: ui.View<Msg>, key: str, items: [Item], selected: poraui.core.SelectedKeys, t: poraui.theme.Theme, send: (u64) -> Msg)"
     },
     {
       "name": "poraui.text",
@@ -617,7 +617,7 @@
       "visibility": "pub",
       "file": "packages/components/display/typography.blood",
       "doc": "Emit a native text label, wrapping to the requested width.",
-      "sig": "pub fn text<Msg>(mut v: ui.View<Msg>, key: str, value: str, t: poraui.theme.Theme, spec: Text)"
+      "sig": "pub fn poraui.text<Msg>(mut v: ui.View<Msg>, key: str, value: str, t: poraui.theme.Theme, spec: Text)"
     },
     {
       "name": "poraui.text_area",
@@ -625,7 +625,7 @@
       "visibility": "pub",
       "file": "packages/components/forms/textarea.blood",
       "doc": "Multiline text with native field semantics.",
-      "sig": "pub fn text_area<Msg>(mut v: ui.View<Msg>, key: str, name: str, s: TextAreaState, height: f32, t: poraui.theme.Theme, spec: Input, send: (move ui.FieldChange) -> Msg)"
+      "sig": "pub fn poraui.text_area<Msg>(mut v: ui.View<Msg>, key: str, name: str, s: TextAreaState, height: f32, t: poraui.theme.Theme, spec: Input, send: (move ui.FieldChange) -> Msg)"
     },
     {
       "name": "poraui.time_field",
@@ -633,7 +633,7 @@
       "visibility": "pub",
       "file": "packages/components/dates/field.blood",
       "doc": "Hour, minute and optional seconds or meridiem control.",
-      "sig": "pub fn time_field<Msg: std.Storable>(mut v: ui.View<Msg>, key: str, state: poraui.core.TimeFieldState, display_mode: TimeField, t: poraui.theme.Theme, spec: Input, send: (move SegmentEvent) -> Msg)"
+      "sig": "pub fn poraui.time_field<Msg: std.Storable>(mut v: ui.View<Msg>, key: str, state: poraui.core.TimeFieldState, display_mode: TimeField, t: poraui.theme.Theme, spec: Input, send: (move SegmentEvent) -> Msg)"
     },
     {
       "name": "poraui.toast",
@@ -641,7 +641,7 @@
       "visibility": "pub",
       "file": "packages/components/overlays/toast.blood",
       "doc": "Emit one notification, reserving a labelled close action.",
-      "sig": "pub fn toast<Msg>(mut v: ui.View<Msg>, notice: Toast, t: poraui.theme.Theme, move dismiss: Msg)"
+      "sig": "pub fn poraui.toast<Msg>(mut v: ui.View<Msg>, notice: Toast, t: poraui.theme.Theme, move dismiss: Msg)"
     },
     {
       "name": "poraui.toggle_button",
@@ -649,7 +649,7 @@
       "visibility": "pub",
       "file": "packages/components/buttons/actions.blood",
       "doc": "Pressable state with native selection semantics and a semantic tint.",
-      "sig": "pub fn toggle_button<Msg>(mut v: ui.View<Msg>, key: str, label: str, selected: bool, t: poraui.theme.Theme, spec: Button, move toggle: Msg)"
+      "sig": "pub fn poraui.toggle_button<Msg>(mut v: ui.View<Msg>, key: str, label: str, selected: bool, t: poraui.theme.Theme, spec: Button, move toggle: Msg)"
     },
     {
       "name": "poraui.toggle_button_group",
@@ -657,7 +657,7 @@
       "visibility": "pub",
       "file": "packages/components/buttons/actions.blood",
       "doc": "Coordinated single- or multiple-selection toggle button group matching PoraUI ToggleButtonGroup.",
-      "sig": "pub fn toggle_button_group<Msg: std.Storable>( mut v: ui.View<Msg>, key: str, items: [Item], selected: poraui.core.SelectedKeys, t: poraui.theme.Theme, spec: ToggleButtonGroup, send: (ToggleGroupEvent) -> Msg, )"
+      "sig": "pub fn poraui.toggle_button_group<Msg: std.Storable>( mut v: ui.View<Msg>, key: str, items: [Item], selected: poraui.core.SelectedKeys, t: poraui.theme.Theme, spec: ToggleButtonGroup, send: (ToggleGroupEvent) -> Msg, )"
     },
     {
       "name": "poraui.toolbar",
@@ -665,7 +665,7 @@
       "visibility": "pub",
       "file": "packages/components/buttons/actions.blood",
       "doc": "A labelled toolbar region for related commands.",
-      "sig": "pub fn toolbar<Msg>(mut v: ui.View<Msg>, key: str, name: str, t: poraui.theme.Theme, body: (mut ui.View<Msg>) -> ())"
+      "sig": "pub fn poraui.toolbar<Msg>(mut v: ui.View<Msg>, key: str, name: str, t: poraui.theme.Theme, body: (mut ui.View<Msg>) -> ())"
     },
     {
       "name": "poraui.tooltip",
@@ -673,7 +673,7 @@
       "visibility": "pub",
       "file": "packages/components/overlays/popover.blood",
       "doc": "Tooltip panel.",
-      "sig": "pub fn tooltip<Msg: std.Clone + std.Storable>(mut v: ui.View<Msg>, key: str, message: str, t: poraui.theme.Theme, spec: Popover, move dismiss: Msg)"
+      "sig": "pub fn poraui.tooltip<Msg: std.Clone + std.Storable>( mut v: ui.View<Msg>, key: str, message: str, t: poraui.theme.Theme, spec: Popover, move dismiss: Msg, metrics: TooltipMetrics = TooltipMetrics {} )"
     },
     {
       "name": "poraui.typography",
@@ -681,7 +681,7 @@
       "visibility": "pub",
       "file": "packages/components/display/typography.blood",
       "doc": "Compose a semantic heading, body copy, secondary text and an inline code expression.",
-      "sig": "pub fn typography<Msg>(mut v: ui.View<Msg>, key: str, t: poraui.theme.Theme, spec: Typography)"
+      "sig": "pub fn poraui.typography<Msg>(mut v: ui.View<Msg>, key: str, t: poraui.theme.Theme, spec: Typography)"
     }
   ]
 }

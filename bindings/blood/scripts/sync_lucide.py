@@ -16,9 +16,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 ASSETS = ROOT / "assets/lucide"
 OUTPUT = ROOT / "packages/theme/icons.blood"
-DIGEST = "bcabd8f8872c88fd2237833fbc3a9cbdac114c4c547a9f6b762f6e6acb2659fe"
+DIGEST = "fff53f2f743670f80f4fbe17ad856c0b2fc2d4cf1e19fed79ec79fd23c770833"
 TOKEN = re.compile(r"[A-Za-z]|[-+]?(?:\d*\.\d+|\d+\.?)(?:[eE][-+]?\d+)?")
-ARITY = {"M": 2, "L": 2, "H": 1, "V": 1, "A": 7, "C": 6, "S": 4, "Q": 4, "Z": 0}
+ARITY = {"M": 2, "L": 2, "H": 1, "V": 1, "A": 7, "C": 6, "S": 4, "Q": 4, "T": 2, "Z": 0}
 
 
 def arc(start, end, rx, ry, angle, large, sweep):
@@ -74,7 +74,7 @@ def path_commands(data):
     parts = TOKEN.findall(data)
     i = 0
     at = origin = 0j
-    previous = None
+    previous = previous_quad = None
     cmd = None
     while i < len(parts):
         if parts[i].isalpha():
@@ -96,7 +96,7 @@ def path_commands(data):
         def point(offset, base=base, values=values):
             return base + complex(*values[offset : offset + 2])
 
-        control = None
+        control = quad = None
         if verb == "Z":
             end = origin
             cmd = None
@@ -124,9 +124,12 @@ def path_commands(data):
             )
             control = point(n - 4)
             yield "C", (at, start_ctrl, control, end)
-        elif verb == "Q":
-            yield "Q", (at, point(0), end)
-        at, previous = end, control
+        elif verb in ("Q", "T"):
+            quad = point(0) if verb == "Q" else (
+                at if previous_quad is None else 2 * at - previous_quad
+            )
+            yield "Q", (at, quad, end)
+        at, previous, previous_quad = end, control, quad
 
 
 def geometry(el):
@@ -180,12 +183,18 @@ def compile_icons():
             for p in files
         )
     )
-    if len(files) != 245 or digest.hexdigest() != DIGEST:
-        raise ValueError("Lucide input differs from the pinned 245 v1.31.0 SVG files")
+    if len(files) != 368 or digest.hexdigest() != DIGEST:
+        raise ValueError("Lucide input differs from the pinned 368 SVG files")
     icons = []
     for path in files:
         svg = path.read_text(encoding="utf-8")
-        if "@license lucide-static v1.31.0 - ISC" not in svg:
+        if not any(
+            mark in svg
+            for mark in (
+                "@license lucide-static v1.31.0 - ISC",
+                "@license lucide-react v1.94.0 - ISC",
+            )
+        ):
             raise ValueError(path)
         root = ET.fromstring(svg)
         if root.get("viewBox") != "0 0 24 24" or root.get("stroke-width") != "2":
@@ -211,7 +220,7 @@ def generate():
         "namespace poraui.theme",
         "",
         "/// Version of the vendored Lucide SVG originals.",
-        'pub const LUCIDE_VERSION: str = "1.31.0"',
+        'pub const LUCIDE_VERSION: str = "1.31.0+1.94.0"',
         "",
         "/// Number of entries in the embedded table.",
         f"pub const ICON_COUNT: u64 = {len(icons)}",
@@ -313,4 +322,4 @@ if __name__ == "__main__":
             raise SystemExit("Icon table drift. Run scripts/sync_lucide.py")
     else:
         OUTPUT.write_text(generate(), encoding="utf-8")
-    print("Lucide 1.31.0 · 245 original SVGs and vector streams verified")
+    print("Lucide 1.31.0 + 1.94.0 · 368 original SVGs and vector streams verified")

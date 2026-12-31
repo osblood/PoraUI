@@ -14,7 +14,7 @@ pub struct Harness<A, Msg> {
 }
 
 /// Reserve native spring slots once for interactive controls, including interrupted overlay exits.
-/// Blood 0.0.25 starts with 64 tracks independently of node capacity. A standard drawer needs 256.
+/// Blood 0.0.28 starts with 64 tracks independently of node capacity. A standard drawer needs 256.
 pub fn reserve_motion<Msg>(mut scene: ui.Scene<Msg>) {
     ui.engine.reserve_track_slots(mut scene.motion, 256)
 }

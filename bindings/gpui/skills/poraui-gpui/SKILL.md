@@ -4,7 +4,7 @@ description: "PoraUI — native Rust/GPUI port of PoraUI. Use when building GPUI
 metadata:
   author: poraui-gpui
   source: https://github.com/Porabuild/PoraUI/blob/main/bindings/gpui/skills/poraui-gpui/SKILL.md
-  version: "0.3.0"
+  version: "0.4.0"
 ---
 
 # PoraUI Development Guide
@@ -45,7 +45,7 @@ when consuming the published crate. The facade re-exports official `gpui` and
 `gpui_platform` at `=0.3.0`.
 
 ```toml
-poraui-gpui = { git = "https://github.com/Porabuild/PoraUI.git", tag = "v0.3.0" }
+poraui-gpui = { git = "https://github.com/Porabuild/PoraUI.git", tag = "v0.4.0" }
 ```
 
 Fetch the matching prebuilt `poraui_bridge` runtime cdylib for Mode B widgets:

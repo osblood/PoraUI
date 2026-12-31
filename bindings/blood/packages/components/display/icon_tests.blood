@@ -126,3 +126,110 @@ test "all original Lucide SVGs rasterize nonempty masks" {
         assert hit
     }
 }
+
+@derive(Copy)
+priv struct IconStyleProbe {
+    width: f32
+    grounded: bool
+    explicit_ground: Option<poraui.core.RgbaColor> = .None
+}
+
+impl ui.App<u64> for IconStyleProbe {
+    fn draw(p: IconStyleProbe, mut v: ui.View<u64>) {
+        let color = poraui.core.rgba32(0xffffff80)
+        let ground = poraui.core.rgba32(0x101010ff)
+        let fill = if p.grounded { ink(ground) } else { ui.Color.clear() }
+        v.row("icons", ui.Box { w: .Fill, h: .Fill, style: v.style(ui.Style { bg: .Some(fill) }) }) { mut v =>
+            pora_icon(mut v, "add", .Plus, 24.0, color, "Add", p.width, .None, p.explicit_ground)
+            pora_icon_rotated(mut v, "spin", .Plus, 12.0, color, 90.0, "", p.width, .None, p.explicit_ground)
+        }
+    }
+    fn on(mut _p: IconStyleProbe, _msg: u64, mut _cmds: ui.Cmds<u64>) {}
+}
+
+test "icon stroke width, rotation, label, scale and single-application opacity on solid and transparent grounds" {
+    for width in [1.5f32, 1.75, 2.0, 2.5, 3.0, 4.0] {
+        let h = poraui.scene.Harness.open<IconStyleProbe, u64>(IconStyleProbe { width, grounded: true }, 128.0, 64.0, true)
+        h.redraw()
+        assert h.speak("icons/add").contains("Add")
+        assert h.scene.slab.shown.live.len() == 4
+        for i in 0..4 {
+            let item = h.scene.slab.shown.live[i]
+            let alpha = std.simd.f16x4.to_array(item.ink)[3].to_f32()
+            let stroke = std.simd.f32x4.to_array(item.end_w)[2] * 2.0
+            assert alpha == 1.0 && stroke == (if i < 2 { width } else { width * 0.5 })
+        }
+    }
+    // Transparent ancestor preserves translucent alpha when no explicit ground is passed.
+    let h = poraui.scene.Harness.open<IconStyleProbe, u64>(IconStyleProbe { width: 2.0, grounded: false }, 128.0, 64.0, true)
+    h.redraw()
+    let alpha = std.simd.f16x4.to_array(h.scene.slab.shown.live[0].ink)[3].to_f32()
+    assert alpha > 0.49 && alpha < 0.51
+
+    // Explicit opaque ground composites translucent tint once even over a transparent ancestor.
+    let h_ground = poraui.scene.Harness.open<IconStyleProbe, u64>(IconStyleProbe {
+        width: 2.0, grounded: false, explicit_ground: .Some(poraui.core.rgba32(0x101010ff))
+    }, 128.0, 64.0, true)
+    h_ground.redraw()
+    let grounded_alpha = std.simd.f16x4.to_array(h_ground.scene.slab.shown.live[0].ink)[3].to_f32()
+    assert grounded_alpha == 1.0
+
+    // Zero, negative and non-finite stroke widths emit no canvas strokes.
+    let ctx = ui.canvas.Ctx.new(ui.Rect.new(0.0, 0.0, 24.0, 24.0), 0)
+    for width in [0.0f32, -1.0, std.f32.NAN] {
+        paint_icon(mut ctx, .Plus, 24.0, poraui.core.rgba32(0xffffff80), width)
+        assert ctx.len() == 0
+    }
+}
+
+test "raster_icon alpha is identical on an arm and at the intersection across scales" {
+    let source = poraui.core.rgba32(0xffffff80)
+    for scale in [2u64, 3u64] {
+        let side = 24 * scale
+        let image = raster_icon(.Plus, side, source, 2.5, 90.0)?
+        let cross = image.pixels[(side / 2 * side + side / 2) * 4 + 3]
+        let arm = image.pixels[(side / 2 * side + side / 2 - 4 * scale) * 4 + 3]
+        assert cross == 128 && arm == cross
+    }
+}
+
+priv struct IconTileProbe {
+    tile: Option<IconTile>
+    label: str = ""
+}
+
+impl ui.App<u64> for IconTileProbe {
+    fn draw(p: IconTileProbe, mut v: ui.View<u64>) {
+        pora_icon_rotated(mut v, "cached", .Plus, 24.0, poraui.core.rgba32(0xffffff80), 90.0, p.label, 2.5, p.tile)
+    }
+    fn on(mut _p: IconTileProbe, _msg: u64, mut _cmds: ui.Cmds<u64>) {}
+}
+
+test "IconTile hits only when name, tint, stroke_width, degrees and image id all match" {
+    let tint = poraui.core.rgba32(0xffffff80)
+    let good = IconTile { image: ui.ImageId { raw: 7 }, name: .Plus, tint: tint.packed(), stroke_width: 2.5, degrees: 90.0 }
+    let hit = poraui.scene.Harness.open<IconTileProbe, u64>(IconTileProbe { tile: .Some(good), label: "Cached Plus" }, 48.0, 48.0, true)
+    hit.redraw()
+    assert hit.scene.slab.shown.live.len() == 0
+    assert hit.speak("cached").contains("Cached Plus")
+
+    let mismatches = [
+        IconTile { name: .Sparkles, ..good },
+        IconTile { tint: poraui.core.rgba32(0xffffffff).packed(), ..good },
+        IconTile { stroke_width: 2.0, ..good },
+        IconTile { degrees: 0.0, ..good },
+        IconTile { image: ui.ImageId.none(), ..good }
+    ]
+    for tile in mismatches {
+        let miss = poraui.scene.Harness.open<IconTileProbe, u64>(IconTileProbe { tile: .Some(tile) }, 48.0, 48.0, true)
+        miss.redraw()
+        assert miss.scene.slab.shown.live.len() == 2
+    }
+}
+
+test "expanded Lucide catalog resolves added control icons and smooth-quadratic paths" {
+    assert poraui.theme.ICON_COUNT == 368
+    for name in ["qr-code", "git-branch-minus", "panel-right-open", "panels-top-left", "file-diff", "search-code", "monitor-smartphone", "flame"] {
+        assert poraui.theme.IconName.parse(name).is_some()
+    }
+}

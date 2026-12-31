@@ -1,6 +1,6 @@
 # PoraUI for GPUI (`poraui-gpui`)
 
-Thin GPUI (`=0.3.0`) facade powered by PoraUI's single canonical Blood component library (`bindings/blood/packages/components`) via `blood-bridge`, `blood-bridge-gpui`, and `tools/blood-bindgen`.
+Thin GPUI (`=0.3.0`) facade powered by PoraUI's single canonical Blood component library (`bindings/blood/packages/components`) via `blood-bridge`, `blood-bridge-gpui`, and `blood-bindgen`.
 
 - Single canonical gallery & full component docs: `bindings/blood/llms.txt` and `https://porabuild.com/poraui`.
 - All 82/82 catalog components (+ `Text`, `Heading`, `Code`) are exported directly at `poraui_gpui::*` (`Button`, `Select`, `Switch`, `BarChart`, `Modal`, `Table`, `Calendar`, `ColorPicker`, ...).

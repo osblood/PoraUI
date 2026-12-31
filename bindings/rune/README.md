@@ -1,24 +1,24 @@
 # PoraUI for Rune (`poraui-rune`)
 
-Thin Rust binding for [Rune](https://github.com/anomalyco/rune) backed by PoraUI's single canonical Blood component library (`bindings/blood/packages/components`) via [`Porabuild/blood-bridge`](https://github.com/Porabuild/blood-bridge) (`v0.1.2`).
+Thin Rust binding for [Rune](https://github.com/anomalyco/rune) backed by PoraUI's single canonical Blood component library (`bindings/blood/packages/components`) via [`Porabuild/blood-bridge`](https://github.com/Porabuild/blood-bridge) (`v0.2.1`).
 
 The single interactive showcase gallery and component documentation live in Blood (`bindings/blood/gallery` and [porabuild.com/poraui](https://porabuild.com/poraui)). `poraui-rune` exposes all **82/82 catalog components** (plus `Text`, `Heading`, `Code`) and whole-module embedding without duplicating component rendering or state logic in Rust.
 
 ## Install
 
-Use Rust 1.101. The crate re-exports the matching `rune` version, so you do not add Rune separately. Add the unified release tag (`v0.3.0`) to `Cargo.toml`:
+Use Rust 1.101. The crate re-exports the matching `rune` version, so you do not add Rune separately. Add the unified release tag (`v0.4.0`) to `Cargo.toml`:
 
 ```toml
 [dependencies]
-poraui-rune = { git = "https://github.com/Porabuild/PoraUI.git", tag = "v0.3.0" }
+poraui-rune = { git = "https://github.com/Porabuild/PoraUI.git", tag = "v0.4.0" }
 ```
 
 ### Prebuilt Mode B runtime (no Blood compiler required)
 
-Download the SHA-256-verified `poraui_bridge` cdylib matching `v0.3.0` into your version-pinned local cache (`%LOCALAPPDATA%\poraui\v0.3.0`, `~/Library/Caches/poraui/v0.3.0`, or `~/.cache/poraui/v0.3.0`):
+Download the SHA-256-verified `poraui_bridge` cdylib matching `v0.4.0` into your version-pinned local cache (`%LOCALAPPDATA%\poraui\v0.4.0`, `~/Library/Caches/poraui/v0.4.0`, or `~/.cache/poraui/v0.4.0`):
 
 ```sh
-python3 scripts/fetch_runtime.py --version 0.3.0
+python3 scripts/fetch_runtime.py --version 0.4.0
 ```
 
 Save this as `src/main.rs`:
@@ -51,7 +51,7 @@ fn main() {
 For pure-Rust design tokens/core without any cdylib:
 
 ```toml
-poraui-rune = { git = "https://github.com/Porabuild/PoraUI.git", tag = "v0.3.0", default-features = false, features = ["theme"] }
+poraui-rune = { git = "https://github.com/Porabuild/PoraUI.git", tag = "v0.4.0", default-features = false, features = ["theme"] }
 ```
 
 ## Two Execution Modes

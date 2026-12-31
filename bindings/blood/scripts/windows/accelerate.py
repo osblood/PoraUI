@@ -14,7 +14,7 @@ from build_wasm import package, replace
 from native_ir import compile_executable
 
 HERE = Path(__file__).resolve().parent
-HLSL = "d7f5f4a1dbefaa0acae617c46c38dc9e8a560753269961e03eaa87b3f73b6291"
+HLSL = "0b092adf03115715801187c3555f1d553b1658c890477fa132410350ef988809"
 
 
 def shader_source(src):
@@ -146,6 +146,8 @@ def adapt(source, work):
     code = replace(
         code,
         """    // Base layer, then modal overlay layer: quads -> tris -> images -> strokes -> glyphs per band.
+    memset(g->drawn_img_mask, 0, sizeof(g->drawn_img_mask));
+    memset(g->drawn_ext_mask, 0, sizeof(g->drawn_ext_mask));
     draw_layer(
         g, cmd, psos, f->base_max_band, f->base_mask,
         0u, f->base_q, 0u, f->base_t, 0u, f->base_i,""",
@@ -167,6 +169,8 @@ def adapt(source, work):
     if (out_reraster) *out_reraster = reraster;
 
     // Base layer, then modal overlay layer: quads -> tris -> images -> strokes -> glyphs per band.
+    memset(g->drawn_img_mask, 0, sizeof(g->drawn_img_mask));
+    memset(g->drawn_ext_mask, 0, sizeof(g->drawn_ext_mask));
     if (reraster) {
         uint32_t cleared = 0u;
         if (!psos->owned[UI_PSO_QUAD]) {
@@ -271,8 +275,11 @@ def adapt(source, work):
     )
     code = replace(
         code,
-        "        ID3D12GraphicsCommandList_SetPipelineState(cmd, pipeline);",
-        "        if (!pipeline) { i=j; continue; }\n        ID3D12GraphicsCommandList_SetPipelineState(cmd, pipeline);",
+        """        while (j < end && hero_pipe(g,psos,g->quads+j) == pipeline) j++;
+        ID3D12GraphicsCommandList_SetPipelineState(cmd, pipeline);""",
+        """        while (j < end && hero_pipe(g,psos,g->quads+j) == pipeline) j++;
+        if (!pipeline) { i=j; continue; }
+        ID3D12GraphicsCommandList_SetPipelineState(cmd, pipeline);""",
     )
     code = replace(
         code,
@@ -289,32 +296,36 @@ def adapt(source, work):
     )
     code = replace(
         code,
-        "    release_gpu_objects(g, false, false);",
+        "    if (release_gpu_objects(g, false, false)) {",
         """
     hero_flush(g->hero_timings,g->shared && g->shared->is_warp);
-    release_gpu_objects(g, false, false);""",
+    if (release_gpu_objects(g, false, false)) {""",
     )
     code = replace(
         code,
-        """    if (g->headless && !wait_fence_value(g, sig)) {
-        g->device_lost = true;
-        g->target_fresh = false;
-        lf->valid = false;
-        note_recover_failed(g);
-        return 0uLL;
-    }""",
-        """    if (g->headless && !wait_fence_value(g, sig)) {
-        g->device_lost = true;
-        g->target_fresh = false;
-        lf->valid = false;
-        note_recover_failed(g);
-        return 0uLL;
-    }
-    if (g->hero_timings && g->hero_timings->count<1024) {
-        uint64_t completed=now_us();
-        unsigned area=reraster?(unsigned)(changed.right-changed.left)*(unsigned)(changed.bottom-changed.top):0u;
-        g->hero_timings->values[g->hero_timings->count++]=(HeroTiming){t1-t0,completed-t1,area,ov_q};
-    }""",
+        """    if (g->headless) {
+        if (!wait_fence_value(g, sig)) {
+            g->device_lost = true;
+            g->target_fresh = false;
+            lf->valid = false;
+            note_recover_failed(g);
+            return 0uLL;
+        }
+        reap_retired(g);""",
+        """    if (g->headless) {
+        if (!wait_fence_value(g, sig)) {
+            g->device_lost = true;
+            g->target_fresh = false;
+            lf->valid = false;
+            note_recover_failed(g);
+            return 0uLL;
+        }
+        reap_retired(g);
+        if (g->hero_timings && g->hero_timings->count<1024) {
+            uint64_t completed=now_us();
+            unsigned area=reraster?(unsigned)(changed.right-changed.left)*(unsigned)(changed.bottom-changed.top):0u;
+            g->hero_timings->values[g->hero_timings->count++]=(HeroTiming){t1-t0,completed-t1,area,ov_q};
+        }""",
     )
     path.write_text(code, encoding="utf-8")
     return path

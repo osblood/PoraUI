@@ -1,6 +1,6 @@
 """Draw Blood's triangle plane in the browser.
 
-Blood 0.0.25 ships `tri_vs`/`tri_fs` in `ui.wgsl` and copies the triangle plane into
+Blood 0.0.28 ships `tri_vs`/`tri_fs` in `ui.wgsl` and copies the triangle plane into
 `frame.tris`, but the `ui.web` host's `render.js` never binds or draws it. Native hosts do,
 so a mesh such as a chart's area fill would show on the desktop and vanish on the web.
 These patches add the plane to both painters in the native order: quads, triangles,
@@ -68,23 +68,34 @@ def _gpu(src):
     )
     src = swap(
         src,
+        "      if (bandCount(layer.sCounts, layer.sTotal, b) > 0) return true",
+        """      if (bandCount(layer.sCounts, layer.sTotal, b) > 0) return true
+      if (bandCount(layer.tCounts, layer.tTotal, b) > 0) return true""",
+    )
+    src = swap(
+        src,
+        "    if (!layer.qTotal && !layer.sTotal && !(text && text.plan.max[layer.plane] >= 0)) continue",
+        "    if (!layer.qTotal && !layer.sTotal && !layer.tTotal && !(text && text.plan.max[layer.plane] >= 0)) continue",
+    )
+    src = swap(
+        src,
         "ovLayer.qTotal + ovLayer.sTotal > 0",
         "ovLayer.qTotal + ovLayer.sTotal + ovLayer.tTotal > 0",
     )
     src = swap(
         src,
-        "  const frost = await makeFrost(device, format)\n",
+        "  const frost = await makeFrost(device, linearFormat)\n",
         """  const triPipeline = await device.createRenderPipelineAsync({
     layout: 'auto',
     vertex: { module, entryPoint: 'tri_vs' },
-    fragment: { module, entryPoint: 'tri_fs', targets: [{ format, blend: { color: over, alpha: over } }] },
+    fragment: { module, entryPoint: 'tri_fs', targets: linearTargets },
   })
-  const frost = await makeFrost(device, format)
+  const frost = await makeFrost(device, linearFormat)
 """,
     )
     src = swap(
         src,
-        "\n  const prepare = (frame, width, height, scale) => {\n",
+        "\n  const prepare = (frame, width, height, scale, pxW, pxH) => {\n",
         """  let triCap = 0, triStorage = null, triStaging = new Uint8Array(0), triGroup = null
   const bindTris = () => device.createBindGroup({
     layout: triPipeline.getBindGroupLayout(0),
@@ -92,10 +103,11 @@ def _gpu(src):
       { binding: BINDING.uniforms, resource: { buffer: uniforms } },
       { binding: BINDING.clips, resource: { buffer: clips } },
       { binding: BINDING.triangles, resource: { buffer: triStorage } },
+      { binding: BINDING.targetPx, resource: { buffer: targetPx } },
     ],
   })
 
-  const prepare = (frame, width, height, scale) => {
+  const prepare = (frame, width, height, scale, pxW, pxH) => {
 """,
     )
     src = swap(

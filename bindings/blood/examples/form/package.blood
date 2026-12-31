@@ -1,6 +1,6 @@
 Package {
     name: "form"
-    version: "0.3.0"
+    version: "0.4.0"
     entry: "form.main"
     test_deps: [Dep { name: "poraui.scene" }]
     deps: [

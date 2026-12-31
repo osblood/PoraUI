@@ -17,6 +17,7 @@ import check_versions as cv
 class CheckVersionsTests(unittest.TestCase):
     def _clone_checked_files(self, dest: Path) -> None:
         rels = {
+            "bindings/blood/scripts/ci/setup.py",
             "bindings/blood/scripts/docs.py",
             "bindings/blood/scripts/installations.py",
             "bindings/blood/packages/poraui_bridge/host.blood",
@@ -56,10 +57,10 @@ class CheckVersionsTests(unittest.TestCase):
                 ),
                 encoding="utf-8",
             )
-            ci_yml = clone / ".github/workflows/ci.yml"
-            ci_yml.write_text(
-                ci_yml.read_text(encoding="utf-8").replace(
-                    "blood-bridge.git@v0.2.0", "blood-bridge.git@v0.0.1"
+            setup_py = clone / "bindings/blood/scripts/ci/setup.py"
+            setup_py.write_text(
+                setup_py.read_text(encoding="utf-8").replace(
+                    'BLOOD_BINDGEN = "0.2.1"', 'BLOOD_BINDGEN = "0.0.1"', 1
                 ),
                 encoding="utf-8",
             )

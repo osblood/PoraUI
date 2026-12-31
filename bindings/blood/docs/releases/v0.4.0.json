@@ -1,0 +1,185 @@
+{
+  "version": "0.4.0",
+  "previous": "v0.3.0",
+  "summary": "Upgrades PoraUI to Blood 0.0.28 and Porabuild/blood-bridge v0.2.1 (C-ABI v2), ports 24 of 25 Poracode production fixes across components, Lucide icons (245 → 368), headless capture, and a reusable gallery-free WebAssembly runtime with local frost and shadow punch-out (deferring only 009 semantic subroles on Blood 0.0.28), and aligns Windows D3D12 WARP and Linux Vulkan fast-path shaders with Blood 0.0.28 exterior-only shadows.",
+  "breaking": [
+    {
+      "scope": "Blood 0.0.28 toolchain & workspace grants",
+      "symbols": [],
+      "text": "Upgraded the pinned Blood toolchain from `0.0.25` to `0.0.28`, added `source: .Blood` to every root `Grant` in `workspace.blood` (required by Blood `0.0.27+`), and added direct `vt` and `ui.doc` package dependencies where referenced (`poraui.terminal`, `gallery`).",
+      "migration": "Install Blood `0.0.28`, update `workspace.blood` to `toolchain: \"0.0.28\"`, add `source: .Blood` to root `Grant` entries, declare direct `vt` / `ui.doc` dependencies where used, and run `blood pkg lock`."
+    },
+    {
+      "scope": "poraui.TextAreaState.range",
+      "symbols": [
+        "poraui.TextAreaState.range"
+      ],
+      "text": "Updated `poraui.TextAreaState.range` from removed `ui.FieldSelection` to `ui.doc.Selection` for Blood `0.0.26+` compatibility.",
+      "migration": "Replace `ui.FieldSelection` references with `ui.doc.Selection`."
+    },
+    {
+      "scope": "Blood 0.0.28 std.Storable bounds",
+      "symbols": [
+        "poraui.capture.command",
+        "poraui.capture.command_sized",
+        "poraui.capture.command_themed",
+        "poraui.checkbox_group",
+        "poraui.input",
+        "poraui.list_box",
+        "poraui.number_field",
+        "poraui.search_field",
+        "poraui.switch_group",
+        "poraui.table"
+      ],
+      "text": "Added `std.Storable` bounds on `Msg` (`checkbox_group`, `switch_group`, `input`, `search_field`, `list_box`, `table`, `number_field`) and `A` (`poraui.capture.command`, `command_sized`, `command_themed`) required by Blood `0.0.28`'s borrow/ownership checker.",
+      "migration": "Ensure generic message and app types passed to these functions satisfy `std.Storable`."
+    },
+    {
+      "scope": "poraui.bridge / poraui.studio_demo / Porabuild/blood-bridge v0.2.1 (C-ABI v2)",
+      "symbols": [],
+      "text": "Upgraded `Porabuild/blood-bridge` from `v0.1.2` to `v0.2.1` across `poraui.bridge` and `poraui.studio_demo` (C-ABI v1 23 exports → C-ABI v2 25 exports adding `blood_bridge_schema_fingerprint` and `blood_bridge_read_reply`, `now_ns` in `blood_bridge_dispatch_rpc`, `RPC_UNKNOWN_OP`/`RPC_BAD_REQUEST`/`RPC_NO_SESSION` sentinels, and 12-word `read_a11y` nodes), replacing Python `tools/blood-bindgen` with the prebuilt Blood-native `blood-bindgen` CLI (`blood/bindgen`) and generating `exports_gen.blood` via `--exports-out`. Downstream `blood-bridge` v0.2.x API breaks also apply (`BridgeError` variants, `BridgeHeader`/`A11yNode` fields, `Frame::popup_at` replacing `Frame::overlay_bounds`, and `read_reply` replacing `BridgeHost.copy_rpc_reply`). Patch `v0.2.1` also fixes dual-pass `TextMeasureCache` spring oscillation, `FLAG_IME_CANCEL` propagation, and split-view `bridge_edit` field-ID routing.",
+      "migration": "Pin `Porabuild/blood-bridge` at `tag: \"v0.2.1\"`, fetch the matching `poraui_bridge` cdylib with `python3 scripts/fetch_runtime.py --version 0.4.0`, pass `now_ns` to `BridgeTransport::dispatch_rpc` / `blood_bridge_dispatch_rpc`, handle the new `BridgeError` variants, use `Frame::popup_at` instead of `Frame::overlay_bounds`, and use `read_reply` instead of `BridgeHost.copy_rpc_reply`."
+    },
+    {
+      "scope": "poraui-rune PoraSurface v0.2.0 API",
+      "symbols": [],
+      "text": "Removed `PoraSurface::rpc_with_tx`, `PoraSurface::handle_pointer`, and `PoraSurface::last_clipboard_write` following `blood-bridge-rune` `v0.2.0`, and updated `blood_bridge_rune::attach_bridge_input` to take `key: &str` as its second argument.",
+      "migration": "Use `PoraSurface::with_session` / `commit_with_tx` instead of `rpc_with_tx`, `dispatch_input` instead of `handle_pointer`, `take_clipboard` (for `tx: None` calls; `Some(tx)` calls auto-sync to `tx.copy(...)`) instead of `last_clipboard_write`, and pass a stable `key` to `blood_bridge_rune::attach_bridge_input`."
+    },
+    {
+      "scope": "poraui.theme.IconName",
+      "symbols": [
+        "poraui.theme.IconName",
+        "poraui.theme.ICON_COUNT",
+        "poraui.theme.LUCIDE_VERSION"
+      ],
+      "text": "Expanded `poraui.theme.IconName` from `245` to `368` embedded Lucide symbols (`poraui.theme.ICON_COUNT = 368`, `poraui.theme.LUCIDE_VERSION = \"1.31.0+1.94.0\"`) by adding 123 Lucide `1.94.0` control icons (alphabetical enum order shifted numeric indices).",
+      "migration": "Update exhaustive `match` expressions over `poraui.theme.IconName` to cover the new variants (or include a wildcard arm), and key icons by variant name or `poraui.theme.IconName.parse` rather than hardcoded numeric indices."
+    },
+    {
+      "scope": "Icon & tooltip trailing defaulted parameters",
+      "symbols": [
+        "poraui.paint_icon",
+        "poraui.paint_icon_rotated",
+        "poraui.pora_icon",
+        "poraui.pora_icon_rotated",
+        "poraui.raster_icon",
+        "poraui.tooltip"
+      ],
+      "text": "Added trailing defaulted parameters to `poraui.paint_icon`, `poraui.paint_icon_rotated`, `poraui.pora_icon`, `poraui.pora_icon_rotated`, and `poraui.raster_icon` (`stroke_width`, `tile`, `ground`, `degrees`) and to `poraui.tooltip` (`metrics: poraui.TooltipMetrics`).",
+      "migration": "Existing direct call sites remain source-compatible without edits; update any function-pointer type annotations or wrapper signatures referencing these functions to include the new trailing parameters."
+    }
+  ],
+  "new": [
+    {
+      "scope": "Range Slider",
+      "symbols": [],
+      "text": "Select an interval with two independently draggable thumbs, keyboard navigation, RTL support and a configurable minimum distance. Originally contributed by @FarazGolshahii in [#7](https://github.com/Porabuild/PoraUI/pull/7)."
+    },
+    {
+      "scope": "Generated C-ABI v2 exports & poraui-rune / poraui-gpui v0.2.0 capabilities",
+      "symbols": [],
+      "text": "Added `module` blocks to `studio_demo_schema.json` and `poraui_widgets_schema.json`, generating `exports_gen.blood` via `blood-bindgen --exports-out`, verifying `SCHEMA_FINGERPRINT` in `verify_bridge_protocol`, and exposing `with_session`, `reload`, `restart`, `is_lost`, `HotReload`, `BackgroundCall`, `A11yAction`/`A11yNode`/`A11yRole`, `check_schema`, and `SCHEMA_FINGERPRINT` across `poraui-rune` and `poraui-gpui`."
+    },
+    {
+      "scope": "Component sizing, panel geometry, content surfaces & overlays",
+      "symbols": [
+        "poraui.Button",
+        "poraui.Choice",
+        "poraui.Input",
+        "poraui.Panel",
+        "poraui.Popover",
+        "poraui.DisabledButtonPaint",
+        "poraui.DisclosureNames",
+        "poraui.InlineAlert",
+        "poraui.inline_alert",
+        "poraui.EmptyLayout",
+        "poraui.empty_state_with_frame",
+        "poraui.text_area_with_hint",
+        "poraui.text_area_with_events",
+        "poraui.combo_box_named",
+        "poraui.TooltipMetrics",
+        "poraui.action_toast"
+      ],
+      "text": "Added defaulted sizing, layout, and overlay controls: `min_height` on `poraui.Button`/`poraui.Choice`/`poraui.Input` and `track_height` on `poraui.Choice`; `icon_gap`, `icon_size`, `inset`, and `poraui.DisabledButtonPaint` on `poraui.Button`; `display_scrim`, `fixed_height`, `full_viewport`, safe-area insets, `custom_header`, `header_gap`, and `elevation` on `poraui.Panel`; `elevation` and `viewport_inset` on `poraui.Popover` plus `poraui.TooltipMetrics`; `poraui.InlineAlert` / `poraui.inline_alert`, `poraui.EmptyLayout` / `poraui.empty_state_with_frame`, `poraui.text_area_with_hint`, `poraui.text_area_with_events`, `poraui.DisclosureNames` / `poraui.combo_box_named`, and `poraui.action_toast`."
+    },
+    {
+      "scope": "Icons & headless capture APIs",
+      "symbols": [
+        "poraui.IconTile",
+        "poraui.capture.Face",
+        "poraui.capture.Options.faces",
+        "poraui.capture.ReadbackEncoding",
+        "poraui.capture.readback_encoding",
+        "poraui.capture.to_straight_rgba"
+      ],
+      "text": "Added smooth quadratic SVG path compilation (`T`/`t`) in `bindings/blood/scripts/sync_lucide.py`, pre-rasterized `poraui.IconTile` texture reuse and single-pass `ground` icon opacity, programmatic capture font registration (`poraui.capture.Face` and `poraui.capture.Options.faces`), and explicit readback conversion (`poraui.capture.ReadbackEncoding`, `poraui.capture.readback_encoding`, `poraui.capture.to_straight_rgba`)."
+    },
+    {
+      "scope": "Reusable WebAssembly runtime, text atlas & local frost",
+      "symbols": [],
+      "text": "Split `bindings/blood/scripts/build_wasm.py` into a reusable, gallery-free runtime (`bindings/blood/scripts/wasm_runtime.py` and `bindings/blood/scripts/wasm_render.py`) with opt-in gallery hooks; added `Intl.Segmenter` grapheme paragraph wrapping and `trimCap` baseline snapping, `withFonts`/`cssFont`/`fontGeneration` and `letterSpacing`/`tabularDigits` retained text atlas invalidation, `displayScrim` alpha preservation, `syncLocalFrost` (`--blood-local-frost`), and translucent frosted-panel interior shadow punch-out (`frostPunchPipeline` on WebGPU and `destination-out` on Canvas 2D)."
+    }
+  ],
+  "changed": [
+    {
+      "scope": "Blood 0.0.28 native & WebAssembly host adapters",
+      "symbols": [],
+      "text": "Updated `build_wasm.py` and `wasm_triangles.py` for `ui.web` `0.0.28` (`callExport` trap retirement, offscreen `linearFormat` + `presentPipeline` resolve with `encodePass`/`encodeLayers` and `BINDING.targetPx`, `onUserFocus` focus-mode sync, and upstream gradient-stop decoding) and updated Linux/Windows C and shader adapters for `UiImeBuf` (`s->ime_preedit.len`, `PORAUI_MAX_VALUE_EDIT_CAP = 1024u`), `frag_pt(in.pos.xy)`, and `d3d12_win.c` anchors."
+    },
+    {
+      "scope": "poraui.button / poraui.close_button",
+      "symbols": [
+        "poraui.button",
+        "poraui.close_button"
+      ],
+      "text": "Borrowed accessible button names as `view str` inside `button_with_target` and `poraui.close_button`, eliminating per-frame heap clones on long button labels."
+    }
+  ],
+  "fixed": [
+    {
+      "scope": "poraui.terminal",
+      "symbols": [
+        "poraui.terminal.palette"
+      ],
+      "text": "Migrated `poraui.terminal.palette` from removed `ui.terminal.Srgb` to `vt.Rgb`."
+    },
+    {
+      "scope": "bindings/blood/scripts/build_wasm.py",
+      "symbols": [],
+      "text": "Scoped `window` keydown forwarding of `ArrowDown`/`ArrowUp`/`Enter` to inputs inside `#surface` so host-page controls outside an embedded container are not hijacked, and preserved `fromTab` text selection when `trapModalTab` cycles focus inside modals."
+    },
+    {
+      "scope": "bindings/blood/scripts/release_notes.py",
+      "symbols": [],
+      "text": "Normalized Blood `0.0.28`'s newly namespace-qualified `pub fn`/`pub const` map signatures during `diff_api` comparisons so unchanged declarations are not reported as breaking."
+    },
+    {
+      "scope": "poraui.table / poraui.list_box",
+      "symbols": [
+        "poraui.table",
+        "poraui.list_box"
+      ],
+      "text": "Fixed `#31` where hovering one `poraui.table` row highlighted every row simultaneously: scoped `inherit_hover` to non-table rows (`!is_table`), moved focused table row styling onto the clickable `stack_ix` node beneath `inset_focus_ring`, and omitted hover/press backgrounds on non-selectable (`SelectionMode.None`) rows."
+    },
+    {
+      "scope": "poraui.input",
+      "symbols": [
+        "poraui.input"
+      ],
+      "text": "Switched clearable `poraui.input` frame transitions to `.Snap` so field bounds and trailing clear-button padding update atomically on the first empty frame."
+    },
+    {
+      "scope": "poraui.capture",
+      "symbols": [
+        "poraui.capture.to_straight_rgba"
+      ],
+      "text": "Unpremultiplied translucent `BGRA8Unorm_sRGB` GPU readbacks in linear space before PNG encoding via `poraui.capture.to_straight_rgba` while keeping opaque pixels bit-for-bit identical."
+    },
+    {
+      "scope": "Windows D3D12 & Linux Vulkan fast-path shaders",
+      "symbols": [],
+      "text": "Aligned `bindings/blood/scripts/windows/{panel.hlsl,solid_vertex.hlsl,solid_fragment.hlsl}` and `bindings/blood/scripts/linux/{solid_vertex.wgsl,solid_fragment.wgsl}` with Blood `0.0.28`'s exterior-only shadow contract (`fill_cov < 1.0`, `(1.0 - coverage)`), fixing the `overlays` opacity-fade replay regression (`102/180` Windows D3D12 WARP and `78/180` Linux Vulkan frames)."
+    }
+  ]
+}

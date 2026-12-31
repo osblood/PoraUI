@@ -1877,7 +1877,7 @@ impl AlertProps {
 /// Status alert with an optional, explicitly named dismissal action.
 ///
 /// Generated from Blood `poraui.alert` (`packages/components/display/status.blood`).
-/// Blood signature: `pub fn alert<Msg>(mut v: ui.View<Msg>, key: str, t: poraui.theme.Theme, spec: Alert, move dismiss: Option<Msg>)`
+/// Blood signature: `pub fn poraui.alert<Msg>(mut v: ui.View<Msg>, key: str, t: poraui.theme.Theme, spec: Alert, move dismiss: Option<Msg>)`
 #[must_use]
 #[derive(Clone, Debug, PartialEq)]
 pub struct AlertBuilder {
@@ -2034,7 +2034,7 @@ impl AvatarProps {
 /// Render an image, initials or a user glyph, retaining the full name for accessibility.
 ///
 /// Generated from Blood `poraui.avatar` (`packages/components/display/status.blood`).
-/// Blood signature: `pub fn avatar<Msg>(mut v: ui.View<Msg>, key: str, name: str, t: poraui.theme.Theme, spec: Avatar)`
+/// Blood signature: `pub fn poraui.avatar<Msg>(mut v: ui.View<Msg>, key: str, name: str, t: poraui.theme.Theme, spec: Avatar)`
 #[must_use]
 #[derive(Clone, Debug, PartialEq)]
 pub struct AvatarBuilder {
@@ -2196,7 +2196,7 @@ impl CardProps {
 /// Compose a surface with named header, body and footer groups.
 ///
 /// Generated from Blood `poraui.card` (`packages/components/display/card.blood`).
-/// Blood signature: `pub fn card<Msg>(mut v: ui.View<Msg>, key: str, t: poraui.theme.Theme, spec: Card, body: (mut ui.View<Msg>) -> ())`
+/// Blood signature: `pub fn poraui.card<Msg>(mut v: ui.View<Msg>, key: str, t: poraui.theme.Theme, spec: Card, body: (mut ui.View<Msg>) -> ())`
 #[must_use]
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct CardBuilder {
@@ -2360,7 +2360,7 @@ impl EmptyStateProps {
 /// Centered placeholder for empty lists, searches and views with optional action slots.
 ///
 /// Generated from Blood `poraui.empty_state` (`packages/components/display/status.blood`).
-/// Blood signature: `pub fn empty_state<Msg>(mut v: ui.View<Msg>, key: str, t: poraui.theme.Theme, spec: EmptyState, actions: (mut ui.View<Msg>) -> ())`
+/// Blood signature: `pub fn poraui.empty_state<Msg>(mut v: ui.View<Msg>, key: str, t: poraui.theme.Theme, spec: EmptyState, actions: (mut ui.View<Msg>) -> ())`
 #[must_use]
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct EmptyStateBuilder {
@@ -2514,7 +2514,7 @@ impl PoraIconProps {
 /// Emit a square Lucide glyph.
 ///
 /// Generated from Blood `poraui.pora_icon` (`packages/components/display/icon.blood`).
-/// Blood signature: `pub fn pora_icon<Msg>(mut v: ui.View<Msg>, key: str, name: poraui.theme.IconName, size: f32, tint: poraui.core.RgbaColor, label: str)`
+/// Blood signature: `pub fn poraui.pora_icon<Msg>(mut v: ui.View<Msg>, key: str, name: poraui.theme.IconName, size: f32, tint: poraui.core.RgbaColor, label: str, stroke_width: f32 = 2.0, tile: Option<IconTile> = .None, ground: Option<poraui.core.RgbaColor> = .None)`
 #[must_use]
 #[derive(Clone, Debug, PartialEq)]
 pub struct PoraIconBuilder {
@@ -2681,7 +2681,7 @@ impl ProgressCircleProps {
 /// Progress arc using a normalized fraction and a retargetable spring.
 ///
 /// Generated from Blood `poraui.progress_circle` (`packages/components/display/progress.blood`).
-/// Blood signature: `pub fn progress_circle<Msg>(mut v: ui.View<Msg>, key: str, label: str, value: f32, t: poraui.theme.Theme, spec: ProgressCircle)`
+/// Blood signature: `pub fn poraui.progress_circle<Msg>(mut v: ui.View<Msg>, key: str, label: str, value: f32, t: poraui.theme.Theme, spec: ProgressCircle)`
 #[must_use]
 #[derive(Clone, Debug, PartialEq)]
 pub struct ProgressCircleBuilder {
@@ -2843,7 +2843,7 @@ impl ScrollShadowProps {
 /// Scrollable body with a stationary, noninteractive bottom gradient edge.
 ///
 /// Generated from Blood `poraui.scroll_shadow` (`packages/components/display/status.blood`).
-/// Blood signature: `pub fn scroll_shadow<Msg>(mut v: ui.View<Msg>, key: str, t: poraui.theme.Theme, size: ui.Size, fade: f32, body: (mut ui.View<Msg>) -> ())`
+/// Blood signature: `pub fn poraui.scroll_shadow<Msg>(mut v: ui.View<Msg>, key: str, t: poraui.theme.Theme, size: ui.Size, fade: f32, body: (mut ui.View<Msg>) -> ())`
 #[must_use]
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct ScrollShadowBuilder {
@@ -2957,7 +2957,7 @@ impl SeparatorProps {
 /// A horizontal or vertical hairline within the supplied parent.
 ///
 /// Generated from Blood `poraui.separator` (`packages/components/display/status.blood`).
-/// Blood signature: `pub fn separator<Msg>(mut v: ui.View<Msg>, key: str, direction: poraui.core.Orientation, t: poraui.theme.Theme)`
+/// Blood signature: `pub fn poraui.separator<Msg>(mut v: ui.View<Msg>, key: str, direction: poraui.core.Orientation, t: poraui.theme.Theme)`
 #[must_use]
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct SeparatorBuilder {
@@ -3073,7 +3073,7 @@ impl SkeletonProps {
 /// Pulsing placeholder.
 ///
 /// Generated from Blood `poraui.skeleton` (`packages/components/display/progress.blood`).
-/// Blood signature: `pub fn skeleton<Msg>(mut v: ui.View<Msg>, key: str, t: poraui.theme.Theme, width: f32, height: f32)`
+/// Blood signature: `pub fn poraui.skeleton<Msg>(mut v: ui.View<Msg>, key: str, t: poraui.theme.Theme, width: f32, height: f32)`
 #[must_use]
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct SkeletonBuilder {
@@ -3198,7 +3198,7 @@ impl SpinnerProps {
 /// Indeterminate activity indicator.
 ///
 /// Generated from Blood `poraui.spinner` (`packages/components/display/progress.blood`).
-/// Blood signature: `pub fn spinner<Msg>(mut v: ui.View<Msg>, key: str, label: str, t: poraui.theme.Theme, color: poraui.core.Color, size: f32)`
+/// Blood signature: `pub fn poraui.spinner<Msg>(mut v: ui.View<Msg>, key: str, label: str, t: poraui.theme.Theme, color: poraui.core.Color, size: f32)`
 #[must_use]
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct SpinnerBuilder {
@@ -3337,7 +3337,7 @@ impl SurfaceProps {
 /// A themed fill that preserves the caller's borders, shadows, clipping and layout.
 ///
 /// Generated from Blood `poraui.surface` (`packages/components/display/card.blood`).
-/// Blood signature: `pub fn surface<Msg>(mut v: ui.View<Msg>, key: str, t: poraui.theme.Theme, level: Surface, layout: ui.Box, body: (mut ui.View<Msg>) -> ())`
+/// Blood signature: `pub fn poraui.surface<Msg>(mut v: ui.View<Msg>, key: str, t: poraui.theme.Theme, level: Surface, layout: ui.Box, body: (mut ui.View<Msg>) -> ())`
 #[must_use]
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct SurfaceBuilder {
@@ -3506,7 +3506,7 @@ impl TableProps {
 /// Render column headers and virtualized rows.
 ///
 /// Generated from Blood `poraui.table` (`packages/components/display/table.blood`).
-/// Blood signature: `pub fn table<Msg: std.Clone>(mut v: ui.View<Msg>, key: str, c: Collection, columns: [TableColumn], t: poraui.theme.Theme, spec: ListBox, send: (ListEvent) -> Msg)`
+/// Blood signature: `pub fn poraui.table<Msg: std.Clone + std.Storable>(mut v: ui.View<Msg>, key: str, c: Collection, columns: [TableColumn], t: poraui.theme.Theme, spec: ListBox, send: (ListEvent) -> Msg)`
 #[must_use]
 #[derive(Clone, Debug, PartialEq)]
 pub struct TableBuilder {
@@ -3674,7 +3674,7 @@ impl TypographyProps {
 /// Compose a semantic heading, body copy, secondary text and an inline code expression.
 ///
 /// Generated from Blood `poraui.typography` (`packages/components/display/typography.blood`).
-/// Blood signature: `pub fn typography<Msg>(mut v: ui.View<Msg>, key: str, t: poraui.theme.Theme, spec: Typography)`
+/// Blood signature: `pub fn poraui.typography<Msg>(mut v: ui.View<Msg>, key: str, t: poraui.theme.Theme, spec: Typography)`
 #[must_use]
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct TypographyBuilder {
@@ -3812,7 +3812,7 @@ impl TextProps {
 /// Emit a native text label, wrapping to the requested width.
 ///
 /// Generated from Blood `poraui.text` (`packages/components/display/typography.blood`).
-/// Blood signature: `pub fn text<Msg>(mut v: ui.View<Msg>, key: str, value: str, t: poraui.theme.Theme, spec: Text)`
+/// Blood signature: `pub fn poraui.text<Msg>(mut v: ui.View<Msg>, key: str, value: str, t: poraui.theme.Theme, spec: Text)`
 #[must_use]
 #[derive(Clone, Debug, PartialEq)]
 pub struct TextBuilder {
@@ -3946,7 +3946,7 @@ impl HeadingProps {
 /// A heading tagged for native accessibility.
 ///
 /// Generated from Blood `poraui.heading` (`packages/components/display/typography.blood`).
-/// Blood signature: `pub fn heading<Msg>(mut v: ui.View<Msg>, key: str, value: str, t: poraui.theme.Theme, level: Heading)`
+/// Blood signature: `pub fn poraui.heading<Msg>(mut v: ui.View<Msg>, key: str, value: str, t: poraui.theme.Theme, level: Heading)`
 #[must_use]
 #[derive(Clone, Debug, PartialEq)]
 pub struct HeadingBuilder {
@@ -4058,7 +4058,7 @@ impl CodeProps {
 /// Inline code using the platform monospace face and neutral background.
 ///
 /// Generated from Blood `poraui.code` (`packages/components/display/typography.blood`).
-/// Blood signature: `pub fn code<Msg>(mut v: ui.View<Msg>, key: str, value: str, t: poraui.theme.Theme)`
+/// Blood signature: `pub fn poraui.code<Msg>(mut v: ui.View<Msg>, key: str, value: str, t: poraui.theme.Theme)`
 #[must_use]
 #[derive(Clone, Debug, PartialEq)]
 pub struct CodeBuilder {
@@ -4182,7 +4182,7 @@ impl AccordionProps {
 /// A set of disclosures.
 ///
 /// Generated from Blood `poraui.accordion` (`packages/components/buttons/disclosure.blood`).
-/// Blood signature: `pub fn accordion<Msg: std.Storable>(mut v: ui.View<Msg>, key: str, items: [Item], expanded: poraui.core.SelectedKeys, t: poraui.theme.Theme, spec: Disclosure, send: (u64) -> Msg)`
+/// Blood signature: `pub fn poraui.accordion<Msg: std.Storable>(mut v: ui.View<Msg>, key: str, items: [Item], expanded: poraui.core.SelectedKeys, t: poraui.theme.Theme, spec: Disclosure, send: (u64) -> Msg)`
 #[must_use]
 #[derive(Clone, Debug, PartialEq)]
 pub struct AccordionBuilder {
@@ -4312,7 +4312,7 @@ impl BadgeProps {
 /// A count or status dot attached to the top trailing corner of a child.
 ///
 /// Generated from Blood `poraui.badge` (`packages/components/buttons/chip.blood`).
-/// Blood signature: `pub fn badge<Msg>(mut v: ui.View<Msg>, key: str, value: str, t: poraui.theme.Theme, color: poraui.core.Color, body: (mut ui.View<Msg>) -> ())`
+/// Blood signature: `pub fn poraui.badge<Msg>(mut v: ui.View<Msg>, key: str, value: str, t: poraui.theme.Theme, color: poraui.core.Color, body: (mut ui.View<Msg>) -> ())`
 #[must_use]
 #[derive(Clone, Debug, PartialEq)]
 pub struct BadgeBuilder {
@@ -4424,7 +4424,7 @@ impl BreadcrumbsProps {
 /// Current breadcrumb is inert.
 ///
 /// Generated from Blood `poraui.breadcrumbs` (`packages/components/buttons/actions.blood`).
-/// Blood signature: `pub fn breadcrumbs<Msg: std.Storable>(mut v: ui.View<Msg>, key: str, items: [Item], t: poraui.theme.Theme, send: (u64) -> Msg)`
+/// Blood signature: `pub fn poraui.breadcrumbs<Msg: std.Storable>(mut v: ui.View<Msg>, key: str, items: [Item], t: poraui.theme.Theme, send: (u64) -> Msg)`
 #[must_use]
 #[derive(Clone, Debug, PartialEq)]
 pub struct BreadcrumbsBuilder {
@@ -4582,7 +4582,7 @@ impl ButtonProps {
 /// Emit a labelled action.
 ///
 /// Generated from Blood `poraui.button` (`packages/components/buttons/button.blood`).
-/// Blood signature: `pub fn button<Msg>(mut v: ui.View<Msg>, key: str, label: str, t: poraui.theme.Theme, spec: Button, move press: Msg)`
+/// Blood signature: `pub fn poraui.button<Msg>(mut v: ui.View<Msg>, key: str, label: str, t: poraui.theme.Theme, spec: Button, move press: Msg)`
 #[must_use]
 #[derive(Clone, Debug, PartialEq)]
 pub struct ButtonBuilder {
@@ -4733,7 +4733,7 @@ impl ButtonGroupProps {
 /// A horizontal or vertical group of related actions.
 ///
 /// Generated from Blood `poraui.button_group` (`packages/components/buttons/button.blood`).
-/// Blood signature: `pub fn button_group<Msg>(mut v: ui.View<Msg>, key: str, direction: poraui.core.Orientation, body: (mut ui.View<Msg>) -> ())`
+/// Blood signature: `pub fn poraui.button_group<Msg>(mut v: ui.View<Msg>, key: str, direction: poraui.core.Orientation, body: (mut ui.View<Msg>) -> ())`
 #[must_use]
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct ButtonGroupBuilder {
@@ -4872,7 +4872,7 @@ impl ChipProps {
 /// Emit a compact status or category label.
 ///
 /// Generated from Blood `poraui.chip` (`packages/components/buttons/chip.blood`).
-/// Blood signature: `pub fn chip<Msg>(mut v: ui.View<Msg>, key: str, label: str, t: poraui.theme.Theme, spec: Chip)`
+/// Blood signature: `pub fn poraui.chip<Msg>(mut v: ui.View<Msg>, key: str, label: str, t: poraui.theme.Theme, spec: Chip)`
 #[must_use]
 #[derive(Clone, Debug, PartialEq)]
 pub struct ChipBuilder {
@@ -5012,7 +5012,7 @@ impl CloseButtonProps {
 /// Named close action with a Lucide X and a compact 24x24 circular target.
 ///
 /// Generated from Blood `poraui.close_button` (`packages/components/buttons/button.blood`).
-/// Blood signature: `pub fn close_button<Msg>(mut v: ui.View<Msg>, key: str, label: str, t: poraui.theme.Theme, move press: Msg)`
+/// Blood signature: `pub fn poraui.close_button<Msg>(mut v: ui.View<Msg>, key: str, label: str, t: poraui.theme.Theme, move press: Msg)`
 #[must_use]
 #[derive(Clone, Debug, PartialEq)]
 pub struct CloseButtonBuilder {
@@ -5128,7 +5128,7 @@ impl DisclosureProps {
 /// Toggle an accessible body with a pill trigger matching PoraUI and a spring-sized viewport.
 ///
 /// Generated from Blood `poraui.disclosure` (`packages/components/buttons/disclosure.blood`).
-/// Blood signature: `pub fn disclosure<Msg>(mut v: ui.View<Msg>, key: str, title: str, expanded: bool, t: poraui.theme.Theme, spec: Disclosure, move toggle: Msg, body: (mut ui.View<Msg>) -> ())`
+/// Blood signature: `pub fn poraui.disclosure<Msg>(mut v: ui.View<Msg>, key: str, title: str, expanded: bool, t: poraui.theme.Theme, spec: Disclosure, move toggle: Msg, body: (mut ui.View<Msg>) -> ())`
 #[must_use]
 #[derive(Clone, Debug, PartialEq)]
 pub struct DisclosureBuilder {
@@ -5289,7 +5289,7 @@ impl DisclosureGroupProps {
 /// Coordinated group of disclosures matching PoraUI DisclosureGroup.
 ///
 /// Generated from Blood `poraui.disclosure_group` (`packages/components/buttons/disclosure.blood`).
-/// Blood signature: `pub fn disclosure_group<Msg: std.Storable>( mut v: ui.View<Msg>, key: str, items: [Item], expanded: poraui.core.SelectedKeys, t: poraui.theme.Theme, spec: DisclosureGroup, send: (DisclosureGroupEvent) -> Msg, )`
+/// Blood signature: `pub fn poraui.disclosure_group<Msg: std.Storable>( mut v: ui.View<Msg>, key: str, items: [Item], expanded: poraui.core.SelectedKeys, t: poraui.theme.Theme, spec: DisclosureGroup, send: (DisclosureGroupEvent) -> Msg, )`
 #[must_use]
 #[derive(Clone, Debug, PartialEq)]
 pub struct DisclosureGroupBuilder {
@@ -5417,7 +5417,7 @@ impl KbdProps {
 /// A compact keyboard shortcut, with one accessible label for the whole chord.
 ///
 /// Generated from Blood `poraui.kbd` (`packages/components/buttons/actions.blood`).
-/// Blood signature: `pub fn kbd<Msg>(mut v: ui.View<Msg>, key: str, chord: str, t: poraui.theme.Theme)`
+/// Blood signature: `pub fn poraui.kbd<Msg>(mut v: ui.View<Msg>, key: str, chord: str, t: poraui.theme.Theme)`
 #[must_use]
 #[derive(Clone, Debug, PartialEq)]
 pub struct KbdBuilder {
@@ -5543,7 +5543,7 @@ impl LinkProps {
 /// Inline link.
 ///
 /// Generated from Blood `poraui.link` (`packages/components/buttons/actions.blood`).
-/// Blood signature: `pub fn link<Msg>(mut v: ui.View<Msg>, key: str, label: str, color: poraui.core.Color, disabled: bool, t: poraui.theme.Theme, move open: Msg)`
+/// Blood signature: `pub fn poraui.link<Msg>(mut v: ui.View<Msg>, key: str, label: str, color: poraui.core.Color, disabled: bool, t: poraui.theme.Theme, move open: Msg)`
 #[must_use]
 #[derive(Clone, Debug, PartialEq)]
 pub struct LinkBuilder {
@@ -5663,7 +5663,7 @@ impl PaginationProps {
 /// Compact bounded pagination.
 ///
 /// Generated from Blood `poraui.pagination` (`packages/components/buttons/actions.blood`).
-/// Blood signature: `pub fn pagination<Msg: std.Storable>(mut v: ui.View<Msg>, key: str, page: u64, total: u64, t: poraui.theme.Theme, send: (u64) -> Msg)`
+/// Blood signature: `pub fn poraui.pagination<Msg: std.Storable>(mut v: ui.View<Msg>, key: str, page: u64, total: u64, t: poraui.theme.Theme, send: (u64) -> Msg)`
 #[must_use]
 #[derive(Clone, Debug, PartialEq)]
 pub struct PaginationBuilder {
@@ -5801,7 +5801,7 @@ impl TabsProps {
 /// Roving tab strip.
 ///
 /// Generated from Blood `poraui.tabs` (`packages/components/buttons/navigation.blood`).
-/// Blood signature: `pub fn tabs<Msg>(mut v: ui.View<Msg>, key: str, items: [Item], active: u64, t: poraui.theme.Theme, spec: Tabs, send: (Navigation) -> Msg)`
+/// Blood signature: `pub fn poraui.tabs<Msg>(mut v: ui.View<Msg>, key: str, items: [Item], active: u64, t: poraui.theme.Theme, spec: Tabs, send: (Navigation) -> Msg)`
 #[must_use]
 #[derive(Clone, Debug, PartialEq)]
 pub struct TabsBuilder {
@@ -5944,7 +5944,7 @@ impl TagGroupProps {
 /// A row of selectable tags keyed by stable item IDs.
 ///
 /// Generated from Blood `poraui.tag_group` (`packages/components/buttons/actions.blood`).
-/// Blood signature: `pub fn tag_group<Msg: std.Storable>(mut v: ui.View<Msg>, key: str, items: [Item], selected: poraui.core.SelectedKeys, t: poraui.theme.Theme, send: (u64) -> Msg)`
+/// Blood signature: `pub fn poraui.tag_group<Msg: std.Storable>(mut v: ui.View<Msg>, key: str, items: [Item], selected: poraui.core.SelectedKeys, t: poraui.theme.Theme, send: (u64) -> Msg)`
 #[must_use]
 #[derive(Clone, Debug, PartialEq)]
 pub struct TagGroupBuilder {
@@ -6092,7 +6092,7 @@ impl ToggleButtonProps {
 /// Pressable state with native selection semantics and a semantic tint.
 ///
 /// Generated from Blood `poraui.toggle_button` (`packages/components/buttons/actions.blood`).
-/// Blood signature: `pub fn toggle_button<Msg>(mut v: ui.View<Msg>, key: str, label: str, selected: bool, t: poraui.theme.Theme, spec: Button, move toggle: Msg)`
+/// Blood signature: `pub fn poraui.toggle_button<Msg>(mut v: ui.View<Msg>, key: str, label: str, selected: bool, t: poraui.theme.Theme, spec: Button, move toggle: Msg)`
 #[must_use]
 #[derive(Clone, Debug, PartialEq)]
 pub struct ToggleButtonBuilder {
@@ -6273,7 +6273,7 @@ impl ToggleButtonGroupProps {
 /// Coordinated single- or multiple-selection toggle button group matching PoraUI ToggleButtonGroup.
 ///
 /// Generated from Blood `poraui.toggle_button_group` (`packages/components/buttons/actions.blood`).
-/// Blood signature: `pub fn toggle_button_group<Msg: std.Storable>( mut v: ui.View<Msg>, key: str, items: [Item], selected: poraui.core.SelectedKeys, t: poraui.theme.Theme, spec: ToggleButtonGroup, send: (ToggleGroupEvent) -> Msg, )`
+/// Blood signature: `pub fn poraui.toggle_button_group<Msg: std.Storable>( mut v: ui.View<Msg>, key: str, items: [Item], selected: poraui.core.SelectedKeys, t: poraui.theme.Theme, spec: ToggleButtonGroup, send: (ToggleGroupEvent) -> Msg, )`
 #[must_use]
 #[derive(Clone, Debug, PartialEq)]
 pub struct ToggleButtonGroupBuilder {
@@ -6419,7 +6419,7 @@ impl ToolbarProps {
 /// A labelled toolbar region for related commands.
 ///
 /// Generated from Blood `poraui.toolbar` (`packages/components/buttons/actions.blood`).
-/// Blood signature: `pub fn toolbar<Msg>(mut v: ui.View<Msg>, key: str, name: str, t: poraui.theme.Theme, body: (mut ui.View<Msg>) -> ())`
+/// Blood signature: `pub fn poraui.toolbar<Msg>(mut v: ui.View<Msg>, key: str, name: str, t: poraui.theme.Theme, body: (mut ui.View<Msg>) -> ())`
 #[must_use]
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct ToolbarBuilder {
@@ -6563,7 +6563,7 @@ impl CheckboxProps {
 /// Controlled checkbox with a separately announced mixed state.
 ///
 /// Generated from Blood `poraui.checkbox` (`packages/components/forms/choice.blood`).
-/// Blood signature: `pub fn checkbox<Msg>(mut v: ui.View<Msg>, key: str, label: str, checked: bool, t: poraui.theme.Theme, spec: Choice, move change: Msg)`
+/// Blood signature: `pub fn poraui.checkbox<Msg>(mut v: ui.View<Msg>, key: str, label: str, checked: bool, t: poraui.theme.Theme, spec: Choice, move change: Msg)`
 #[must_use]
 #[derive(Clone, Debug, PartialEq)]
 pub struct CheckboxBuilder {
@@ -6729,7 +6729,7 @@ impl CheckboxGroupProps {
 /// Multi-select checkboxes using stable-key membership, including disabled options.
 ///
 /// Generated from Blood `poraui.checkbox_group` (`packages/components/forms/choice.blood`).
-/// Blood signature: `pub fn checkbox_group<Msg>(mut v: ui.View<Msg>, key: str, items: [Item], selected: poraui.core.SelectedKeys, t: poraui.theme.Theme, spec: Choice, send: (u64) -> Msg)`
+/// Blood signature: `pub fn poraui.checkbox_group<Msg: std.Storable>(mut v: ui.View<Msg>, key: str, items: [Item], selected: poraui.core.SelectedKeys, t: poraui.theme.Theme, spec: Choice, send: (u64) -> Msg)`
 #[must_use]
 #[derive(Clone, Debug, PartialEq)]
 pub struct CheckboxGroupBuilder {
@@ -6858,7 +6858,7 @@ impl FieldProps {
 /// Wrap a field with its name, required state and a scoped control body.
 ///
 /// Generated from Blood `poraui.field` (`packages/components/forms/field.blood`).
-/// Blood signature: `pub fn field<Msg>(mut v: ui.View<Msg>, key: str, title: str, required: bool, t: poraui.theme.Theme, body: (mut ui.View<Msg>) -> ())`
+/// Blood signature: `pub fn poraui.field<Msg>(mut v: ui.View<Msg>, key: str, title: str, required: bool, t: poraui.theme.Theme, body: (mut ui.View<Msg>) -> ())`
 #[must_use]
 #[derive(Clone, Debug, PartialEq)]
 pub struct FieldBuilder {
@@ -6970,7 +6970,7 @@ impl FieldsetProps {
 /// Compose a labelled region of related fields.
 ///
 /// Generated from Blood `poraui.fieldset` (`packages/components/forms/field.blood`).
-/// Blood signature: `pub fn fieldset<Msg>(mut v: ui.View<Msg>, key: str, legend: str, t: poraui.theme.Theme, body: (mut ui.View<Msg>) -> ())`
+/// Blood signature: `pub fn poraui.fieldset<Msg>(mut v: ui.View<Msg>, key: str, legend: str, t: poraui.theme.Theme, body: (mut ui.View<Msg>) -> ())`
 #[must_use]
 #[derive(Clone, Debug, PartialEq)]
 pub struct FieldsetBuilder {
@@ -7084,7 +7084,7 @@ impl FormProps {
 /// A named form with a local submit action.
 ///
 /// Generated from Blood `poraui.form` (`packages/components/forms/field.blood`).
-/// Blood signature: `pub fn form<Msg>(mut v: ui.View<Msg>, key: str, name: str, t: poraui.theme.Theme, move submit: Msg, body: (mut ui.View<Msg>) -> ())`
+/// Blood signature: `pub fn poraui.form<Msg>(mut v: ui.View<Msg>, key: str, name: str, t: poraui.theme.Theme, move submit: Msg, body: (mut ui.View<Msg>) -> ())`
 #[must_use]
 #[derive(Clone, Debug, PartialEq)]
 pub struct FormBuilder {
@@ -7232,7 +7232,7 @@ impl InputProps {
 /// Native text input with IME, undo, selection and clipboard support from ui.View.field.
 ///
 /// Generated from Blood `poraui.input` (`packages/components/forms/field.blood`).
-/// Blood signature: `pub fn input<Msg>(mut v: ui.View<Msg>, key: str, hint: str, value: str, t: poraui.theme.Theme, spec: Input, send: (move str) -> Msg)`
+/// Blood signature: `pub fn poraui.input<Msg: std.Storable>(mut v: ui.View<Msg>, key: str, hint: str, value: str, t: poraui.theme.Theme, spec: Input, send: (move str) -> Msg)`
 #[must_use]
 #[derive(Clone, Debug, PartialEq)]
 pub struct InputBuilder {
@@ -7415,7 +7415,7 @@ impl InputGroupProps {
 /// Prefix and suffix are distinct from the user-controlled text and its undo history.
 ///
 /// Generated from Blood `poraui.input_group` (`packages/components/forms/field.blood`).
-/// Blood signature: `pub fn input_group<Msg>(mut v: ui.View<Msg>, key: str, hint: str, value: str, affixes: Affixes, t: poraui.theme.Theme, spec: Input, send: (move str) -> Msg)`
+/// Blood signature: `pub fn poraui.input_group<Msg>(mut v: ui.View<Msg>, key: str, hint: str, value: str, affixes: Affixes, t: poraui.theme.Theme, spec: Input, send: (move str) -> Msg)`
 #[must_use]
 #[derive(Clone, Debug, PartialEq)]
 pub struct InputGroupBuilder {
@@ -7573,7 +7573,7 @@ impl InputOtpProps {
 /// A code entry backed by one real text field for paste, selection and keyboard focus.
 ///
 /// Generated from Blood `poraui.input_otp` (`packages/components/forms/field.blood`).
-/// Blood signature: `pub fn input_otp<Msg>(mut v: ui.View<Msg>, key: str, value: str, digits: u64, t: poraui.theme.Theme, spec: Input, send: (move str) -> Msg)`
+/// Blood signature: `pub fn poraui.input_otp<Msg>(mut v: ui.View<Msg>, key: str, value: str, digits: u64, t: poraui.theme.Theme, spec: Input, send: (move str) -> Msg)`
 #[must_use]
 #[derive(Clone, Debug, PartialEq)]
 pub struct InputOtpBuilder {
@@ -7692,7 +7692,7 @@ impl LabelProps {
 /// Emit the field label and a visible required marker.
 ///
 /// Generated from Blood `poraui.label` (`packages/components/forms/field.blood`).
-/// Blood signature: `pub fn label<Msg>(mut v: ui.View<Msg>, key: str, value: str, required: bool, t: poraui.theme.Theme)`
+/// Blood signature: `pub fn poraui.label<Msg>(mut v: ui.View<Msg>, key: str, value: str, required: bool, t: poraui.theme.Theme)`
 #[must_use]
 #[derive(Clone, Debug, PartialEq)]
 pub struct LabelBuilder {
@@ -7849,7 +7849,7 @@ impl ListBoxProps {
 /// Render a virtualized, selectable list.
 ///
 /// Generated from Blood `poraui.list_box` (`packages/components/forms/list_box.blood`).
-/// Blood signature: `pub fn list_box<Msg: std.Clone>(mut v: ui.View<Msg>, key: str, c: Collection, t: poraui.theme.Theme, spec: ListBox, send: (ListEvent) -> Msg)`
+/// Blood signature: `pub fn poraui.list_box<Msg: std.Clone + std.Storable>(mut v: ui.View<Msg>, key: str, c: Collection, t: poraui.theme.Theme, spec: ListBox, send: (ListEvent) -> Msg)`
 #[must_use]
 #[derive(Clone, Debug, PartialEq)]
 pub struct ListBoxBuilder {
@@ -8012,7 +8012,7 @@ impl MeterProps {
 /// Read-only normalized gauge for a bounded quantity.
 ///
 /// Generated from Blood `poraui.meter` (`packages/components/forms/range.blood`).
-/// Blood signature: `pub fn meter<Msg>(mut v: ui.View<Msg>, key: str, label: str, value: f32, t: poraui.theme.Theme, spec: Progress)`
+/// Blood signature: `pub fn poraui.meter<Msg>(mut v: ui.View<Msg>, key: str, label: str, value: f32, t: poraui.theme.Theme, spec: Progress)`
 #[must_use]
 #[derive(Clone, Debug, PartialEq)]
 pub struct MeterBuilder {
@@ -8184,7 +8184,7 @@ impl NumberFieldProps {
 /// Editable number with step buttons, Up and Down, Enter to commit and Escape to revert.
 ///
 /// Generated from Blood `poraui.number_field` (`packages/components/forms/number.blood`).
-/// Blood signature: `pub fn number_field<Msg>(mut v: ui.View<Msg>, key: str, name: str, s: NumberFieldState, t: poraui.theme.Theme, spec: Input, send: (move NumberEvent) -> Msg)`
+/// Blood signature: `pub fn poraui.number_field<Msg: std.Storable>(mut v: ui.View<Msg>, key: str, name: str, s: NumberFieldState, t: poraui.theme.Theme, spec: Input, send: (move NumberEvent) -> Msg)`
 #[must_use]
 #[derive(Clone, Debug, PartialEq)]
 pub struct NumberFieldBuilder {
@@ -8352,7 +8352,7 @@ impl ProgressBarProps {
 /// Determinate or indeterminate progress.
 ///
 /// Generated from Blood `poraui.progress_bar` (`packages/components/forms/range.blood`).
-/// Blood signature: `pub fn progress_bar<Msg>(mut v: ui.View<Msg>, key: str, label: str, value: Option<f32>, t: poraui.theme.Theme, spec: Progress)`
+/// Blood signature: `pub fn poraui.progress_bar<Msg>(mut v: ui.View<Msg>, key: str, label: str, value: Option<f32>, t: poraui.theme.Theme, spec: Progress)`
 #[must_use]
 #[derive(Clone, Debug, PartialEq)]
 pub struct ProgressBarBuilder {
@@ -8519,7 +8519,7 @@ impl RadioGroupProps {
 /// A single-selection group with wrapping arrow navigation and a controlled active index.
 ///
 /// Generated from Blood `poraui.radio_group` (`packages/components/forms/choice.blood`).
-/// Blood signature: `pub fn radio_group<Msg: std.Storable>(mut v: ui.View<Msg>, key: str, items: [Item], selected: u64, t: poraui.theme.Theme, spec: Choice, send: (Navigation) -> Msg)`
+/// Blood signature: `pub fn poraui.radio_group<Msg: std.Storable>(mut v: ui.View<Msg>, key: str, items: [Item], selected: u64, t: poraui.theme.Theme, spec: Choice, send: (Navigation) -> Msg)`
 #[must_use]
 #[derive(Clone, Debug, PartialEq)]
 pub struct RadioGroupBuilder {
@@ -8672,7 +8672,7 @@ impl SearchFieldProps {
 /// Search affordance with Lucide icon, Escape clearing, and a named clear action.
 ///
 /// Generated from Blood `poraui.search_field` (`packages/components/forms/field.blood`).
-/// Blood signature: `pub fn search_field<Msg>(mut v: ui.View<Msg>, key: str, hint: str, value: str, t: poraui.theme.Theme, spec: Input, send: (move str) -> Msg)`
+/// Blood signature: `pub fn poraui.search_field<Msg: std.Storable>(mut v: ui.View<Msg>, key: str, hint: str, value: str, t: poraui.theme.Theme, spec: Input, send: (move str) -> Msg)`
 #[must_use]
 #[derive(Clone, Debug, PartialEq)]
 pub struct SearchFieldBuilder {
@@ -8840,7 +8840,7 @@ impl SliderProps {
 /// Controlled slider with pointer capture, Home, End, page steps and RTL-aware arrow keys.
 ///
 /// Generated from Blood `poraui.slider` (`packages/components/forms/range.blood`).
-/// Blood signature: `pub fn slider<Msg>(mut v: ui.View<Msg>, key: str, label: str, value: f32, t: poraui.theme.Theme, spec: Slider, send: (f32) -> Msg)`
+/// Blood signature: `pub fn poraui.slider<Msg>(mut v: ui.View<Msg>, key: str, label: str, value: f32, t: poraui.theme.Theme, spec: Slider, send: (f32) -> Msg)`
 #[must_use]
 #[derive(Clone, Debug, PartialEq)]
 pub struct SliderBuilder {
@@ -9011,7 +9011,7 @@ impl SwitchProps {
 /// Controlled switch.
 ///
 /// Generated from Blood `poraui.switch` (`packages/components/forms/choice.blood`).
-/// Blood signature: `pub fn switch<Msg>(mut v: ui.View<Msg>, key: str, label: str, checked: bool, t: poraui.theme.Theme, spec: Choice, move change: Msg)`
+/// Blood signature: `pub fn poraui.switch<Msg>(mut v: ui.View<Msg>, key: str, label: str, checked: bool, t: poraui.theme.Theme, spec: Choice, move change: Msg)`
 #[must_use]
 #[derive(Clone, Debug, PartialEq)]
 pub struct SwitchBuilder {
@@ -9177,7 +9177,7 @@ impl SwitchGroupProps {
 /// Controlled group of switches keyed by stable item IDs, matching PoraUI SwitchGroup.
 ///
 /// Generated from Blood `poraui.switch_group` (`packages/components/forms/choice.blood`).
-/// Blood signature: `pub fn switch_group<Msg>(mut v: ui.View<Msg>, key: str, items: [Item], selected: poraui.core.SelectedKeys, t: poraui.theme.Theme, spec: SwitchGroup, send: (u64) -> Msg)`
+/// Blood signature: `pub fn poraui.switch_group<Msg: std.Storable>(mut v: ui.View<Msg>, key: str, items: [Item], selected: poraui.core.SelectedKeys, t: poraui.theme.Theme, spec: SwitchGroup, send: (u64) -> Msg)`
 #[must_use]
 #[derive(Clone, Debug, PartialEq)]
 pub struct SwitchGroupBuilder {
@@ -9345,7 +9345,7 @@ impl TextAreaProps {
 /// Multiline text with native field semantics.
 ///
 /// Generated from Blood `poraui.text_area` (`packages/components/forms/textarea.blood`).
-/// Blood signature: `pub fn text_area<Msg>(mut v: ui.View<Msg>, key: str, name: str, s: TextAreaState, height: f32, t: poraui.theme.Theme, spec: Input, send: (move ui.FieldChange) -> Msg)`
+/// Blood signature: `pub fn poraui.text_area<Msg>(mut v: ui.View<Msg>, key: str, name: str, s: TextAreaState, height: f32, t: poraui.theme.Theme, spec: Input, send: (move ui.FieldChange) -> Msg)`
 #[must_use]
 #[derive(Clone, Debug, PartialEq)]
 pub struct TextAreaBuilder {
@@ -9508,7 +9508,7 @@ impl AlertDialogProps {
 /// Confirmation dialog.
 ///
 /// Generated from Blood `poraui.alert_dialog` (`packages/components/overlays/layer.blood`).
-/// Blood signature: `pub fn alert_dialog<Msg: std.Clone + std.Storable>(mut v: ui.View<Msg>, key: str, t: poraui.theme.Theme, spec: AlertDialog, move dismiss: Msg, move confirm: Msg)`
+/// Blood signature: `pub fn poraui.alert_dialog<Msg: std.Clone + std.Storable>(mut v: ui.View<Msg>, key: str, t: poraui.theme.Theme, spec: AlertDialog, move dismiss: Msg, move confirm: Msg)`
 #[must_use]
 #[derive(Clone, Debug, PartialEq)]
 pub struct AlertDialogBuilder {
@@ -9679,7 +9679,7 @@ impl AutocompleteProps {
 /// Search suggestions using a once-folded Unicode pattern.
 ///
 /// Generated from Blood `poraui.autocomplete` (`packages/components/overlays/picker.blood`).
-/// Blood signature: `pub fn autocomplete<Msg: std.Clone + std.Storable>(mut v: ui.View<Msg>, key: str, label: str, s: PickerState, t: poraui.theme.Theme, spec: Picker, send: (move PickerEvent) -> Msg)`
+/// Blood signature: `pub fn poraui.autocomplete<Msg: std.Clone + std.Storable>(mut v: ui.View<Msg>, key: str, label: str, s: PickerState, t: poraui.theme.Theme, spec: Picker, send: (move PickerEvent) -> Msg)`
 #[must_use]
 #[derive(Clone, Debug, PartialEq)]
 pub struct AutocompleteBuilder {
@@ -9850,7 +9850,7 @@ impl ComboBoxProps {
 /// Editable select with a persistent query, selection and native keyboard routing.
 ///
 /// Generated from Blood `poraui.combo_box` (`packages/components/overlays/picker.blood`).
-/// Blood signature: `pub fn combo_box<Msg: std.Clone + std.Storable>(mut v: ui.View<Msg>, key: str, label: str, s: PickerState, t: poraui.theme.Theme, spec: Picker, send: (move PickerEvent) -> Msg)`
+/// Blood signature: `pub fn poraui.combo_box<Msg: std.Clone + std.Storable>(mut v: ui.View<Msg>, key: str, label: str, s: PickerState, t: poraui.theme.Theme, spec: Picker, send: (move PickerEvent) -> Msg)`
 #[must_use]
 #[derive(Clone, Debug, PartialEq)]
 pub struct ComboBoxBuilder {
@@ -10011,7 +10011,7 @@ impl CommandPaletteProps {
 /// Modal command search with an editable query, section headings and roving result focus.
 ///
 /// Generated from Blood `poraui.command_palette` (`packages/components/overlays/picker.blood`).
-/// Blood signature: `pub fn command_palette<Msg: std.Clone + std.Storable>(mut v: ui.View<Msg>, key: str, s: PickerState, t: poraui.theme.Theme, spec: Picker, send: (move PickerEvent) -> Msg)`
+/// Blood signature: `pub fn poraui.command_palette<Msg: std.Clone + std.Storable>(mut v: ui.View<Msg>, key: str, s: PickerState, t: poraui.theme.Theme, spec: Picker, send: (move PickerEvent) -> Msg)`
 #[must_use]
 #[derive(Clone, Debug, PartialEq)]
 pub struct CommandPaletteBuilder {
@@ -10164,7 +10164,7 @@ impl DrawerProps {
 /// Present a side sheet.
 ///
 /// Generated from Blood `poraui.drawer` (`packages/components/overlays/layer.blood`).
-/// Blood signature: `pub fn drawer<Msg: std.Clone + std.Storable>(mut v: ui.View<Msg>, key: str, title: str, side: DrawerSide, t: poraui.theme.Theme, spec: Panel, move dismiss: Msg, body: (mut ui.View<Msg>) -> ())`
+/// Blood signature: `pub fn poraui.drawer<Msg: std.Clone + std.Storable>(mut v: ui.View<Msg>, key: str, title: str, side: DrawerSide, t: poraui.theme.Theme, spec: Panel, move dismiss: Msg, body: (mut ui.View<Msg>) -> ())`
 #[must_use]
 #[derive(Clone, Debug, PartialEq)]
 pub struct DrawerBuilder {
@@ -10320,7 +10320,7 @@ impl DropdownProps {
 /// Action menu.
 ///
 /// Generated from Blood `poraui.dropdown` (`packages/components/overlays/picker.blood`).
-/// Blood signature: `pub fn dropdown<Msg: std.Clone + std.Storable>(mut v: ui.View<Msg>, key: str, label: str, s: PickerState, t: poraui.theme.Theme, spec: Picker, send: (move PickerEvent) -> Msg)`
+/// Blood signature: `pub fn poraui.dropdown<Msg: std.Clone + std.Storable>(mut v: ui.View<Msg>, key: str, label: str, s: PickerState, t: poraui.theme.Theme, spec: Picker, send: (move PickerEvent) -> Msg)`
 #[must_use]
 #[derive(Clone, Debug, PartialEq)]
 pub struct DropdownBuilder {
@@ -10471,7 +10471,7 @@ impl HoverCardProps {
 /// Nonblocking rich preview.
 ///
 /// Generated from Blood `poraui.hover_card` (`packages/components/overlays/popover.blood`).
-/// Blood signature: `pub fn hover_card<Msg: std.Clone + std.Storable>(mut v: ui.View<Msg>, key: str, t: poraui.theme.Theme, spec: Popover, move dismiss: Msg, body: (mut ui.View<Msg>) -> ())`
+/// Blood signature: `pub fn poraui.hover_card<Msg: std.Clone + std.Storable>(mut v: ui.View<Msg>, key: str, t: poraui.theme.Theme, spec: Popover, move dismiss: Msg, body: (mut ui.View<Msg>) -> ())`
 #[must_use]
 #[derive(Clone, Debug, PartialEq)]
 pub struct HoverCardBuilder {
@@ -10619,7 +10619,7 @@ impl ModalProps {
 /// Center a keyboard-isolated dialog over a viewport-sized page.
 ///
 /// Generated from Blood `poraui.modal` (`packages/components/overlays/layer.blood`).
-/// Blood signature: `pub fn modal<Msg: std.Clone + std.Storable>(mut v: ui.View<Msg>, key: str, title: str, t: poraui.theme.Theme, spec: Panel, move dismiss: Msg, body: (mut ui.View<Msg>) -> ())`
+/// Blood signature: `pub fn poraui.modal<Msg: std.Clone + std.Storable>(mut v: ui.View<Msg>, key: str, title: str, t: poraui.theme.Theme, spec: Panel, move dismiss: Msg, body: (mut ui.View<Msg>) -> ())`
 #[must_use]
 #[derive(Clone, Debug, PartialEq)]
 pub struct ModalBuilder {
@@ -10770,7 +10770,7 @@ impl PopoverProps {
 /// Place a floating panel as the last child of the viewport stack.
 ///
 /// Generated from Blood `poraui.popover` (`packages/components/overlays/popover.blood`).
-/// Blood signature: `pub fn popover<Msg: std.Clone + std.Storable>(mut v: ui.View<Msg>, key: str, t: poraui.theme.Theme, spec: Popover, move dismiss: Msg, body: (mut ui.View<Msg>) -> ())`
+/// Blood signature: `pub fn poraui.popover<Msg: std.Clone + std.Storable>(mut v: ui.View<Msg>, key: str, t: poraui.theme.Theme, spec: Popover, move dismiss: Msg, body: (mut ui.View<Msg>) -> ())`
 #[must_use]
 #[derive(Clone, Debug, PartialEq)]
 pub struct PopoverBuilder {
@@ -10928,7 +10928,7 @@ impl SelectProps {
 /// Single or multiple select using the persistent collection and a controlled disclosure.
 ///
 /// Generated from Blood `poraui.select` (`packages/components/overlays/picker.blood`).
-/// Blood signature: `pub fn select<Msg: std.Clone + std.Storable>(mut v: ui.View<Msg>, key: str, label: str, s: PickerState, t: poraui.theme.Theme, spec: Picker, send: (move PickerEvent) -> Msg)`
+/// Blood signature: `pub fn poraui.select<Msg: std.Clone + std.Storable>(mut v: ui.View<Msg>, key: str, label: str, s: PickerState, t: poraui.theme.Theme, spec: Picker, send: (move PickerEvent) -> Msg)`
 #[must_use]
 #[derive(Clone, Debug, PartialEq)]
 pub struct SelectBuilder {
@@ -11079,7 +11079,7 @@ impl ToastProps {
 /// Emit one notification, reserving a labelled close action.
 ///
 /// Generated from Blood `poraui.toast` (`packages/components/overlays/toast.blood`).
-/// Blood signature: `pub fn toast<Msg>(mut v: ui.View<Msg>, notice: Toast, t: poraui.theme.Theme, move dismiss: Msg)`
+/// Blood signature: `pub fn poraui.toast<Msg>(mut v: ui.View<Msg>, notice: Toast, t: poraui.theme.Theme, move dismiss: Msg)`
 #[must_use]
 #[derive(Clone, Debug, PartialEq)]
 pub struct ToastBuilder {
@@ -11220,7 +11220,7 @@ impl TooltipProps {
 /// Tooltip panel.
 ///
 /// Generated from Blood `poraui.tooltip` (`packages/components/overlays/popover.blood`).
-/// Blood signature: `pub fn tooltip<Msg: std.Clone + std.Storable>(mut v: ui.View<Msg>, key: str, message: str, t: poraui.theme.Theme, spec: Popover, move dismiss: Msg)`
+/// Blood signature: `pub fn poraui.tooltip<Msg: std.Clone + std.Storable>( mut v: ui.View<Msg>, key: str, message: str, t: poraui.theme.Theme, spec: Popover, move dismiss: Msg, metrics: TooltipMetrics = TooltipMetrics {} )`
 #[must_use]
 #[derive(Clone, Debug, PartialEq)]
 pub struct TooltipBuilder {
@@ -11366,7 +11366,7 @@ impl ColorAreaProps {
 /// A two-dimensional saturation/brightness control with pointer capture and one-percent arrow steps.
 ///
 /// Generated from Blood `poraui.color_area` (`packages/components/colors/area.blood`).
-/// Blood signature: `pub fn color_area<Msg>(mut v: ui.View<Msg>, key: str, p: poraui.core.PickerColor, t: poraui.theme.Theme, spec: ColorArea, send: (poraui.core.PickerColor) -> Msg)`
+/// Blood signature: `pub fn poraui.color_area<Msg>(mut v: ui.View<Msg>, key: str, p: poraui.core.PickerColor, t: poraui.theme.Theme, spec: ColorArea, send: (poraui.core.PickerColor) -> Msg)`
 #[must_use]
 #[derive(Clone, Debug, PartialEq)]
 pub struct ColorAreaBuilder {
@@ -11504,7 +11504,7 @@ impl ColorFieldProps {
 /// Color input with a live sample and Enter/Escape draft management.
 ///
 /// Generated from Blood `poraui.color_field` (`packages/components/colors/picker.blood`).
-/// Blood signature: `pub fn color_field<Msg: std.Storable>(mut v: ui.View<Msg>, key: str, name: str, s: ColorPickerState, t: poraui.theme.Theme, spec: Input, send: (move ColorEvent) -> Msg)`
+/// Blood signature: `pub fn poraui.color_field<Msg: std.Storable>(mut v: ui.View<Msg>, key: str, name: str, s: ColorPickerState, t: poraui.theme.Theme, spec: Input, send: (move ColorEvent) -> Msg)`
 #[must_use]
 #[derive(Clone, Debug, PartialEq)]
 pub struct ColorFieldBuilder {
@@ -11652,7 +11652,7 @@ impl ColorPickerProps {
 /// Choose a color using saturation, brightness, hue, optional opacity and a live hex field.
 ///
 /// Generated from Blood `poraui.color_picker` (`packages/components/colors/picker.blood`).
-/// Blood signature: `pub fn color_picker<Msg: std.Clone + std.Storable>( mut v: ui.View<Msg>, key: str, label: str, s: ColorPickerState, t: poraui.theme.Theme, spec: ColorPicker, send: (move ColorEvent) -> Msg )`
+/// Blood signature: `pub fn poraui.color_picker<Msg: std.Clone + std.Storable>( mut v: ui.View<Msg>, key: str, label: str, s: ColorPickerState, t: poraui.theme.Theme, spec: ColorPicker, send: (move ColorEvent) -> Msg )`
 #[must_use]
 #[derive(Clone, Debug, PartialEq)]
 pub struct ColorPickerBuilder {
@@ -11815,7 +11815,7 @@ impl ColorSliderProps {
 /// Keyboard and drag editing of a single color channel.
 ///
 /// Generated from Blood `poraui.color_slider` (`packages/components/colors/area.blood`).
-/// Blood signature: `pub fn color_slider<Msg: std.Storable>(mut v: ui.View<Msg>, key: str, label: str, p: poraui.core.PickerColor, t: poraui.theme.Theme, spec: ColorSlider, send: (poraui.core.PickerColor) -> Msg)`
+/// Blood signature: `pub fn poraui.color_slider<Msg: std.Storable>(mut v: ui.View<Msg>, key: str, label: str, p: poraui.core.PickerColor, t: poraui.theme.Theme, spec: ColorSlider, send: (poraui.core.PickerColor) -> Msg)`
 #[must_use]
 #[derive(Clone, Debug, PartialEq)]
 pub struct ColorSliderBuilder {
@@ -11955,7 +11955,7 @@ impl ColorSwatchProps {
 /// Emit a named, circular swatch with a subtle outline on pale surfaces.
 ///
 /// Generated from Blood `poraui.color_swatch` (`packages/components/colors/picker.blood`).
-/// Blood signature: `pub fn color_swatch<Msg>(mut v: ui.View<Msg>, key: str, p: poraui.core.PickerColor, size: f32, t: poraui.theme.Theme)`
+/// Blood signature: `pub fn poraui.color_swatch<Msg>(mut v: ui.View<Msg>, key: str, p: poraui.core.PickerColor, size: f32, t: poraui.theme.Theme)`
 #[must_use]
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct ColorSwatchBuilder {
@@ -12067,7 +12067,7 @@ impl ColorSwatchPickerProps {
 /// A responsive swatch grid with roving focus, a moving ring and an accessible color value.
 ///
 /// Generated from Blood `poraui.color_swatch_picker` (`packages/components/colors/picker.blood`).
-/// Blood signature: `pub fn color_swatch_picker<Msg: std.Storable>( mut v: ui.View<Msg>, key: str, palette: [poraui.core.PickerColor], selected: poraui.core.PickerColor, t: poraui.theme.Theme, send: (move ColorEvent) -> Msg )`
+/// Blood signature: `pub fn poraui.color_swatch_picker<Msg: std.Storable>( mut v: ui.View<Msg>, key: str, palette: [poraui.core.PickerColor], selected: poraui.core.PickerColor, t: poraui.theme.Theme, send: (move ColorEvent) -> Msg )`
 #[must_use]
 #[derive(Clone, Debug, PartialEq)]
 pub struct ColorSwatchPickerBuilder {
@@ -12200,7 +12200,7 @@ impl CalendarProps {
 /// Standalone single-date calendar with optional selection.
 ///
 /// Generated from Blood `poraui.calendar` (`packages/components/dates/calendar.blood`).
-/// Blood signature: `pub fn calendar<Msg: std.Storable>(mut v: ui.View<Msg>, key: str, nav: poraui.core.CalendarNavState, selected: Option<poraui.core.DateValue>, t: poraui.theme.Theme, spec: Calendar, send: (CalendarEvent) -> Msg)`
+/// Blood signature: `pub fn poraui.calendar<Msg: std.Storable>(mut v: ui.View<Msg>, key: str, nav: poraui.core.CalendarNavState, selected: Option<poraui.core.DateValue>, t: poraui.theme.Theme, spec: Calendar, send: (CalendarEvent) -> Msg)`
 #[must_use]
 #[derive(Clone, Debug, PartialEq)]
 pub struct CalendarBuilder {
@@ -12353,7 +12353,7 @@ impl CalendarYearPickerProps {
 /// Standalone three-column scrollable year selector matching PoraUI CalendarYearPicker.
 ///
 /// Generated from Blood `poraui.calendar_year_picker` (`packages/components/dates/calendar.blood`).
-/// Blood signature: `pub fn calendar_year_picker<Msg: std.Storable>( mut v: ui.View<Msg>, key: str, state: poraui.core.YearPickerState, selected_year: Option<i32>, t: poraui.theme.Theme, spec: CalendarYearPicker, send: (YearPickerEvent) -> Msg )`
+/// Blood signature: `pub fn poraui.calendar_year_picker<Msg: std.Storable>( mut v: ui.View<Msg>, key: str, state: poraui.core.YearPickerState, selected_year: Option<i32>, t: poraui.theme.Theme, spec: CalendarYearPicker, send: (YearPickerEvent) -> Msg )`
 #[must_use]
 #[derive(Clone, Debug, PartialEq)]
 pub struct CalendarYearPickerBuilder {
@@ -12496,7 +12496,7 @@ impl DateFieldProps {
 /// Editable month, day and year with keyboard navigation and validated paste.
 ///
 /// Generated from Blood `poraui.date_field` (`packages/components/dates/field.blood`).
-/// Blood signature: `pub fn date_field<Msg: std.Storable>(mut v: ui.View<Msg>, key: str, state: poraui.core.DateFieldState, t: poraui.theme.Theme, spec: Input, send: (move SegmentEvent) -> Msg)`
+/// Blood signature: `pub fn poraui.date_field<Msg: std.Storable>(mut v: ui.View<Msg>, key: str, state: poraui.core.DateFieldState, t: poraui.theme.Theme, spec: Input, send: (move SegmentEvent) -> Msg)`
 #[must_use]
 #[derive(Clone, Debug, PartialEq)]
 pub struct DateFieldBuilder {
@@ -12634,7 +12634,7 @@ impl DatePickerProps {
 /// Editable date with an optional labelled anchor and keyboard calendar.
 ///
 /// Generated from Blood `poraui.date_picker` (`packages/components/dates/picker.blood`).
-/// Blood signature: `pub fn date_picker<Msg: std.Storable>(mut v: ui.View<Msg>, key: str, s: DatePickerState, t: poraui.theme.Theme, spec: DatePicker, send: (move DateEvent) -> Msg)`
+/// Blood signature: `pub fn poraui.date_picker<Msg: std.Storable>(mut v: ui.View<Msg>, key: str, s: DatePickerState, t: poraui.theme.Theme, spec: DatePicker, send: (move DateEvent) -> Msg)`
 #[must_use]
 #[derive(Clone, Debug, PartialEq)]
 pub struct DatePickerBuilder {
@@ -12787,7 +12787,7 @@ impl DateRangePickerProps {
 /// Editable inclusive range.
 ///
 /// Generated from Blood `poraui.date_range_picker` (`packages/components/dates/picker.blood`).
-/// Blood signature: `pub fn date_range_picker<Msg: std.Storable>(mut v: ui.View<Msg>, key: str, s: DatePickerState, t: poraui.theme.Theme, spec: DatePicker, send: (move DateEvent) -> Msg)`
+/// Blood signature: `pub fn poraui.date_range_picker<Msg: std.Storable>(mut v: ui.View<Msg>, key: str, s: DatePickerState, t: poraui.theme.Theme, spec: DatePicker, send: (move DateEvent) -> Msg)`
 #[must_use]
 #[derive(Clone, Debug, PartialEq)]
 pub struct DateRangePickerBuilder {
@@ -12935,7 +12935,7 @@ impl RangeCalendarProps {
 /// Inclusive two-endpoint calendar.
 ///
 /// Generated from Blood `poraui.range_calendar` (`packages/components/dates/calendar.blood`).
-/// Blood signature: `pub fn range_calendar<Msg: std.Storable>(mut v: ui.View<Msg>, key: str, nav: poraui.core.CalendarNavState, state: poraui.core.DateRangePickerState, t: poraui.theme.Theme, spec: Calendar, send: (CalendarEvent) -> Msg)`
+/// Blood signature: `pub fn poraui.range_calendar<Msg: std.Storable>(mut v: ui.View<Msg>, key: str, nav: poraui.core.CalendarNavState, state: poraui.core.DateRangePickerState, t: poraui.theme.Theme, spec: Calendar, send: (CalendarEvent) -> Msg)`
 #[must_use]
 #[derive(Clone, Debug, PartialEq)]
 pub struct RangeCalendarBuilder {
@@ -13088,7 +13088,7 @@ impl TimeFieldProps {
 /// Hour, minute and optional seconds or meridiem control.
 ///
 /// Generated from Blood `poraui.time_field` (`packages/components/dates/field.blood`).
-/// Blood signature: `pub fn time_field<Msg: std.Storable>(mut v: ui.View<Msg>, key: str, state: poraui.core.TimeFieldState, display_mode: TimeField, t: poraui.theme.Theme, spec: Input, send: (move SegmentEvent) -> Msg)`
+/// Blood signature: `pub fn poraui.time_field<Msg: std.Storable>(mut v: ui.View<Msg>, key: str, state: poraui.core.TimeFieldState, display_mode: TimeField, t: poraui.theme.Theme, spec: Input, send: (move SegmentEvent) -> Msg)`
 #[must_use]
 #[derive(Clone, Debug, PartialEq)]
 pub struct TimeFieldBuilder {
@@ -13266,7 +13266,7 @@ impl LineChartProps {
 /// Trend of one or more series over ordered categories.
 ///
 /// Generated from Blood `poraui.line_chart` (`packages/components/charts/cartesian.blood`).
-/// Blood signature: `pub fn line_chart<Msg>(mut v: ui.View<Msg>, key: str, title: str, data: ChartData, state: ChartState, t: poraui.theme.Theme, spec: Chart, send: (ChartEvent) -> Msg)`
+/// Blood signature: `pub fn poraui.line_chart<Msg>(mut v: ui.View<Msg>, key: str, title: str, data: ChartData, state: ChartState, t: poraui.theme.Theme, spec: Chart, send: (ChartEvent) -> Msg)`
 #[must_use]
 #[derive(Clone, Debug, PartialEq)]
 pub struct LineChartBuilder {
@@ -13452,7 +13452,7 @@ impl AreaChartProps {
 /// Volume under one or more series: overlaid, stacked, or stretched to 100%.
 ///
 /// Generated from Blood `poraui.area_chart` (`packages/components/charts/cartesian.blood`).
-/// Blood signature: `pub fn area_chart<Msg>(mut v: ui.View<Msg>, key: str, title: str, data: ChartData, state: ChartState, t: poraui.theme.Theme, spec: Chart, send: (ChartEvent) -> Msg)`
+/// Blood signature: `pub fn poraui.area_chart<Msg>(mut v: ui.View<Msg>, key: str, title: str, data: ChartData, state: ChartState, t: poraui.theme.Theme, spec: Chart, send: (ChartEvent) -> Msg)`
 #[must_use]
 #[derive(Clone, Debug, PartialEq)]
 pub struct AreaChartBuilder {
@@ -13638,7 +13638,7 @@ impl BarChartProps {
 /// Magnitude per category, upright or sideways.
 ///
 /// Generated from Blood `poraui.bar_chart` (`packages/components/charts/cartesian.blood`).
-/// Blood signature: `pub fn bar_chart<Msg>(mut v: ui.View<Msg>, key: str, title: str, data: ChartData, state: ChartState, t: poraui.theme.Theme, spec: Chart, send: (ChartEvent) -> Msg)`
+/// Blood signature: `pub fn poraui.bar_chart<Msg>(mut v: ui.View<Msg>, key: str, title: str, data: ChartData, state: ChartState, t: poraui.theme.Theme, spec: Chart, send: (ChartEvent) -> Msg)`
 #[must_use]
 #[derive(Clone, Debug, PartialEq)]
 pub struct BarChartBuilder {
@@ -13819,7 +13819,7 @@ impl PieChartProps {
 /// Shares of a whole as wedges.
 ///
 /// Generated from Blood `poraui.pie_chart` (`packages/components/charts/pie.blood`).
-/// Blood signature: `pub fn pie_chart<Msg>(mut v: ui.View<Msg>, key: str, title: str, data: ChartData, state: ChartState, t: poraui.theme.Theme, spec: Pie, send: (ChartEvent) -> Msg)`
+/// Blood signature: `pub fn poraui.pie_chart<Msg>(mut v: ui.View<Msg>, key: str, title: str, data: ChartData, state: ChartState, t: poraui.theme.Theme, spec: Pie, send: (ChartEvent) -> Msg)`
 #[must_use]
 #[derive(Clone, Debug, PartialEq)]
 pub struct PieChartBuilder {
@@ -13995,7 +13995,7 @@ impl DonutChartProps {
 /// Shares of a whole around a readout of the total, or of the inspected slice.
 ///
 /// Generated from Blood `poraui.donut_chart` (`packages/components/charts/pie.blood`).
-/// Blood signature: `pub fn donut_chart<Msg>(mut v: ui.View<Msg>, key: str, title: str, data: ChartData, state: ChartState, t: poraui.theme.Theme, spec: Pie, send: (ChartEvent) -> Msg)`
+/// Blood signature: `pub fn poraui.donut_chart<Msg>(mut v: ui.View<Msg>, key: str, title: str, data: ChartData, state: ChartState, t: poraui.theme.Theme, spec: Pie, send: (ChartEvent) -> Msg)`
 #[must_use]
 #[derive(Clone, Debug, PartialEq)]
 pub struct DonutChartBuilder {
@@ -14181,7 +14181,7 @@ impl RadarChartProps {
 /// Compare a few subjects across three or more measures that share one scale, such as scores out of ten.
 ///
 /// Generated from Blood `poraui.radar_chart` (`packages/components/charts/radar.blood`).
-/// Blood signature: `pub fn radar_chart<Msg>(mut v: ui.View<Msg>, key: str, title: str, data: ChartData, state: ChartState, t: poraui.theme.Theme, spec: Radar, send: (ChartEvent) -> Msg)`
+/// Blood signature: `pub fn poraui.radar_chart<Msg>(mut v: ui.View<Msg>, key: str, title: str, data: ChartData, state: ChartState, t: poraui.theme.Theme, spec: Radar, send: (ChartEvent) -> Msg)`
 #[must_use]
 #[derive(Clone, Debug, PartialEq)]
 pub struct RadarChartBuilder {
@@ -14367,7 +14367,7 @@ impl RadialChartProps {
 /// One arc per category, each measured against the same full ring.
 ///
 /// Generated from Blood `poraui.radial_chart` (`packages/components/charts/radial.blood`).
-/// Blood signature: `pub fn radial_chart<Msg>(mut v: ui.View<Msg>, key: str, title: str, data: ChartData, state: ChartState, t: poraui.theme.Theme, spec: Radial, send: (ChartEvent) -> Msg)`
+/// Blood signature: `pub fn poraui.radial_chart<Msg>(mut v: ui.View<Msg>, key: str, title: str, data: ChartData, state: ChartState, t: poraui.theme.Theme, spec: Radial, send: (ChartEvent) -> Msg)`
 #[must_use]
 #[derive(Clone, Debug, PartialEq)]
 pub struct RadialChartBuilder {
@@ -14548,7 +14548,7 @@ impl SparklineProps {
 /// The first series as a read-only trend scaled to its own range.
 ///
 /// Generated from Blood `poraui.sparkline` (`packages/components/charts/sparkline.blood`).
-/// Blood signature: `pub fn sparkline<Msg>(mut v: ui.View<Msg>, key: str, label: str, data: ChartData, t: poraui.theme.Theme, spec: Sparkline)`
+/// Blood signature: `pub fn poraui.sparkline<Msg>(mut v: ui.View<Msg>, key: str, label: str, data: ChartData, t: poraui.theme.Theme, spec: Sparkline)`
 #[must_use]
 #[derive(Clone, Debug, PartialEq)]
 pub struct SparklineBuilder {

@@ -3,6 +3,19 @@
   "package": "poraui_widgets",
   "blood_namespace": "poraui.bridge",
   "rust_module_doc": "Generated Mode B binary widget protocol covering all 82/82 Pora.UI catalog components (plus Text, Heading, and Code).",
+  "module": {
+    "model": "BridgeModel",
+    "msg": "BridgeMsg",
+    "session": "BridgeSessionBox",
+    "draw": "draw_bridge_tree",
+    "draw_gpu": "draw_bridge_gpu_tree",
+    "update": "on_bridge_msg",
+    "hooks": {
+      "create": "create_bridge_session",
+      "configure": "configure_bridge_session",
+      "rpc": "handle_bridge_rpc"
+    }
+  },
   "enums": [
     {
       "name": "SemanticColor",

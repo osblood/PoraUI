@@ -92,7 +92,7 @@ def write(path, result):
 
 
 def measure_windows(counter, record, runs):
-    # Blood 0.0.25 only supports live-heap output on POSIX. The independent
+    # Blood 0.0.28 only supports live-heap output on POSIX. The independent
     # diagnostic executable tracks host allocation calls in the emitted IR.
     # This includes the process-lifetime std.rt argv storage on Windows.
     args = [str(counter.resolve()), "--profile", record["name"], str(record["rows"])]

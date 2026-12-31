@@ -47,19 +47,22 @@ jobs:
         run: python scripts/check_baselines.py
       - name: Run CI helper script tests
         run: python -m unittest discover -s scripts -p "test_*.py" -v
-      - name: Install blood-bindgen from Porabuild/blood-bridge and check generated protocol drift
+      - name: Install blood-bindgen v0.2.1 and check generated protocol drift
+        env:
+          RUNNER_ENVIRONMENT: ${{ runner.environment }}
         run: |
-          python "$GITHUB_WORKSPACE/scripts/fetch_bindgen.py" "$RUNNER_TEMP/blood-bindgen"  # Porabuild/blood-bridge.git@v0.2.0
-          export PATH="$RUNNER_TEMP/blood-bindgen:$PATH"
-          blood-bindgen generate \
+          python bindings/blood/scripts/ci/setup.py --bindgen-only
+          "${RUNNER_TEMP}/bin/blood-bindgen" generate \
             --schema core/poraui-protocol/schema/studio_demo_schema.json \
             --blood-out bindings/blood/packages/studio_demo/protocol_gen.blood \
+            --exports-out bindings/blood/packages/studio_demo/exports_gen.blood \
             --rust-out core/poraui-protocol/src/studio_demo.rs \
             --check
-          blood-bindgen generate \
+          "${RUNNER_TEMP}/bin/blood-bindgen" generate \
             --schema core/poraui-protocol/schema/poraui_widgets_schema.json \
             --map core/poraui-protocol/schema/poraui_widgets_map.json \
             --blood-out bindings/blood/packages/poraui_bridge/protocol_gen.blood \
+            --exports-out bindings/blood/packages/poraui_bridge/exports_gen.blood \
             --rust-out core/poraui-protocol/src/widgets.rs \
             --check
 
@@ -111,11 +114,24 @@ jobs:
           call scripts\ci\msvc.cmd || exit /b 1
           python scripts\ci\verify.py windows --split ${{ github.event_name == 'pull_request' && '--pr' || '' }} --out "%RUNNER_TEMP%\verified"
           exit /b %errorlevel%
+      # Porabuild/blood-bridge v0.2.1 ships prebuilt blood-bindgen for linux-x64, macos-arm64, and windows-x64 (no linux-arm64 binary).
+      - name: Install verified blood-bindgen CLI
+        if: matrix.target != 'linux-arm'
+        env:
+          RUNNER_ENVIRONMENT: ${{ runner.environment }}
+        run: python scripts/ci/setup.py --bindgen-only
       - name: Check Blood map -> Rust codegen sync
+        if: matrix.target != 'linux-arm'
+        shell: bash
         run: |
-          python "$GITHUB_WORKSPACE/scripts/fetch_bindgen.py" "$RUNNER_TEMP/blood-bindgen"  # Porabuild/blood-bridge.git@v0.2.0
-          export PATH="$RUNNER_TEMP/blood-bindgen:$PATH"
-          blood-bindgen generate --schema ../../core/poraui-protocol/schema/poraui_widgets_schema.json --blood blood --blood-dir . --map-path packages/components/ --map-out ../../core/poraui-protocol/schema/poraui_widgets_map.json --blood-out packages/poraui_bridge/protocol_gen.blood --rust-out ../../core/poraui-protocol/src/widgets.rs --check
+          blood-bindgen generate \
+            --schema ../../core/poraui-protocol/schema/poraui_widgets_schema.json \
+            --blood blood --blood-dir . --map-path packages/components/ \
+            --map-out ../../core/poraui-protocol/schema/poraui_widgets_map.json \
+            --blood-out packages/poraui_bridge/protocol_gen.blood \
+            --exports-out packages/poraui_bridge/exports_gen.blood \
+            --rust-out ../../core/poraui-protocol/src/widgets.rs \
+            --check
       - name: Save Blood package cache on pushes to main only
         if: github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.packages.outputs.cache-hit != 'true'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0

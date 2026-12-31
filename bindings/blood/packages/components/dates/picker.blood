@@ -138,7 +138,7 @@ priv fn date_editor<Msg: std.Storable>(
     let blocked = field.disabled || spec.calendar.disabled
     let open = s.overlay.open && !blocked
     let root = spec.anchor.is_some()
-    let h = control_height(field.size)
+    let h = input_height(field)
     let position = ui.Box { w: if root { .Fixed(a.x + a.w) } else { .Fill },
         pad: ui.Insets { top: std.f32.max(a.y - caption, 0.0), left: a.x }, gap: 4.0 }
     v.col("position", position) { mut v =>
@@ -179,7 +179,7 @@ priv fn date_control<Msg: std.Storable>(
     let blocked = field.disabled || spec.calendar.disabled
     let open = s.overlay.open && !blocked
     let root = spec.anchor.is_some()
-    let h = control_height(field.size)
+    let h = input_height(field)
     let caption: f32 = if spec.label.is_empty() { 0.0 } else { t.font_sm + 10.0 }
     let viewport = ui.Size { w: v.width(), h: v.height() }
     let a = spec.anchor ?? ui.Rect.new(0.0, caption, 0.0, h)

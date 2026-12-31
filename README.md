@@ -2,18 +2,18 @@
 
 [Website & docs](https://porabuild.com/poraui) · [Blood showcase](https://porabuild.com/poraui/blood) · [Rune API](https://porabuild.com/poraui/rune) · [GPUI API](https://porabuild.com/poraui/gpui)
 
-**PoraUI** is an independent, open-source native UI component system built by Porabuild. Its **single canonical source of truth** lives in **Blood** (`bindings/blood/packages/components` — 82/82 components and the single live gallery), while **Rune** (`bindings/rune`) and **GPUI** (`bindings/gpui`) ship thin generated facades backed by Blood through the standalone [`Porabuild/blood-bridge`](https://github.com/Porabuild/blood-bridge) (`v0.2.0`) runtime and `blood-bindgen` code generator:
+**PoraUI** is an independent, open-source native UI component system built by Porabuild. Its **single canonical source of truth** lives in **Blood** (`bindings/blood/packages/components` — 82/82 components and the single live gallery), while **Rune** (`bindings/rune`) and **GPUI** (`bindings/gpui`) ship thin generated facades backed by Blood through the standalone [`Porabuild/blood-bridge`](https://github.com/Porabuild/blood-bridge) (`v0.2.1`) runtime and `blood-bindgen` code generator:
 
 | Layer / Binding | Location | Role / Runtime | Packages / Crates |
 | --- | --- | --- | --- |
 | **Blood (Canonical Core)** | [`bindings/blood`](bindings/blood) | Single 82/82 component source & canonical gallery · Blood 0.0.28 (`ui`, `ui.app`, `ui.web`) | `poraui.core`, `poraui.theme`, `poraui`, `poraui.bridge`, `poraui.studio_demo`, `poraui.scene`, `poraui.capture`, `poraui.terminal` |
-| **`blood-bridge` + `blood-bindgen`** | [`Porabuild/blood-bridge`](https://github.com/Porabuild/blood-bridge) (`v0.2.0`) | Standalone generic Blood-to-native FFI runtime, `HostVTable`, dual-tier GPU/POD renderer & schema codegen (zero PoraUI references) | `blood_bridge`, `blood-bridge`, `blood-bridge-rune`, `blood-bridge-gpui`, `blood-bindgen` |
+| **`blood-bridge` + `blood-bindgen`** | [`Porabuild/blood-bridge`](https://github.com/Porabuild/blood-bridge) (`v0.2.1`) | Standalone generic Blood-to-native FFI runtime, `HostVTable`, dual-tier GPU/POD renderer & schema codegen (zero PoraUI references) | `blood_bridge`, `blood-bridge`, `blood-bridge-rune`, `blood-bridge-gpui`, `blood-bindgen` |
 | **Rune** | [`bindings/rune`](bindings/rune) | Thin generated 82/82 Blood-backed facade · Rust 1.101 (`anomalyco/rune`) | `poraui-rune` |
 | **GPUI** | [`bindings/gpui`](bindings/gpui) | Thin generated 82/82 Blood-backed facade · Rust 1.101 (`gpui = "=0.3.0"`) | `poraui-gpui-core`, `poraui-gpui-theme`, `poraui-gpui-components`, `poraui-gpui` |
 
 ## Install
 
-PoraUI is not on a package registry, so install it from Git. All three framework bindings share a single unified release tag (`v0.3.0`), which keeps builds reproducible. The `v0.2.0` tag and older ones predate this layout and do not work with these paths. The [installation page](https://porabuild.com/poraui/docs/getting-started/installation) has the same steps.
+PoraUI is not on a package registry, so install it from Git. All three framework bindings share a single unified release tag (`v0.4.0`), which keeps builds reproducible. The `v0.2.0` tag and older ones predate this layout and do not work with these paths. The [installation page](https://porabuild.com/poraui/docs/getting-started/installation) has the same steps.
 
 | Framework | Add | You need |
 | --- | --- | --- |
@@ -32,9 +32,9 @@ Package {
     deps: [
         Dep { name: "ui", source: .Blood, allow_ffi: true, allow_callbacks: ["blood_ui_live_relayout_cb"] }
         Dep { name: "ui.app", source: .Blood, allow_ffi: true }
-        Dep { name: "poraui.core", source: .Git { url: "https://github.com/Porabuild/PoraUI.git", tag: "v0.3.0", path: "bindings/blood/packages/core" } }
-        Dep { name: "poraui.theme", source: .Git { url: "https://github.com/Porabuild/PoraUI.git", tag: "v0.3.0", path: "bindings/blood/packages/theme" } }
-        Dep { name: "poraui", source: .Git { url: "https://github.com/Porabuild/PoraUI.git", tag: "v0.3.0", path: "bindings/blood/packages/components" } }
+        Dep { name: "poraui.core", source: .Git { url: "https://github.com/Porabuild/PoraUI.git", tag: "v0.4.0", path: "bindings/blood/packages/core" } }
+        Dep { name: "poraui.theme", source: .Git { url: "https://github.com/Porabuild/PoraUI.git", tag: "v0.4.0", path: "bindings/blood/packages/theme" } }
+        Dep { name: "poraui", source: .Git { url: "https://github.com/Porabuild/PoraUI.git", tag: "v0.4.0", path: "bindings/blood/packages/components" } }
     ]
 }
 ```
@@ -54,7 +54,7 @@ Commit the generated `package.lock` to pin the resolved sources.
 
 ```toml
 [dependencies]
-poraui-rune = { git = "https://github.com/Porabuild/PoraUI.git", tag = "v0.3.0" }
+poraui-rune = { git = "https://github.com/Porabuild/PoraUI.git", tag = "v0.4.0" }
 ```
 
 The crate re-exports the matching `rune` version, so you do not add Rune separately. Fetch the prebuilt [bridge library](#bridge-library-for-rune-and-gpui) once, call `PoraSurface::open_default(...)`, and follow the [Rune README](bindings/rune/README.md#install) for a first program.
@@ -65,7 +65,7 @@ For pure-Rust tokens/core only (no cdylib required), use `default-features = fal
 
 ```toml
 [dependencies]
-poraui-gpui = { git = "https://github.com/Porabuild/PoraUI.git", tag = "v0.3.0" }
+poraui-gpui = { git = "https://github.com/Porabuild/PoraUI.git", tag = "v0.4.0" }
 ```
 
 The crate re-exports `gpui` 0.3 and opens the platform window for you. Fetch the prebuilt [bridge library](#bridge-library-for-rune-and-gpui) once, call `PoraGpuiView::open_default(...)`, and follow the [GPUI README](bindings/gpui/README.md#install) for a first program.
@@ -74,10 +74,10 @@ For pure-Rust tokens/core only (no cdylib required), use `default-features = fal
 
 ### Bridge library for Rune and GPUI
 
-For Mode B widgets without installing the Blood compiler, fetch the SHA-256-verified prebuilt `poraui_bridge` cdylib matching `v0.3.0` into your version-pinned local cache (`%LOCALAPPDATA%\poraui\v0.3.0`, `~/Library/Caches/poraui/v0.3.0`, or `~/.cache/poraui/v0.3.0`). Blood apps skip this step:
+For Mode B widgets without installing the Blood compiler, fetch the SHA-256-verified prebuilt `poraui_bridge` cdylib matching `v0.4.0` into your version-pinned local cache (`%LOCALAPPDATA%\poraui\v0.4.0`, `~/Library/Caches/poraui/v0.4.0`, or `~/.cache/poraui/v0.4.0`). Blood apps skip this step:
 
 ```sh
-python3 scripts/fetch_runtime.py --version 0.3.0
+python3 scripts/fetch_runtime.py --version 0.4.0
 ```
 
 `open_default(...)` searches `PORAUI_BRIDGE_LIB`, `BLOOD_BRIDGE_PORAUI_LIB`, `<exe_dir>`, and the version-pinned local cache, then verifies the `OP_PROTOCOL_INFO` schema and version handshake.
@@ -87,7 +87,7 @@ To build the bridge library from source instead (requires the Blood 0.0.28 toolc
 ```sh
 git clone https://github.com/Porabuild/PoraUI
 cd PoraUI
-git checkout v0.3.0
+git checkout v0.4.0
 cd bindings/blood
 blood pkg fetch
 blood load .

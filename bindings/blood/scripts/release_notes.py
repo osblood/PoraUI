@@ -512,6 +512,18 @@ def _diff_fields(
                 )
 
 
+def _strip_sig_namespace(symbol: str, sig: str) -> str:
+    """Normalize Blood 0.0.28's qualified `pub fn <ns>.<name>` signatures to match pre-0.0.28 baselines."""
+    ns = symbol_namespace(symbol)
+    if ns not in PACKAGE_NAMESPACES:
+        return sig
+    for kw in ("pub fn ", "pub const "):
+        prefix = f"{kw}{ns}."
+        if sig.startswith(prefix):
+            return kw + sig[len(prefix) :]
+    return sig
+
+
 def diff_api(prev_api: dict[str, dict], cur_api: dict[str, dict]) -> dict:
     breaking: list[dict[str, str]] = []
     added: list[dict[str, str]] = []
@@ -551,7 +563,7 @@ def diff_api(prev_api: dict[str, dict], cur_api: dict[str, dict]) -> dict:
         if kind in ("fn", "const"):
             old_sig = normalize_ws(strip_line_comments(old["decl"]))
             new_sig = normalize_ws(strip_line_comments(new["decl"]))
-            if old_sig != new_sig:
+            if _strip_sig_namespace(name, old_sig) != _strip_sig_namespace(name, new_sig):
                 breaking.append(
                     {
                         "symbol": name,

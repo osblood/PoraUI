@@ -1,6 +1,6 @@
 Package {
     name: "gallery"
-    version: "0.3.0"
+    version: "0.4.0"
     entry: "gallery.main"
     ffi: Ffi {
         symbols: ["open_surface", "close_surface", "step_surface", "edit_surface", "read_surface_*", "poraui_configure", "poraui_theme", "poraui_interaction", "poraui_studio"]
@@ -8,8 +8,8 @@ Package {
     deps: [
         Dep { name: "ui", source: .Blood, allow_ffi: true, allow_callbacks: ["blood_ui_live_relayout_cb"] }
         Dep { name: "ui.tokens", source: .Blood }
-        Dep { name: "ui.doc", source: .Blood }
         Dep { name: "ui.app", source: .Blood, allow_ffi: true }
+        Dep { name: "ui.doc", source: .Blood }
         Dep { name: "ui.web", source: .Blood }
         Dep { name: "motion", source: .Blood }
         Dep { name: "color", source: .Blood }

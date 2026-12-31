@@ -4,12 +4,12 @@
 
 **Blood** (`bindings/blood/packages/components` — 82/82 components and the single live gallery) is the sole implementation of PoraUI's component layout, rendering, keyboard/pointer interaction, focus/overlay stacking, calendars, color pickers, charts, and tables.
 
-**Rune** (`bindings/rune`) and **GPUI** (`bindings/gpui`) are thin generated facades powered by the standalone [`Porabuild/blood-bridge`](https://github.com/Porabuild/blood-bridge) (`v0.1.2`) runtime and `blood-bindgen` code generator:
+**Rune** (`bindings/rune`) and **GPUI** (`bindings/gpui`) are thin generated facades powered by the standalone [`Porabuild/blood-bridge`](https://github.com/Porabuild/blood-bridge) (`v0.2.1`) runtime and `blood-bindgen` code generator:
 
 | Artifact | Location | Purpose |
 | --- | --- | --- |
-| `blood_bridge` | `Porabuild/blood-bridge` (`blood/bridge/`) | Generic Blood C-ABI host (20 `blood_bridge_*` exports), `HostVTable`, dual-tier GPU/POD projection, `BWT1` binary codec |
-| `blood-bindgen` | `Porabuild/blood-bridge` (`tools/blood-bindgen/`) | Zero-dep Python generator reading `blood --json map --sig --docs` + schema manifest -> matched Blood decoders & Rust builders + `pub mod facade` |
+| `blood_bridge` | `Porabuild/blood-bridge` (`blood/bridge/`) | Generic Blood C-ABI v2 host (25 `blood_bridge_*` exports), `HostVTable`, dual-tier GPU/POD projection, `BWT1` binary codec |
+| `blood-bindgen` | `Porabuild/blood-bridge` (`blood/bindgen/`) | Blood-native generator reading `blood --json map --sig --docs` + schema manifest -> matched Blood decoders, `exports_gen.blood`, & Rust builders + `pub mod facade` |
 | `blood-bridge` | `Porabuild/blood-bridge` (`crates/blood-bridge/`) | Zero-dep Rust FFI dynamic loader, `BridgeSession`, `BinReader`/`BinWriter`, `WidgetTree` (`BWT1`), `HostVTable` |
 | `blood-bridge-rune` | `Porabuild/blood-bridge` (`crates/blood-bridge-rune/`) | Generic Rune adapter (Tier 1 O(1) `El::pixels` + Tier 2 POD vector painter, anchored `El::portal`, `WakeKey`) |
 | `blood-bridge-gpui` | `Porabuild/blood-bridge` (`crates/blood-bridge-gpui/`) | Generic GPUI `0.3.0` adapter (Tier 1 `RenderImage` + Tier 2 POD vector painter, `gpui::deferred`, `EntityInputHandler` UTF-16 IME, `request_keyed_measured_layout`) |

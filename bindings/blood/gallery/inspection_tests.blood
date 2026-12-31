@@ -496,17 +496,18 @@ test "the focused icon browser pages through every glyph and accepts either sear
     let h = stage("focused:poraicon", false)
     assert h.model.icons.results.len() == poraui.theme.ICON_COUNT
     let seen = Set.new<poraui.theme.IconName>()
-    for page in 0..14 {
+    let pages = (poraui.theme.ICON_COUNT + 17) / 18
+    for page in 0..pages {
         for i in (18 * page)..std.num.min(18 * (page + 1), poraui.theme.ICON_COUNT) {
             assert seen.insert(h.model.icons.results[i])
             assert h.find("root/stage/icons/grid/#$i").is_some()
         }
-        if page < 13 {
+        if page + 1 < pages {
             assert h.click("root/stage/icons/tools/next/action")
             assert h.settle(240)
         }
     }
-    assert seen.len() == 245
+    assert seen.len() == 368 && seen.len() == poraui.theme.ICON_COUNT
     for spelling in ["shield-check", "ShieldCheck", "SHIELDCHECK"] {
         query_icons(mut h.model.icons, spelling)
         h.redraw()

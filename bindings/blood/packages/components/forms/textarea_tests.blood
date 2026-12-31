@@ -1,0 +1,59 @@
+namespace poraui
+
+priv enum AreaProbeAction { Change { edit: ui.FieldChange }, Start, Blur, Next }
+
+priv struct AreaEventProbe {
+    area: TextAreaState = TextAreaState.new("")
+    held: bool = false
+    left: bool = false
+}
+
+impl ui.App<AreaProbeAction> for AreaEventProbe {
+    fn draw(p: AreaEventProbe, mut v: ui.View<AreaProbeAction>) {
+        let t = poraui.theme.Theme.light()
+        v.col("form", ui.Box { w: .Fixed(300.0), gap: 8.0 }) { mut v =>
+            text_area_with_events(mut v, "body", "Body", "Start writing", p.area, 88.0, t, Input {},
+                { move edit => .Change { edit: move edit } }) { e =>
+                if e.kind is .Down { button: .Left, .. } && e.y >= e.rect.h - 16.0 && e.x >= e.rect.w - 16.0 {
+                    return .Send(.Start)
+                }
+                if e.kind is .Blur { return .Send(.Blur) }
+                .Pass
+            }
+            button(mut v, "next", "Next", t, Button {}, .Next)
+        }
+    }
+
+    fn on(mut p: AreaEventProbe, msg: AreaProbeAction, mut cmds: ui.Cmds<AreaProbeAction>) {
+        match msg {
+            .Change(edit) => { let _ = p.area.apply(edit) }
+            .Start => p.held = true
+            .Blur => p.left = true
+            .Next => ()
+        }
+        let _ = cmds
+    }
+}
+
+test "text_area_with_events handles corner resize and blur without adding a Tab stop or consuming text" {
+    let h = poraui.scene.Harness.open<AreaEventProbe, AreaProbeAction>(AreaEventProbe {}, 420.0, 300.0, true)
+    h.redraw()
+    assert h.speak("form/body").contains("Body")
+    let .Some(box) = h.find("form/body") else { assert false; return }
+    let x = box.x + box.w - 4.0
+    let y = box.y + box.h - 4.0
+    h.input(.Move { x, y })
+    h.input(.Down { x, y })
+    h.input(.Up { x, y })
+    h.redraw()
+    assert h.model.held
+    h.input(.Focus(poraui.scene.id("form/body")))
+    h.input(.Commit { text: "Правка\n☀" })
+    h.redraw()
+    assert h.model.area.value() == "Правка\n☀"
+    assert h.speak("form/body").contains("Body")
+    h.key(.Tab)
+    h.redraw()
+    assert h.scene.focused() == poraui.scene.id("form/next/action")
+    assert h.model.left
+}

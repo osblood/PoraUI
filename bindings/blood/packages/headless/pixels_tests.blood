@@ -1,0 +1,50 @@
+namespace poraui.capture
+
+test "readback_encoding reports linear-premultiplied BGRA8 sRGB on native desktop targets" {
+    assert readback_encoding() == .LinearPremulSrgbBgra8
+}
+
+test "to_straight_rgba matches native float32 unpremultiplication byte-for-byte" {
+    // Tight BGRA8 inputs matching the native GPU BGRA8Unorm_sRGB readback contract:
+    // 1. Opaque pixel (pure swizzle, zero change)
+    // 2. Transparent pixel with nonzero stale channels (clears to 0)
+    // 3. Translucent neutral gray (linear unpremul + sRGB re-encode)
+    // 4. Translucent saturated pixel requiring linear clamp at 1.0
+    // 5. Low-intensity pixel inside the linear sRGB toe
+    // 6. Black translucent pixel
+    let pixels: [u8; 24] = [
+        234, 28, 15, 255,
+        77, 88, 99, 0,
+        155, 154, 154, 89,
+        0, 137, 188, 128,
+        3, 2, 1, 85,
+        0, 0, 0, 100
+    ]
+    let expected: [u8; 24] = [
+        15, 28, 234, 255,
+        0, 0, 0, 0,
+        247, 247, 248, 89,
+        255, 187, 0, 128,
+        3, 6, 9, 85,
+        0, 0, 0, 100
+    ]
+    to_straight_rgba(mut pixels, .LinearPremulSrgbBgra8)
+    for i in 0..24 {
+        assert pixels[i] == expected[i]
+    }
+}
+
+test "to_straight_rgba with StraightBgra8 swizzles without double conversion" {
+    let pixels: [u8; 8] = [
+        234, 28, 15, 255,
+        155, 154, 154, 89
+    ]
+    to_straight_rgba(mut pixels, .StraightBgra8)
+    let expected: [u8; 8] = [
+        15, 28, 234, 255,
+        154, 154, 155, 89
+    ]
+    for i in 0..8 {
+        assert pixels[i] == expected[i]
+    }
+}

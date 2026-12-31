@@ -34,6 +34,26 @@ pub fn toast<Msg>(mut v: ui.View<Msg>, notice: Toast, t: poraui.theme.Theme, mov
     v.describe(ui.READ_ONLY, notice.title)
 }
 
+/// Notification with an independent body activation button and dismiss control.
+/// The body button covers the icon and message while excluding the dismiss lane.
+pub fn action_toast<Msg>(
+    mut v: ui.View<Msg>, notice: Toast, t: poraui.theme.Theme,
+    announcement: str, move open: Msg, move dismiss: Msg
+) {
+    v.stack(notice.key, ui.Box { w: .Fill }) { mut v =>
+        toast(mut v, Toast { key: "card", title: notice.title.clone(), detail: notice.detail.clone(), color: notice.color }, t, move dismiss)
+        v.row("press", ui.Box { w: .Fill, h: .Fill, pad: ui.Insets { right: 50.0 } }) { mut v =>
+            let clear = ui.Color.clear()
+            let style = v.style(ui.Style {
+                color: .Some(clear), bg: .Some(clear), hover_bg: .Some(clear), pressed_bg: .Some(clear)
+                pad: ui.Insets.zero(), radius: t.radius
+            })
+            v.button_box("body", announcement, .Fill, .Fill, style, move open)
+            v.describe_live_polite()
+        }
+    }
+}
+
 /// A trailing notification stack. Timed dismissal should send the original key to avoid stale timers.
 pub fn toast_region<Msg: std.Storable>(mut v: ui.View<Msg>, key: str, messages: [Toast], t: poraui.theme.Theme, send: (str) -> Msg) {
     let w = std.f32.clamp(v.width() - 32.0, 1.0, 380.0)

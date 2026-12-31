@@ -337,10 +337,11 @@ poraui.text(mut v, "page", s.items[s.index].label, t, poraui.Text {})"""
     if name == "slider":
         return app(
             name,
-            'poraui.slider(mut v, "level", "Volume", s.level, t, poraui.Slider {}) { x => .Set(x) }',
-            "level: f32 = 64.0",
-            "Set { value: f32 }",
-            "match msg { .Set(x) => s.level = x }",
+            'poraui.slider(mut v, "level", "Volume", s.level, t, poraui.Slider {}) { x => .Set(x) }\n'
+            'poraui.range_slider(mut v, "interval", "Volume range", s.interval, t, poraui.RangeSlider { min_distance: 5.0 }) { x => .Interval(x) }',
+            "level: f32 = 64.0\ninterval: poraui.RangeValue = poraui.RangeValue { start: 20.0, end: 80.0 }",
+            "Set { value: f32 }, Interval { value: poraui.RangeValue }",
+            "match msg { .Set(x) => s.level = x, .Interval(x) => s.interval = x }",
         )
     if name == "sparkline":
         return app(

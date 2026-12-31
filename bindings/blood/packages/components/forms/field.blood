@@ -1,7 +1,7 @@
 /// Form composition and native single-line editing.
 namespace poraui
 
-/// Field validation mark on the semantic node. This unused Blood 0.0.25 bit keeps the editor value intact.
+/// Field validation mark on the semantic node. This unused Blood 0.0.28 bit keeps the editor value intact.
 pub const INVALID: u8 = 64u8
 
 priv fn field_flags(disabled: bool, invalid: bool) -> u8 {
@@ -17,6 +17,8 @@ pub struct Input {
     pub width: ui.Sizing = .Fill
     /// Density, default Md.
     pub size: poraui.core.Size = .Md
+    /// Minimum control height in points. Also applies to the actual field leaf.
+    pub min_height: f32 = 0.0
     /// Disable all editing and input. Default false.
     pub disabled: bool = false
     /// Show a danger outline and announce invalidity. Default false.
@@ -79,6 +81,11 @@ pub fn form<Msg>(mut v: ui.View<Msg>, key: str, name: str, t: poraui.theme.Theme
     v.describe(0, name)
 }
 
+priv fn input_height(spec: Input) -> f32 {
+    let standard = control_height(spec.size)
+    if spec.min_height.is_finite() { std.f32.max(standard, spec.min_height) } else { standard }
+}
+
 priv fn input_style(t: poraui.theme.Theme, spec: Input) -> ui.Style {
     let rest_bg = if spec.secondary { for_blend(t.fill, t.surface) } else { t.field }
     let hover_bg = if spec.secondary { for_blend(t.fill_hover, t.surface) } else { t.field_hover() }
@@ -107,7 +114,9 @@ priv fn input_style(t: poraui.theme.Theme, spec: Input) -> ui.Style {
         pad: ui.Insets { left: if spec.icon.is_some() { 36.0 } else { 12.0 }, right: if spec.clearable { 32.0 } else { 12.0 } }
         radius: t.field_radius, opacity: opacity(t, spec.disabled)
         shadow_alpha: drop.opacity, shadow_blur: drop.blur, shadow_dy: drop.y
-        transition: .Curve(motion.SNAP.enter)
+        // A clearable field exchanges its insets for separate icon and
+        // button slots. Animate neither half of that layout change alone.
+        transition: if spec.clearable { .Snap } else { .Curve(motion.SNAP.enter) }
     }
 }
 
@@ -122,7 +131,7 @@ priv fn field_pad_y(h: f32, font_pt: f32) -> f32 {
 }
 
 priv fn field_leaf_ex<Msg>(mut v: ui.View<Msg>, key: str, hint: str, value: str, style: ui.Style, spec: Input, _focus_for: ui.Id, placeholder: ui.Color, send: (move str) -> Msg) {
-    let h = control_height(spec.size)
+    let h = input_height(spec)
     let font_pt = if style.font.size_pt > 0.0 { style.font.size_pt } else { 14.0 }
     let pad_y = field_pad_y(h, font_pt)
     let pad = if !style.pad.specified { ui.Insets.xy(12.0, pad_y) }
@@ -152,7 +161,7 @@ priv fn field_clear_button<Msg>(mut v: ui.View<Msg>, key: str, t: poraui.theme.T
 
 /// Native text input with IME, undo, selection and clipboard support from ui.View.field.
 pub fn input<Msg: std.Storable>(mut v: ui.View<Msg>, key: str, hint: str, value: str, t: poraui.theme.Theme, spec: Input, send: (move str) -> Msg) {
-    let h = control_height(spec.size)
+    let h = input_height(spec)
     let show_clear = spec.clearable && !spec.disabled && !value.is_empty()
     let base = input_style(t, spec)
     let tint = opacity(t, spec.disabled)
@@ -211,7 +220,7 @@ pub struct Affixes {
 pub fn input_group<Msg>(mut v: ui.View<Msg>, key: str, hint: str, value: str, affixes: Affixes, t: poraui.theme.Theme, spec: Input, send: (move str) -> Msg) {
     let base = input_style(t, spec)
     let frame = ui.Style { pad: ui.Insets.all(0.0), ..base }
-    v.row(key, ui.Box { w: spec.width, h: .Fixed(control_height(spec.size)), align: .Center, pad: ui.Insets.xy(12.0, 0.0), gap: 4.0, style: v.style(frame) }) { mut v =>
+    v.row(key, ui.Box { w: spec.width, h: .Fixed(input_height(spec)), align: .Center, pad: ui.Insets.xy(12.0, 0.0), gap: 4.0, style: v.style(frame) }) { mut v =>
         if !affixes.prefix.is_empty() { caption(mut v, "prefix", affixes.prefix, t.muted, t.font_sm, ui.FACE_REGULAR) }
         let style = ui.Style { color: .Some(ink(t.field_foreground)), caret_ink: base.caret_ink, font: base.font, bg: .Some(ui.Color.clear()), hover_bg: base.hover_bg, pad: ui.Insets.all(0.0) }
         field_leaf_ex(mut v, "edit", hint, value, style, Input { width: .Fill, ..spec }, ui.Id.none(), ink(t.field_placeholder), send)
@@ -225,7 +234,7 @@ pub fn input_otp_grouped<Msg>(mut v: ui.View<Msg>, key: str, value: str, digits:
     let step = if group_size > 0 && group_size < count { group_size } else { 0u64 }
     let seps = if step > 0 { (count - 1) / step } else { 0u64 }
     let w = 38.0 * count.to_f32() + 8.0 * (count - 1).to_f32() + 14.0 * seps.to_f32()
-    let h = control_height(spec.size) + 4.0
+    let h = input_height(spec) + 4.0
     v.stack(key, ui.Box { w: .Fixed(w), h: .Fixed(h) }) { mut v =>
         let hidden = ui.Style { bg: .Some(ui.Color.clear()), color: .Some(ui.Color.clear()), caret_ink: .Some(ui.Color.clear()), pad: ui.Insets.all(0.0), direction: .LeftToRight }
         v.field("edit", "One-time code", value, ui.FieldSpec { w: .Fill, h: .Fill, style: v.style(hidden) }) { move raw =>

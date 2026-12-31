@@ -195,8 +195,8 @@ def check_versions(root: Path = ROOT) -> list[str]:
             r'Porabuild/blood-bridge\.git",\s*tag\s*=\s*"(v\d+\.\d+\.\d+)"',
         ),
         (
-            ".github/workflows/ci.yml",
-            r"Porabuild/blood-bridge\.git@(v\d+\.\d+\.\d+)",
+            "bindings/blood/scripts/ci/setup.py",
+            r'^BLOOD_BINDGEN = "(\d+\.\d+\.\d+)"$',
         ),
     )
     for rel, pattern in bb_files_patterns:
@@ -208,7 +208,7 @@ def check_versions(root: Path = ROOT) -> list[str]:
         if not found:
             errors.append(f"{rel}: missing Porabuild/blood-bridge tag pin")
         else:
-            bb_pins[rel] = found
+            bb_pins[rel] = [v if v.startswith("v") else f"v{v}" for v in found]
     unique_bb = sorted({t for vals in bb_pins.values() for t in vals})
     if len(unique_bb) > 1:
         errors.append(f"inconsistent Porabuild/blood-bridge tag pins: {bb_pins}")

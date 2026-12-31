@@ -7,7 +7,6 @@
 
 #![cfg(feature = "components")]
 
-use blood_bridge_rune::RuneBridgeSurface;
 use std::sync::Arc;
 use std::time::Instant;
 
@@ -461,7 +460,8 @@ fn rune_wave5_visual_pixel_parity_and_performance_proof() {
     )
     .expect("open Rune Mode A");
 
-    for step in 1..=25u64 {
+    let mut mode_a_settled = false;
+    for step in 1..=60u64 {
         let t = step * 40_000_000;
         let _ = blood_studio
             .step(t, &BloodInput::Tick)
@@ -469,7 +469,17 @@ fn rune_wave5_visual_pixel_parity_and_performance_proof() {
         let _ = rune_studio
             .dispatch_input(t, &BloodInput::Tick, None)
             .expect("rune studio settle");
+        if blood_studio.wakeup() == Wakeup::Idle && rune_studio.wakeup() == Wakeup::Idle {
+            mode_a_settled = true;
+            break;
+        }
     }
+    assert!(
+        mode_a_settled,
+        "Mode A Blood/Rune must settle to Wakeup::Idle (blood={:?}, rune={:?})",
+        blood_studio.wakeup(),
+        rune_studio.wakeup()
+    );
 
     let mut mode_a_max_delta = 0u8;
     let blood_a_cap = if out_dir.is_some() {
@@ -509,30 +519,27 @@ fn rune_wave5_visual_pixel_parity_and_performance_proof() {
         Arc::new(DynamicTransport::load(&poraui_lib).expect("load poraui_bridge cdylib"));
     let showcase = poraui_rune::bridge::protocol::catalog::wave5_showcase_tree();
 
-    // An RPC carries the real time, so the two commits are not at the same moment and what moves
-    // forever, such as a spinner, would differ. Light, preset 0, reduced motion.
-    let still = [0u8, 0, 0, 0, 0, 1];
     let mut blood_widgets = blood_bridge::BridgeSession::open(
         Arc::clone(&poraui_transport),
         w,
         h,
         scale,
         RenderTier::GpuPixels,
-        &still,
+        &[],
     )
     .expect("open Blood native Mode B");
-    let mut rune_widgets = PoraSurface::from_bridge(RuneBridgeSurface::new(
-        blood_bridge::BridgeSession::open(
-            Arc::clone(&poraui_transport),
-            w,
-            h,
-            scale,
-            RenderTier::GpuPixels,
-            &still,
-        )
-        .expect("open Rune Mode B"),
+    let mut rune_widgets = PoraSurface::from_transport(
+        Arc::clone(&poraui_transport),
+        w,
+        h,
+        scale,
+        RenderTier::GpuPixels,
         502,
-    ));
+    )
+    .expect("open Rune Mode B");
+    let _ = rune_widgets
+        .verify_protocol()
+        .expect("verify live poraui_bridge schema fingerprint");
 
     let _ = showcase
         .commit(&mut blood_widgets)
@@ -540,7 +547,8 @@ fn rune_wave5_visual_pixel_parity_and_performance_proof() {
     let _ = rune_widgets
         .commit(&showcase)
         .expect("commit showcase Rune");
-    for step in 1..=25u64 {
+    let mut mode_b_settled = false;
+    for step in 1..=60u64 {
         let t = step * 40_000_000;
         let _ = blood_widgets
             .step(t, &BloodInput::Tick)
@@ -548,7 +556,17 @@ fn rune_wave5_visual_pixel_parity_and_performance_proof() {
         let _ = rune_widgets
             .dispatch_input(t, &BloodInput::Tick, None)
             .expect("rune widgets settle");
+        if blood_widgets.wakeup() == Wakeup::Idle && rune_widgets.wakeup() == Wakeup::Idle {
+            mode_b_settled = true;
+            break;
+        }
     }
+    assert!(
+        mode_b_settled,
+        "Mode B Blood/Rune must settle to Wakeup::Idle (blood={:?}, rune={:?})",
+        blood_widgets.wakeup(),
+        rune_widgets.wakeup()
+    );
 
     let mut mode_b_max_delta = 0u8;
     let blood_b_cap = if out_dir.is_some() {

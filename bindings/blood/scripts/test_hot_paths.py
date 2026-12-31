@@ -283,10 +283,9 @@ class Regressions(unittest.TestCase):
         self.assertIn("fallback[", accepts)
 
     def test_static_icons_and_frame_budgets(self):
-        icon = functions(code((COMPONENTS / "display/icon.blood").read_text()))[
-            "pora_icon"
-        ]
-        self.assertIn("v.canvas_static(", icon)
+        icon_fns = functions(code((COMPONENTS / "display/icon.blood").read_text()))
+        self.assertIn("pora_icon_rotated(", icon_fns["pora_icon"])
+        self.assertIn("v.canvas_static(", icon_fns["pora_icon_rotated"])
         for file in (
             "gallery/motion_tests.blood",
             "gallery/inspection_tests.blood",
@@ -925,7 +924,7 @@ class Regressions(unittest.TestCase):
                 patch.object(linux_setup.platform, "system", return_value="Linux"),
                 patch.object(linux_setup.platform, "machine", return_value="x86_64"),
                 patch.object(linux_setup, "check_wgpu", return_value=("ok", "ok")),
-                patch.object(linux_setup, "check_blood", return_value=("ok", "blood 0.0.25")),
+                patch.object(linux_setup, "check_blood", return_value=("ok", "blood 0.0.28")),
                 patch.object(linux_setup, "check_clang", return_value=("ok", "clang 19")),
                 patch.object(linux_setup, "check_lld", return_value=("ok", "ld.lld")),
                 patch.object(linux_setup, "check_headers", return_value=("ok", "all")),
@@ -953,7 +952,7 @@ class Regressions(unittest.TestCase):
                 patch.object(linux_setup.platform, "system", return_value="Linux"),
                 patch.object(linux_setup.platform, "machine", return_value="x86_64"),
                 patch.object(linux_setup, "check_wgpu", return_value=("fail", "missing")),
-                patch.object(linux_setup, "check_blood", return_value=("ok", "blood 0.0.25")),
+                patch.object(linux_setup, "check_blood", return_value=("ok", "blood 0.0.28")),
                 patch.object(linux_setup, "check_clang", return_value=("ok", "clang 19")),
                 patch.object(linux_setup, "check_lld", return_value=("ok", "ld.lld")),
                 patch.object(linux_setup, "check_headers", return_value=("ok", "all")),
@@ -967,7 +966,7 @@ class Regressions(unittest.TestCase):
                 patch.object(linux_setup.platform, "machine", return_value="x86_64"),
                 patch.object(linux_setup, "install_wgpu", side_effect=RuntimeError("boom")),
                 patch.object(linux_setup, "check_wgpu", return_value=("ok", "ok")),
-                patch.object(linux_setup, "check_blood", return_value=("ok", "blood 0.0.25")),
+                patch.object(linux_setup, "check_blood", return_value=("ok", "blood 0.0.28")),
                 patch.object(linux_setup, "check_clang", return_value=("ok", "clang 19")),
                 patch.object(linux_setup, "check_lld", return_value=("ok", "ld.lld")),
                 patch.object(linux_setup, "check_headers", return_value=("ok", "all")),

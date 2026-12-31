@@ -1,6 +1,36 @@
 /// Offscreen BGRA8 transport, PNG sequences and contact sheets.
 namespace poraui.capture
 
+/// Pixel channel order and alpha encoding of a native offscreen readback buffer.
+@derive(Copy, Eq, Show)
+pub enum ReadbackEncoding {
+    /// Straight-alpha BGRA8 in gamma-encoded sRGB.
+    StraightBgra8
+    /// Linear-premultiplied BGRA8 stored in an sRGB render target (`srgb(C_lin * a), a`).
+    LinearPremulSrgbBgra8
+}
+
+/// Encoding produced by Blood's native GPU offscreen readback on this host.
+pub fn readback_encoding() -> ReadbackEncoding {
+    // Blood 0.0.28 Metal, D3D12, and Linux wgpu headless targets all write
+    // linear-premultiplied texels into BGRA8Unorm_sRGB (`srgb(C_lin * a), a`).
+    .LinearPremulSrgbBgra8
+}
+
+priv fn srgb_to_lin(c: u8) -> f32 {
+    let s = c.to_f32() / 255.0
+    if s <= 0.04045 { s / 12.92 } else { std.f32.pow((s + 0.055) / 1.055, 2.4) }
+}
+
+priv fn lin_to_srgb_u8(c: f32) -> u8 {
+    if !(c > 0.0) { return 0 }
+    if c >= 1.0 { return 255 }
+    let s = if c <= 0.0031308 { c * 12.92 } else { 1.055 * std.f32.pow(c, 1.0 / 2.4) - 0.055 }
+    if !(s > 0.0) { return 0 }
+    if s >= 1.0 { return 255 }
+    std.f32.round(s * 255.0).to_u8()
+}
+
 /// In-place conversion from the native tight BGRA8 readback contract to RGBA8.
 pub fn swizzle(mut pixels: [u8]) requires pixels.len() % 4 == 0 {
     for i in 0..pixels.len() / 4 {
@@ -8,6 +38,37 @@ pub fn swizzle(mut pixels: [u8]) requires pixels.len() % 4 == 0 {
         let blue = pixels[start]
         pixels[start] = pixels[start + 2]
         pixels[start + 2] = blue
+    }
+}
+
+/// In-place conversion from a native BGRA8 readback buffer to straight-alpha sRGB RGBA8.
+/// Opaque pixels (`a == 255`) perform a pure channel swap; transparent pixels (`a == 0`) clear to zero.
+pub fn to_straight_rgba(mut pixels: [u8], encoding: ReadbackEncoding) requires pixels.len() % 4 == 0 {
+    if encoding == .StraightBgra8 {
+        swizzle(mut pixels)
+        return
+    }
+    for i in 0..pixels.len() / 4 {
+        let start = 4 * i
+        let blue = pixels[start]
+        let green = pixels[start + 1]
+        let red = pixels[start + 2]
+        let alpha = pixels[start + 3]
+        if alpha == 255 {
+            pixels[start] = red
+            pixels[start + 2] = blue
+        } else if alpha == 0 {
+            pixels[start] = 0
+            pixels[start + 1] = 0
+            pixels[start + 2] = 0
+            pixels[start + 3] = 0
+        } else {
+            let af = alpha.to_f32() / 255.0
+            pixels[start] = lin_to_srgb_u8(srgb_to_lin(red) / af)
+            pixels[start + 1] = lin_to_srgb_u8(srgb_to_lin(green) / af)
+            pixels[start + 2] = lin_to_srgb_u8(srgb_to_lin(blue) / af)
+            pixels[start + 3] = alpha
+        }
     }
 }
 
@@ -22,7 +83,7 @@ priv fn read_pixels(sh: ui.Window, mut dst: image.Image) needs { ui.WindowHost }
     let buffer = dst.pixels.items.slice_mut(0, count)
     let n = sh.read_pixels(mut buffer)
     if n != count { fail Error { message: "Incomplete native GPU pixel readback ($n of $count bytes)" } }
-    swizzle(mut buffer)
+    to_straight_rgba(mut buffer, readback_encoding())
 }
 
 priv fn save_png(frame: image.Image, path: str) needs { std.sys.Fs } fails { Error, std.sys.IoError } {

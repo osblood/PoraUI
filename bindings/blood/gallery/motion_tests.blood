@@ -64,6 +64,8 @@ test "switch tabs and range animation frames have zero warmed allocations at 60 
                 h.model.flags[0] = !h.model.flags[0]
                 h.model.tab = (h.model.tab + 1) % 3
                 h.model.volume = if step % 2 == 0 { 14.0 } else { 83.0 }
+                h.model.interval = if step % 2 == 0 { poraui.RangeValue { start: 5.0, end: 65.0 } }
+                    else { poraui.RangeValue { start: 30.0, end: 95.0 } }
                 h.redraw()
                 let _ = h.frame(delta)
             }

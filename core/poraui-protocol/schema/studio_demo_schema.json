@@ -56,6 +56,7 @@
     {
       "name": "QueryStats",
       "op": 4,
+      "read_only": true,
       "doc": "Read the current telemetry summary without mutating state.",
       "request": [],
       "reply": [
@@ -108,5 +109,16 @@
         { "name": "reason", "type": "str", "default": "", "doc": "Dismissal trigger." }
       ]
     }
-  ]
+  ],
+  "module": {
+    "model": "StudioModel",
+    "msg": "StudioMsg",
+    "session": "StudioSession",
+    "draw": "draw_studio",
+    "update": "on_studio",
+    "hooks": {
+      "create": "create_studio",
+      "configure": "configure_studio"
+    }
+  }
 }

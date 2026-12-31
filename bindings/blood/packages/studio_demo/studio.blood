@@ -58,11 +58,6 @@ priv struct StudioModel {
     chart_state: poraui.ChartState
 }
 
-priv struct StudioSession {
-    host: blood_bridge.BridgeHost<StudioMsg>
-    model: StudioModel
-}
-
 priv fn seed_rows() -> Vec<ServiceRow> {
     let zones: [str; 3] = ["us-east", "eu-west", "ap-south"]
     let services: [str; 4] = ["edge-gateway", "auth-token", "billing-ledger", "search-index"]
@@ -367,23 +362,12 @@ priv fn on_studio(
 }
 
 // ---------------------------------------------------------------------------
-// Standard `blood_bridge_*` C-ABI exports (Mode A cdylib entrypoint)
+// Generated `blood_bridge_*` C-ABI v2 hooks (exports live in exports_gen.blood)
 // ---------------------------------------------------------------------------
 
-@export("blood_bridge_abi_version")
-pub fn blood_bridge_abi_version() -> u32 {
-    blood_bridge.BRIDGE_ABI_VERSION
-}
-
-@export("blood_bridge_schema_fingerprint")
-pub fn blood_bridge_schema_fingerprint() -> u64 {
-    SCHEMA_FINGERPRINT
-}
-
-@export("blood_bridge_create")
-pub fn blood_bridge_create(
-    width: f32, height: f32, scale: f32, flags: u32, init_payload: [u8],
-) -> u64 {
+priv fn create_studio(
+    width: f32, height: f32, scale: f32, init_payload: [u8],
+) -> StudioSession {
     let dark = false
     let preset_id: u32 = 0u32
     let reduced_motion = false
@@ -397,34 +381,16 @@ pub fn blood_bridge_create(
     }
     let host = blood_bridge.BridgeHost.open<StudioMsg>(width, height, scale, reduced_motion)
     poraui.scene.reserve_motion(mut host.surface.win)
-    let tier = if flags == blood_bridge.TIER_GPU_PIXELS {
-        blood_bridge.TIER_GPU_PIXELS
-    } else {
-        blood_bridge.TIER_VECTOR_POD
-    }
-    host.configure(dark, scale, tier)
+    host.dark = dark
+    host.surface.shell.core.theme = if dark { .Dark } else { .Light }
     let model = make_model(dark, preset_id, true)
-    std.hot.box_new<StudioSession>(StudioSession {
+    StudioSession {
         host: move host
         model: move model
-    })
+    }
 }
 
-@export("blood_bridge_destroy")
-pub fn blood_bridge_destroy(handle: u64) -> bool {
-    let .Some(s) = std.hot.try_box_take<StudioSession>(handle) else { return false }
-    provide { ui.WindowHost } { s.host.close() }
-    std.hot.box_put<StudioSession>(handle, move s)
-    std.hot.try_box_drop<StudioSession>(handle)
-}
-
-@export("blood_bridge_configure")
-pub fn blood_bridge_configure(
-    handle: u64, dark: u32, scale: f32, tier: u32, cfg_payload: [u8],
-) -> bool {
-    let .Some(s) = std.hot.try_box_take<StudioSession>(handle) else { return false }
-    defer { std.hot.box_put<StudioSession>(handle, move s) }
-    let is_dark = dark != 0u32
+priv fn configure_studio(mut s: StudioSession, cfg_payload: [u8]) {
     let prev_preset = s.model.preset_id
     let preset = prev_preset
     if cfg_payload.len() >= 4u64 {
@@ -432,270 +398,65 @@ pub fn blood_bridge_configure(
         if r.read_u32(cfg_payload) is .Some(p) { preset = p }
     }
     s.model.preset_id = preset
-    s.model.theme = make_theme(is_dark, preset)
+    s.model.theme = make_theme(s.host.dark, preset)
     recompute_stats(mut s.model)
-    s.host.configure(is_dark, scale, tier)
     if preset != prev_preset {
-        s.host.surface.win.invalidate()
-        s.host.gpu_dirty = true
-    }
-    if s.host.tier != blood_bridge.TIER_GPU_PIXELS && s.host.gpu_win.is_some() {
-        provide { ui.WindowHost } { s.host.close_gpu() }
-    }
-    true
-}
-
-@export("blood_bridge_resize")
-pub fn blood_bridge_resize(handle: u64, width: f32, height: f32) -> bool {
-    let .Some(s) = std.hot.try_box_take<StudioSession>(handle) else { return false }
-    defer { std.hot.box_put<StudioSession>(handle, move s) }
-    s.host.resize(width, height)
-    true
-}
-
-priv fn step_session(
-    mut s: StudioSession, now_ns: u64, kind: u32, mods: u32, a: i32, b: i32, mut hdr_out: [u32],
-) -> u32 needs { ui.WindowHost } {
-    let outbox = std.mem.replace(mut s.host.outbox, blood_bridge.EventOutbox.new())
-    let _ = if s.host.tier == blood_bridge.TIER_GPU_PIXELS {
-        s.host.step_gpu(mut s.model, now_ns, kind, mods, a, b, draw_studio, { mut m, move msg, move cmds =>
-            on_studio(mut m, mut outbox, move msg, move cmds)
-        })
-    } else {
-        s.host.step_pod(mut s.model, now_ns, kind, mods, a, b, draw_studio, { mut m, move msg, move cmds =>
-            on_studio(mut m, mut outbox, move msg, move cmds)
-        })
-    }
-    s.host.outbox = move outbox
-    s.host.write_current_header(mut hdr_out)
-}
-
-@export("blood_bridge_step")
-pub fn blood_bridge_step(
-    handle: u64, now_ns: u64, kind: u32, mods: u32, a: i32, b: i32, mut hdr_out: [u32],
-) -> u32 {
-    let .Some(s) = std.hot.try_box_take<StudioSession>(handle) else { return 0u32 }
-    defer { std.hot.box_put<StudioSession>(handle, move s) }
-    provide { ui.WindowHost } { step_session(mut s, now_ns, kind, mods, a, b, mut hdr_out) }
-}
-
-@export("blood_bridge_edit")
-pub fn blood_bridge_edit(
-    handle: u64,
-    id: u64,
-    now_ns: u64,
-    basis: u64,
-    cmd: u32,
-    anchor: u32,
-    caret: u32,
-    data: [u8],
-    mut hdr_out: [u32],
-) -> u32 {
-    let .Some(s) = std.hot.try_box_take<StudioSession>(handle) else { return 0u32 }
-    defer { std.hot.box_put<StudioSession>(handle, move s) }
-    let outbox = std.mem.replace(mut s.host.outbox, blood_bridge.EventOutbox.new())
-    let ok = s.host.edit(mut s.model, id, now_ns, basis, cmd, anchor, caret, data, draw_studio, { mut m, move msg, move cmds =>
-        on_studio(mut m, mut outbox, move msg, move cmds)
-    })
-    s.host.outbox = move outbox
-    if !ok { return 0u32 }
-    provide { ui.WindowHost } { step_session(mut s, now_ns, 0u32, 0u32, 0, 0, mut hdr_out) }
-}
-
-@export("blood_bridge_set_preedit")
-pub fn blood_bridge_set_preedit(handle: u64, utf8: [u8], cursor_start: u32, cursor_end: u32) -> bool {
-    let .Some(s) = std.hot.try_box_take<StudioSession>(handle) else { return false }
-    defer { std.hot.box_put<StudioSession>(handle, move s) }
-    s.host.set_preedit(utf8, cursor_start, cursor_end)
-}
-
-@export("blood_bridge_clear_preedit")
-pub fn blood_bridge_clear_preedit(handle: u64) -> bool {
-    let .Some(s) = std.hot.try_box_take<StudioSession>(handle) else { return false }
-    defer { std.hot.box_put<StudioSession>(handle, move s) }
-    s.host.clear_preedit()
-}
-
-@export("blood_bridge_set_clipboard")
-pub fn blood_bridge_set_clipboard(handle: u64, utf8: [u8]) -> bool {
-    let .Some(s) = std.hot.try_box_take<StudioSession>(handle) else { return false }
-    defer { std.hot.box_put<StudioSession>(handle, move s) }
-    let text = std.text.from_utf8_lossy(utf8)
-    s.host.set_clipboard(text)
-    true
-}
-
-@export("blood_bridge_take_clipboard")
-pub fn blood_bridge_take_clipboard(handle: u64, mut out: [u8]) -> u32 {
-    let .Some(s) = std.hot.try_box_take<StudioSession>(handle) else { return 0u32 }
-    defer { std.hot.box_put<StudioSession>(handle, move s) }
-    s.host.copy_clipboard(mut out)
-}
-
-@export("blood_bridge_dispatch_rpc")
-pub fn blood_bridge_dispatch_rpc(
-    handle: u64, now_ns: u64, op: u32, req: [u8], mut reply_out: [u8], mut hdr_out: [u32],
-) -> u32 {
-    let .Some(s) = std.hot.try_box_take<StudioSession>(handle) else { return blood_bridge.RPC_NO_SESSION }
-    defer { std.hot.box_put<StudioSession>(handle, move s) }
-    let dirty = false
-    let ok = false
-    if op == RPC_SET_QUERY {
-        let .Some(p) = decode_set_query_request(req) else { return blood_bridge.RPC_BAD_REQUEST }
-        s.model.query = move p.query
-        recompute_stats(mut s.model)
-        emit_filter_changed(mut s.host.outbox, 1u32, FilterChangedEvent {
-            summary: "query:${s.model.query}"
-            filtered: s.model.stats.filtered
-        })
-        dirty = true
-        ok = true
-    } else if op == RPC_SET_REGION {
-        let .Some(p) = decode_set_region_request(req) else { return blood_bridge.RPC_BAD_REQUEST }
-        s.model.region_filter = p.zone.clone()
-        s.model.region_picker.data.selected = poraui.core.SelectedKeys.from_keys([move p.zone], .Single)
-        recompute_stats(mut s.model)
-        emit_filter_changed(mut s.host.outbox, 2u32, FilterChangedEvent {
-            summary: "zone:${s.model.region_filter}"
-            filtered: s.model.stats.filtered
-        })
-        dirty = true
-        ok = true
-    } else if op == RPC_ADD_RECORD {
-        let .Some(p) = decode_add_record_request(req) else { return blood_bridge.RPC_BAD_REQUEST }
-        let next_id = (s.model.rows.len() + 1u64).to_u32()
-        s.model.rows.push(ServiceRow {
-            id: next_id
-            name: move p.name
-            zone: move p.zone
-            latency_ms: p.latency_ms
-            healthy: p.healthy
-        })
-        recompute_stats(mut s.model)
-        emit_record_added(mut s.host.outbox, next_id, RecordAddedEvent {
-            stats: to_studio_stats(s.model.stats)
-        })
-        dirty = true
-        ok = true
-    } else if op == RPC_QUERY_STATS {
-        let .Some(_) = decode_query_stats_request(req) else { return blood_bridge.RPC_BAD_REQUEST }
-        ok = true
-    } else if op == RPC_TOGGLE_MODAL {
-        let .Some(p) = decode_toggle_modal_request(req) else { return blood_bridge.RPC_BAD_REQUEST }
-        s.model.modal_open = p.open
-        dirty = true
-        ok = true
-    }
-    if !ok { return blood_bridge.RPC_UNKNOWN_OP }
-    if dirty {
         s.host.invalidate()
-        let _ = provide { ui.WindowHost } { step_session(mut s, now_ns, 0u32, 0u32, 0, 0, mut hdr_out) }
-    } else {
-        s.host.last_header.events = s.host.outbox.items.len().to_u32()
-        s.host.last_header.event_bytes = s.host.outbox.payload.len().to_u32()
-        if s.host.pending_clipboard.is_none() && !s.host.surface.win.clipboard_dirty {
-            s.host.last_header.flags = s.host.last_header.flags & (0xffffffffu32 ^ blood_bridge.FLAG_CLIPBOARD_DIRTY)
-        }
-        let _ = s.host.write_current_header(mut hdr_out)
     }
-    let stats = to_studio_stats(s.model.stats)
-    let w = blood_bridge.BinWriter.new()
-    if op == RPC_SET_QUERY {
-        SetQueryReply { stats }.encode(mut w)
-    } else if op == RPC_SET_REGION {
-        SetRegionReply { stats }.encode(mut w)
-    } else if op == RPC_ADD_RECORD {
-        AddRecordReply { stats }.encode(mut w)
-    } else if op == RPC_TOGGLE_MODAL {
-        ToggleModalReply { stats }.encode(mut w)
-    } else {
-        QueryStatsReply { stats }.encode(mut w)
-    }
-    s.host.finish_rpc(w.bytes.view_of(), mut reply_out)
 }
 
-@export("blood_bridge_read_reply")
-pub fn blood_bridge_read_reply(handle: u64, mut out: [u8]) -> u32 {
-    let .Some(s) = std.hot.try_box_take<StudioSession>(handle) else { return blood_bridge.RPC_NO_SESSION }
-    defer { std.hot.box_put<StudioSession>(handle, move s) }
-    s.host.read_reply(mut out)
+priv fn handle_set_query(
+    mut m: StudioModel, mut outbox: blood_bridge.EventOutbox, move args: SetQueryRequest,
+) -> SetQueryReply {
+    m.query = move args.query
+    recompute_stats(mut m)
+    emit_filter_changed(mut outbox, 1u32, FilterChangedEvent {
+        summary: "query:${m.query}"
+        filtered: m.stats.filtered
+    })
+    SetQueryReply { stats: to_studio_stats(m.stats) }
 }
 
-@export("blood_bridge_read_quads")
-pub fn blood_bridge_read_quads(handle: u64, mut out_f32: [f32], mut out_u32: [u32]) -> u32 {
-    let .Some(s) = std.hot.try_box_take<StudioSession>(handle) else { return 0u32 }
-    defer { std.hot.box_put<StudioSession>(handle, move s) }
-    s.host.read_quads(mut out_f32, mut out_u32)
+priv fn handle_set_region(
+    mut m: StudioModel, mut outbox: blood_bridge.EventOutbox, move args: SetRegionRequest,
+) -> SetRegionReply {
+    m.region_filter = args.zone.clone()
+    m.region_picker.data.selected = poraui.core.SelectedKeys.from_keys([move args.zone], .Single)
+    recompute_stats(mut m)
+    emit_filter_changed(mut outbox, 2u32, FilterChangedEvent {
+        summary: "zone:${m.region_filter}"
+        filtered: m.stats.filtered
+    })
+    SetRegionReply { stats: to_studio_stats(m.stats) }
 }
 
-@export("blood_bridge_read_tris")
-pub fn blood_bridge_read_tris(handle: u64, mut out_f32: [f32], mut out_u32: [u32]) -> u32 {
-    let .Some(s) = std.hot.try_box_take<StudioSession>(handle) else { return 0u32 }
-    defer { std.hot.box_put<StudioSession>(handle, move s) }
-    s.host.read_tris(mut out_f32, mut out_u32)
+priv fn handle_add_record(
+    mut m: StudioModel, mut outbox: blood_bridge.EventOutbox, move args: AddRecordRequest,
+) -> AddRecordReply {
+    let next_id = (m.rows.len() + 1u64).to_u32()
+    m.rows.push(ServiceRow {
+        id: next_id
+        name: move args.name
+        zone: move args.zone
+        latency_ms: args.latency_ms
+        healthy: args.healthy
+    })
+    recompute_stats(mut m)
+    emit_record_added(mut outbox, next_id, RecordAddedEvent {
+        stats: to_studio_stats(m.stats)
+    })
+    AddRecordReply { stats: to_studio_stats(m.stats) }
 }
 
-@export("blood_bridge_read_strokes")
-pub fn blood_bridge_read_strokes(handle: u64, mut out_f32: [f32], mut out_u32: [u32]) -> u32 {
-    let .Some(s) = std.hot.try_box_take<StudioSession>(handle) else { return 0u32 }
-    defer { std.hot.box_put<StudioSession>(handle, move s) }
-    s.host.read_strokes(mut out_f32, mut out_u32)
+priv fn handle_query_stats(m: StudioModel) -> QueryStatsReply {
+    QueryStatsReply { stats: to_studio_stats(m.stats) }
 }
 
-@export("blood_bridge_read_clips")
-pub fn blood_bridge_read_clips(handle: u64, mut out_f32: [f32]) -> u32 {
-    let .Some(s) = std.hot.try_box_take<StudioSession>(handle) else { return 0u32 }
-    defer { std.hot.box_put<StudioSession>(handle, move s) }
-    s.host.read_clips(mut out_f32)
-}
-
-@export("blood_bridge_read_runs")
-pub fn blood_bridge_read_runs(handle: u64, mut out_f32: [f32], mut out_u32: [u32]) -> u32 {
-    let .Some(s) = std.hot.try_box_take<StudioSession>(handle) else { return 0u32 }
-    defer { std.hot.box_put<StudioSession>(handle, move s) }
-    s.host.read_runs(mut out_f32, mut out_u32)
-}
-
-@export("blood_bridge_read_text")
-pub fn blood_bridge_read_text(handle: u64, mut out: [u8]) -> u32 {
-    let .Some(s) = std.hot.try_box_take<StudioSession>(handle) else { return 0u32 }
-    defer { std.hot.box_put<StudioSession>(handle, move s) }
-    s.host.read_text(mut out)
-}
-
-@export("blood_bridge_read_names")
-pub fn blood_bridge_read_names(handle: u64, mut out: [u8]) -> u32 {
-    let .Some(s) = std.hot.try_box_take<StudioSession>(handle) else { return 0u32 }
-    defer { std.hot.box_put<StudioSession>(handle, move s) }
-    s.host.read_names(mut out)
-}
-
-@export("blood_bridge_read_a11y")
-pub fn blood_bridge_read_a11y(handle: u64, mut out_f32: [f32], mut out_u32: [u32]) -> u32 {
-    let .Some(s) = std.hot.try_box_take<StudioSession>(handle) else { return 0u32 }
-    defer { std.hot.box_put<StudioSession>(handle, move s) }
-    s.host.read_a11y(mut out_f32, mut out_u32)
-}
-
-@export("blood_bridge_read_slots")
-pub fn blood_bridge_read_slots(handle: u64, mut out_f32: [f32], mut out_u32: [u32]) -> u32 {
-    let .Some(s) = std.hot.try_box_take<StudioSession>(handle) else { return 0u32 }
-    defer { std.hot.box_put<StudioSession>(handle, move s) }
-    s.host.read_slots(mut out_f32, mut out_u32)
-}
-
-@export("blood_bridge_drain_events")
-pub fn blood_bridge_drain_events(handle: u64, mut out_u32: [u32], mut out_payload: [u8]) -> u32 {
-    let .Some(s) = std.hot.try_box_take<StudioSession>(handle) else { return 0u32 }
-    defer { std.hot.box_put<StudioSession>(handle, move s) }
-    s.host.outbox.drain(mut out_u32, mut out_payload)
-}
-
-@export("blood_bridge_copy_pixels")
-pub fn blood_bridge_copy_pixels(handle: u64, format: u32, mut out: [u8]) -> u32 {
-    let .Some(s) = std.hot.try_box_take<StudioSession>(handle) else { return 0u32 }
-    defer { std.hot.box_put<StudioSession>(handle, move s) }
-    s.host.copy_pixels(format, mut out)
+priv fn handle_toggle_modal(
+    mut m: StudioModel, mut _outbox: blood_bridge.EventOutbox, move args: ToggleModalRequest,
+) -> ToggleModalReply {
+    m.modal_open = args.open
+    ToggleModalReply { stats: to_studio_stats(m.stats) }
 }
 
 priv struct NativeStudioApp {

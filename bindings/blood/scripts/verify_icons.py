@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Check all 245 rendered Lucide masks at 1× and 2× and compare the native backends."""
+"""Check all rendered Lucide masks at 1× and 2× and compare the native backends."""
 
 import itertools
 import json
@@ -11,14 +11,48 @@ from PIL import Image, ImageChops, ImageStat
 from sync_lucide import compile_icons
 
 
+SCENES = ("icons", "icons-2")
+
+
 def render(app, folder, kind="release"):
     folder.mkdir(exist_ok=True, parents=True)
     for theme, scale in itertools.product(("light", "dark"), (1, 2)):
-        name = folder / f"{kind}-{theme}-{scale}.png"
-        sp.run(
-            [app.resolve(), "--theme", theme, "--scale", str(scale), "--snap", name],
-            check=True,
-        )
+        parts = []
+        for idx, scene in enumerate(SCENES):
+            part = folder / f"{kind}-{theme}-{scale}-p{idx}.png"
+            sp.run(
+                [
+                    app.resolve(),
+                    "--scene",
+                    scene,
+                    "--theme",
+                    theme,
+                    "--scale",
+                    str(scale),
+                    "--snap",
+                    part,
+                ],
+                check=True,
+            )
+            parts.append(part)
+        images = [Image.open(p) for p in parts]
+        try:
+            width = images[0].width
+            total_height = sum(im.height for im in images)
+            stitched = Image.new(images[0].mode, (width, total_height))
+            y = 0
+            for im in images:
+                if im.width != width:
+                    raise ValueError(f"Mismatched icon sheet width {im.width} != {width}")
+                stitched.paste(im, (0, y))
+                y += im.height
+            name = folder / f"{kind}-{theme}-{scale}.png"
+            stitched.save(name)
+        finally:
+            for im in images:
+                im.close()
+            for part in parts:
+                part.unlink(missing_ok=True)
         if (
             kind == "stock"
             and name.read_bytes()
@@ -31,7 +65,7 @@ def render(app, folder, kind="release"):
 
 def verify(file, theme, scale, icons):
     with Image.open(file) as im:
-        if im.size != (1120 * scale, 224 * scale):
+        if im.size != (1120 * scale, ((len(icons) + 34) // 35) * 32 * scale):
             raise ValueError(f"Unexpected surface dimensions {im.size} for {file}")
         image = im.convert("RGB")
     paper = image.getpixel((0, 0))

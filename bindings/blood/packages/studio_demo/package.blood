@@ -1,13 +1,13 @@
 Package {
     name: "poraui.studio_demo"
-    version: "0.3.0"
+    version: "0.4.0"
     ffi: Ffi {
         symbols: ["blood_bridge_*"]
     }
     deps: [
         Dep { name: "ui", source: .Blood, allow_ffi: true, allow_callbacks: ["blood_ui_live_relayout_cb"] }
         Dep { name: "ui.web", source: .Blood }
-        Dep { name: "blood_bridge", source: .Git { url: "https://github.com/Porabuild/blood-bridge.git", tag: "v0.2.0", path: "blood/bridge" }, allow_ffi: true }
+        Dep { name: "blood_bridge", source: .Git { url: "https://github.com/Porabuild/blood-bridge.git", tag: "v0.2.1", path: "blood/bridge" }, allow_ffi: true }
         Dep { name: "poraui.core" }
         Dep { name: "poraui.theme" }
         Dep { name: "poraui" }

@@ -25,9 +25,9 @@ Package {
     deps: [
         Dep { name: "ui", source: .Blood, allow_ffi: true, allow_callbacks: ["blood_ui_live_relayout_cb"] }
         Dep { name: "ui.app", source: .Blood, allow_ffi: true }
-        Dep { name: "poraui.core", source: .Git { url: "https://github.com/Porabuild/PoraUI.git", tag: "v0.3.0", path: "bindings/blood/packages/core" } }
-        Dep { name: "poraui.theme", source: .Git { url: "https://github.com/Porabuild/PoraUI.git", tag: "v0.3.0", path: "bindings/blood/packages/theme" } }
-        Dep { name: "poraui", source: .Git { url: "https://github.com/Porabuild/PoraUI.git", tag: "v0.3.0", path: "bindings/blood/packages/components" } }
+        Dep { name: "poraui.core", source: .Git { url: "https://github.com/Porabuild/PoraUI.git", tag: "v0.4.0", path: "bindings/blood/packages/core" } }
+        Dep { name: "poraui.theme", source: .Git { url: "https://github.com/Porabuild/PoraUI.git", tag: "v0.4.0", path: "bindings/blood/packages/theme" } }
+        Dep { name: "poraui", source: .Git { url: "https://github.com/Porabuild/PoraUI.git", tag: "v0.4.0", path: "bindings/blood/packages/components" } }
     ]
 }
 ```
@@ -1791,10 +1791,11 @@ Source in packages/components/forms/range.blood
 namespace sample_slider
 
 @derive(Copy)
-priv enum Msg { Set { value: f32 } }
+priv enum Msg { Set { value: f32 }, Interval { value: poraui.RangeValue } }
 priv struct Model {
     theme: poraui.theme.Theme
     level: f32 = 64.0
+    interval: poraui.RangeValue = poraui.RangeValue { start: 20.0, end: 80.0 }
 }
 
 priv fn draw(s: Model, mut v: ui.View<Msg>) {
@@ -1802,12 +1803,13 @@ priv fn draw(s: Model, mut v: ui.View<Msg>) {
     poraui.page(mut v, "page", t) { mut v =>
         v.col("sample", ui.Box { w: .Fixed(360.0), gap: 12.0, align: .Center }) { mut v =>
             poraui.slider(mut v, "level", "Volume", s.level, t, poraui.Slider {}) { x => .Set(x) }
+            poraui.range_slider(mut v, "interval", "Volume range", s.interval, t, poraui.RangeSlider { min_distance: 5.0 }) { x => .Interval(x) }
         }
     }
 }
 
 priv fn on(mut s: Model, move msg: Msg, mut _cmds: ui.Cmds<Msg>) {
-    match msg { .Set(x) => s.level = x }
+    match msg { .Set(x) => s.level = x, .Interval(x) => s.interval = x }
 }
 
 /// Open this example.
@@ -3407,14 +3409,25 @@ pub struct Button {
     pub edge: ButtonEdge = .Alone
     /// Visual hierarchy, default Primary.
     pub variant: poraui.core.Variant = .Primary
+    /// Extra space between icon and text, in logical points. Both
+    /// leading and trailing icons reserve this amount in RTL too.
+    pub icon_gap: f32 = 8.0
+    /// Optional explicit icon extent independent of text size.
+    pub icon_size: Option<f32> = .None
+    /// Optional horizontal content inset for dense lists and menu actions.
+    pub inset: Option<f32> = .None
     /// Solid role, default Accent. Danger variants select their own role.
     pub color: poraui.core.Color = .Accent
     /// Control density, default Md.
     pub size: poraui.core.Size = .Md
+    /// Optional minimum hit height. Density still controls typography.
+    pub min_height: f32 = 0.0
     /// Corner treatment, default Full.
     pub radius: poraui.core.Radius = .Full
     /// Disable input and dim the action. Default false.
     pub disabled: bool = false
+    /// Paint mode for disabled buttons. Disabled input is always blocked.
+    pub disabled_paint: DisabledButtonPaint = .Automatic
     /// Show a progress arc and block duplicate submissions. Default false.
     pub pending: bool = false
     /// Leading or trailing Lucide glyph, absent by default.
@@ -3893,6 +3906,10 @@ pub struct Choice {
     pub color: poraui.core.Color = .Accent
     /// Control density, default Md.
     pub size: poraui.core.Size = .Md
+    /// Optional minimum hit height for the focus owner, independent of the indicator.
+    pub min_height: f32 = 0.0
+    /// Override switch track height without resizing the thumb. Width follows size.
+    pub track_height: f32 = 0.0
     /// Keep the label accessible but suppress interaction. Default false.
     pub disabled: bool = false
     /// Announce an invalid selection. Default false.
@@ -4225,6 +4242,14 @@ Initialize a picker from a valid date, using Sunday as the first day of the week
 pub fn poraui.DatePickerState.single(day: poraui.core.DateValue) -> DatePickerState
 ```
 
+### poraui.DisabledButtonPaint
+
+How a disabled button resolves its fill, label and icon ink.
+
+```text
+pub enum DisabledButtonPaint { Automatic, AsProvided }
+```
+
 ### poraui.Disclosure
 
 Configuration for an independently controlled disclosure.
@@ -4292,12 +4317,52 @@ pub enum DisclosureGroupEvent {
 }
 ```
 
+### poraui.DisclosureNames
+
+Accessible names for an icon-only toggle in its two states.
+
+```text
+pub struct DisclosureNames {
+    /// Spoken name when the menu is closed.
+    pub open: str
+    /// Spoken name when the menu is open.
+    pub close: str
+}
+```
+
 ### poraui.DrawerSide
 
 Edges from which a drawer can appear.
 
 ```text
 pub enum DrawerSide { Left, Right, Top, Bottom }
+```
+
+### poraui.EmptyLayout
+
+Reusable layout for a bare or framed empty state.
+
+```text
+pub struct EmptyLayout {
+    /// Outer layout geometry, padding and alignment for the content column.
+    pub box: ui.Box = ui.Box { w: .Fill, h: .Hug, pad: ui.Insets.all(8.0), align: .Center, justify: .Center }
+    /// Typography options for the heading line.
+    pub title: Text = Text { width: .Fill, face: ui.FACE_MEDIUM, align: .Center }
+    /// Typography options for the supporting copy.
+    pub description: Text = Text { width: .Fill, muted: true, align: .Center }
+    /// Optional bare Lucide glyph centered above the copy.
+    pub icon: Option<poraui.theme.IconName> = .None
+    /// Icon extent in points.
+    pub icon_size: f32 = 20.0
+    /// Extra bottom spacing below the icon row in points.
+    pub icon_margin: f32 = 0.0
+    /// Extra top spacing above the action row in points.
+    pub action_margin: f32 = 0.0
+    /// Vertical spacing between content rows in points.
+    pub gap: f32 = 4.0
+    /// Emit the actions container only when caller actions are present.
+    pub show_actions: bool = false
+}
 ```
 
 ### poraui.EmptyState
@@ -4431,6 +4496,52 @@ Field validation mark on the semantic node.
 pub const poraui.INVALID: u8
 ```
 
+### poraui.IconTile
+
+A renderer that owns textures can cache one already-rasterized icon for non-uniform surfaces.
+
+```text
+pub struct IconTile {
+    /// Uploaded window texture handle for the pre-rasterized icon.
+    pub image: ui.ImageId
+    /// Lucide symbol rendered into `image`.
+    pub name: poraui.theme.IconName
+    /// Packed RGBA8888 tint rendered into `image`.
+    pub tint: u32
+    /// Stroke width in the authored 24-unit view box. Default 2.0.
+    pub stroke_width: f32 = 2.0
+    /// Clockwise rotation in degrees baked into `image`. Default 0.0.
+    pub degrees: f32 = 0.0
+}
+```
+
+### poraui.InlineAlert
+
+Flat in-flow alert, with caller-resolved paint and text metrics.
+
+```text
+pub struct InlineAlert {
+    /// Resolved background, hairline and corner shape.
+    pub surface: ui.Style
+    /// Ink applies to the title, supporting text and icon.
+    pub ink: poraui.core.RgbaColor
+    /// Outer content padding in logical points.
+    pub padding: ui.Insets = ui.Insets.xy(12.0, 8.0)
+    /// Leading icon extent in points.
+    pub icon_size: f32 = 16.0
+    /// Top offset for the leading icon column in points.
+    pub icon_inset: f32 = 0.0
+    /// Gap between the leading indicator and text column.
+    pub gap: f32 = 8.0
+    /// Spacing above the optional trailing action row.
+    pub action_gap: f32 = 4.0
+    /// Text point size. Zero uses the theme small body token.
+    pub size: f32 = 0.0
+    /// Baseline pitch in points. Zero uses the theme paragraph leading.
+    pub line_height: f32 = 0.0
+}
+```
+
 ### poraui.Input
 
 Geometry and validation state shared by text, number, search and color inputs.
@@ -4443,6 +4554,8 @@ pub struct Input {
     pub width: ui.Sizing = .Fill
     /// Density, default Md.
     pub size: poraui.core.Size = .Md
+    /// Minimum control height in points. Also applies to the actual field leaf.
+    pub min_height: f32 = 0.0
     /// Disable all editing and input. Default false.
     pub disabled: bool = false
     /// Show a danger outline and announce invalidity. Default false.
@@ -4641,14 +4754,37 @@ Modal geometry.
 
 ```text
 pub struct Panel {
+    /// Keep a DOM overlay's display-space alpha instead of compensating
+    /// for a linear single-target GPU blend. Enable only on split surfaces.
+    pub display_scrim: bool = false
     /// Background dimming, default Opaque.
     pub backdrop: Backdrop = .Opaque
     /// Optional icon on the title row. None by default.
     pub header_icon: Option<poraui.theme.IconName> = .None
     /// Panel width, default 448 points (modals); drawers commonly pass 384 points.
     pub width: f32 = 448.0
+    /// Centered modals hug their children by default. Opt into Panel.height
+    /// for stable scrolling forms, or use the entire viewport on compact UI.
+    pub fixed_height: bool = false
+    /// Fill the entire viewport without corner radii for compact dialogs.
+    pub full_viewport: bool = false
+    /// Logical left safe-area inset inside full-viewport dialogs.
+    pub safe_left: f32 = 0.0
+    /// Logical top safe-area inset inside full-viewport dialogs.
+    pub safe_top: f32 = 0.0
+    /// Logical right safe-area inset inside full-viewport dialogs.
+    pub safe_right: f32 = 0.0
+    /// Logical bottom safe-area inset inside full-viewport dialogs.
+    pub safe_bottom: f32 = 0.0
+    /// Render the header through the body slot without reserving a title row.
+    pub custom_header: bool = false
+    /// Gap between the leading icon and title for the built-in header.
+    pub header_gap: f32 = 8.0
     /// Drawer height, default 280 points.
     pub height: f32 = 280.0
+    /// Explicit one-layer elevation in points, including dark mode.
+    /// None preserves the resolved theme's elevation and border policy.
+    pub elevation: Option<poraui.theme.Elevation> = .None
     /// Inset, default 24 points.
     pub padding: f32 = 24.0
     /// Body spacing, default 14 points.
@@ -4772,6 +4908,8 @@ Position, dimensions and modality of a popover.
 
 ```text
 pub struct Popover {
+    /// Explicit one-layer elevation, defaulting to the current theme.
+    pub elevation: Option<poraui.theme.Elevation> = .None
     /// Trigger rectangle in root coordinates, default the origin.
     pub anchor: ui.Rect = ui.Rect.new(0.0, 0.0, 0.0, 0.0)
     /// Preferred side, default BottomStart.
@@ -4784,6 +4922,8 @@ pub struct Popover {
     pub offset: f32 = 6.0
     /// Content inset, default 16 points.
     pub padding: f32 = 16.0
+    /// Minimum inset from the viewport on all sides in points.
+    pub viewport_inset: f32 = 8.0
     /// Capture outside presses to dismiss, enabled by default.
     pub dismiss_outside: bool = true
 }
@@ -4915,6 +5055,54 @@ pub struct Radial {
     /// Dim the chart and ignore input, off by default.
     pub disabled: bool = false
 }
+```
+
+### poraui.RangeSlider
+
+Dual-thumb horizontal range slider behavior and geometry, in application units.
+
+```text
+pub struct RangeSlider {
+    /// Optional visual preview, default Rest uses native interaction.
+    pub preview: poraui.core.Interaction = .Rest
+    /// Minimum bound, default 0.
+    pub min: f32 = 0.0
+    /// Maximum bound, default 100.
+    pub max: f32 = 100.0
+    /// Increment from the minimum. Zero enables continuous motion.
+    pub step: f32 = 1.0
+    /// Minimum separation between lower and upper thumbs, default 0.
+    pub min_distance: f32 = 0.0
+    /// Logical width, default 256 points.
+    pub width: f32 = 256.0
+    /// Active fill between thumbs, default Accent.
+    pub color: poraui.core.Color = .Accent
+    /// Disable drag and keyboard actions, off by default.
+    pub disabled: bool = false
+    /// Show label and formatted range above the track, enabled by default.
+    pub show_label: bool = true
+}
+```
+
+### poraui.RangeValue
+
+Ordered lower and upper thumb values for a dual-thumb range slider.
+
+```text
+pub struct RangeValue {
+    /// Lower thumb value in application units, default 0.
+    pub start: f32 = 0.0
+    /// Upper thumb value in application units, default 100.
+    pub end: f32 = 100.0
+}
+```
+
+### poraui.RangeValue.clamped
+
+Clamp, snap and order a range value against the slider bounds, step and minimum distance.
+
+```text
+pub fn poraui.RangeValue.clamped(value: RangeValue, spec: RangeSlider) -> RangeValue
 ```
 
 ### poraui.ScrollFade
@@ -5238,6 +5426,29 @@ pub enum ToggleGroupEvent {
 }
 ```
 
+### poraui.TooltipMetrics
+
+Optional typographic constraints for icon hints.
+
+```text
+pub struct TooltipMetrics {
+    /// Label size in points. Zero uses the theme's smallest text token.
+    pub size: f32 = 0.0
+    /// Line height in points. Zero uses the default tooltip pitch.
+    pub line_height: f32 = 0.0
+    /// Content padding on each side.
+    pub padding: f32 = 8.0
+    /// Distance from the trigger to the panel.
+    pub offset: f32 = 4.0
+    /// Upper bound including content padding.
+    pub max_width: f32 = 320.0
+    /// Extra room for platforms with fractional glyph advances.
+    pub width_slack: f32 = 2.0
+    /// None selects the default tooltip radius.
+    pub radius: Option<f32> = .None
+}
+```
+
 ### poraui.Typography
 
 A typography group.
@@ -5290,6 +5501,14 @@ A set of disclosures with ArrowDown/ArrowUp/Home/End roving focus matching Discl
 
 ```text
 pub fn poraui.accordion_with_focus<Msg: std.Storable>( mut v: ui.View<Msg>, key: str, items: [Item], expanded: poraui.core.SelectedKeys, t: poraui.theme.Theme, spec: Disclosure, send: (DisclosureGroupEvent) -> Msg, )
+```
+
+### poraui.action_toast
+
+Notification with an independent body activation button and dismiss control.
+
+```text
+pub fn poraui.action_toast<Msg>( mut v: ui.View<Msg>, notice: Toast, t: poraui.theme.Theme, announcement: str, move open: Msg, move dismiss: Msg )
 ```
 
 ### poraui.alert
@@ -5455,12 +5674,29 @@ pub struct Error {
 }
 ```
 
+### poraui.capture.Face
+
+A trusted, process-local face to register before layout in capture or replay.
+
+```text
+pub struct Face {
+    /// Target font face slot (`>= ui.FACE_USER`).
+    pub slot: u8
+    /// Local font file path or installed family name.
+    pub spec: str
+    /// Optional weight hint; 0 uses the font's intrinsic or default weight. Default 0.
+    pub weight: u8 = 0
+}
+```
+
 ### poraui.capture.Options
 
 Common gallery and example arguments.
 
 ```text
 pub struct Options {
+    /// Programmatic only. Scripts cannot supply paths or register fonts. Default empty.
+    pub faces: Vec<Face> = []
     /// Registered scene identifier. Initially empty.
     pub scene: str = ""
     /// Print names without opening a window. Default false.
@@ -5524,6 +5760,19 @@ Validate every argument before opening a window or creating files.
 pub fn poraui.capture.Options.parse(args: [str], default_scene: str) -> Options fails { Error }
 ```
 
+### poraui.capture.ReadbackEncoding
+
+Pixel channel order and alpha encoding of a native offscreen readback buffer.
+
+```text
+pub enum ReadbackEncoding {
+    /// Straight-alpha BGRA8 in gamma-encoded sRGB.
+    StraightBgra8
+    /// Linear-premultiplied BGRA8 stored in an sRGB render target (`srgb(C_lin * a), a`).
+    LinearPremulSrgbBgra8
+}
+```
+
 ### poraui.capture.Size
 
 Logical viewport in points before backing-scale multiplication.
@@ -5561,6 +5810,14 @@ Run a gallery whose native chrome and keyboard focus ink track its model.
 pub fn poraui.capture.command_themed<A: ui.App<Msg> + std.Storable, Msg: std.Clone + std.Storable>( title: str, scenes: [str], dimensions: (str) -> Size, appearance: (A) -> Option<bool>, create: (Options) -> A ) -> u8 needs { ui.WindowHost, std.sys.Fs, std.sys.Env, std.sys.Process, std.sys.Stdio }
 ```
 
+### poraui.capture.readback_encoding
+
+Encoding produced by Blood's native GPU offscreen readback on this host.
+
+```text
+pub fn poraui.capture.readback_encoding() -> ReadbackEncoding
+```
+
 ### poraui.capture.run
 
 Run an application or capture its current scene.
@@ -5583,6 +5840,14 @@ In-place conversion from the native tight BGRA8 readback contract to RGBA8.
 
 ```text
 pub fn poraui.capture.swizzle(mut pixels: [u8]) requires pixels.len() % 4 == 0
+```
+
+### poraui.capture.to_straight_rgba
+
+In-place conversion from a native BGRA8 readback buffer to straight-alpha sRGB RGBA8.
+
+```text
+pub fn poraui.capture.to_straight_rgba(mut pixels: [u8], encoding: ReadbackEncoding) requires pixels.len() % 4 == 0
 ```
 
 ### poraui.capture.usage
@@ -5743,6 +6008,14 @@ Editable select with a persistent query, selection and native keyboard routing.
 
 ```text
 pub fn poraui.combo_box<Msg: std.Clone + std.Storable>(mut v: ui.View<Msg>, key: str, label: str, s: PickerState, t: poraui.theme.Theme, spec: Picker, send: (move PickerEvent) -> Msg)
+```
+
+### poraui.combo_box_named
+
+Editable select with a localized icon-only disclosure child, independent of the visible selection and query.
+
+```text
+pub fn poraui.combo_box_named<Msg: std.Clone + std.Storable>(mut v: ui.View<Msg>, key: str, label: str, names: DisclosureNames, s: PickerState, t: poraui.theme.Theme, spec: Picker, send: (move PickerEvent) -> Msg)
 ```
 
 ### poraui.command_palette
@@ -7289,6 +7562,14 @@ Centered placeholder for empty lists, searches and views with optional action sl
 pub fn poraui.empty_state<Msg>(mut v: ui.View<Msg>, key: str, t: poraui.theme.Theme, spec: EmptyState, actions: (mut ui.View<Msg>) -> ())
 ```
 
+### poraui.empty_state_with_frame
+
+The frame slot can draw a dashed border or illustration.
+
+```text
+pub fn poraui.empty_state_with_frame<Msg>( mut v: ui.View<Msg>, key: str, t: poraui.theme.Theme, spec: EmptyLayout, title: view str, description: view str, frame: (mut ui.View<Msg>) -> (), actions: (mut ui.View<Msg>) -> () )
+```
+
 ### poraui.field
 
 Wrap a field with its name, required state and a scoped control body.
@@ -7383,6 +7664,14 @@ Convert straight linear RGBA without a second transfer function.
 
 ```text
 pub fn poraui.ink(c: poraui.core.RgbaColor) -> ui.Color
+```
+
+### poraui.inline_alert
+
+In-flow status.
+
+```text
+pub fn poraui.inline_alert<Msg>( mut v: ui.View<Msg>, key: str, t: poraui.theme.Theme, spec: InlineAlert, title: view str, message: view str, icon: Option<poraui.theme.IconName>, has_action: bool, action: (mut ui.View<Msg>) -> () )
 ```
 
 ### poraui.input
@@ -7518,7 +7807,7 @@ pub fn poraui.pagination<Msg: std.Storable>(mut v: ui.View<Msg>, key: str, page:
 Draw Lucide into an existing canvas without a texture, a font or a per-frame SVG parser.
 
 ```text
-pub fn poraui.paint_icon(mut ctx: ui.canvas.Ctx, name: poraui.theme.IconName, size: f32, tint: poraui.core.RgbaColor)
+pub fn poraui.paint_icon(mut ctx: ui.canvas.Ctx, name: poraui.theme.IconName, size: f32, tint: poraui.core.RgbaColor, stroke_width: f32 = 2.0, ground: Option<poraui.core.RgbaColor> = .None)
 ```
 
 ### poraui.paint_icon_rotated
@@ -7526,7 +7815,7 @@ pub fn poraui.paint_icon(mut ctx: ui.canvas.Ctx, name: poraui.theme.IconName, si
 Draw Lucide rotated clockwise around its center in canvas coordinates without heap allocations.
 
 ```text
-pub fn poraui.paint_icon_rotated(mut ctx: ui.canvas.Ctx, name: poraui.theme.IconName, size: f32, tint: poraui.core.RgbaColor, degrees: f32)
+pub fn poraui.paint_icon_rotated(mut ctx: ui.canvas.Ctx, name: poraui.theme.IconName, size: f32, tint: poraui.core.RgbaColor, degrees: f32, stroke_width: f32 = 2.0, ground: Option<poraui.core.RgbaColor> = .None)
 ```
 
 ### poraui.pie_chart
@@ -7550,7 +7839,7 @@ pub fn poraui.popover<Msg: std.Clone + std.Storable>(mut v: ui.View<Msg>, key: s
 Emit a square Lucide glyph.
 
 ```text
-pub fn poraui.pora_icon<Msg>(mut v: ui.View<Msg>, key: str, name: poraui.theme.IconName, size: f32, tint: poraui.core.RgbaColor, label: str)
+pub fn poraui.pora_icon<Msg>(mut v: ui.View<Msg>, key: str, name: poraui.theme.IconName, size: f32, tint: poraui.core.RgbaColor, label: str, stroke_width: f32 = 2.0, tile: Option<IconTile> = .None, ground: Option<poraui.core.RgbaColor> = .None)
 ```
 
 ### poraui.pora_icon_rotated
@@ -7558,7 +7847,7 @@ pub fn poraui.pora_icon<Msg>(mut v: ui.View<Msg>, key: str, name: poraui.theme.I
 Emit a square Lucide glyph rotated clockwise by degrees around its center.
 
 ```text
-pub fn poraui.pora_icon_rotated<Msg>(mut v: ui.View<Msg>, key: str, name: poraui.theme.IconName, size: f32, tint: poraui.core.RgbaColor, degrees: f32, label: str)
+pub fn poraui.pora_icon_rotated<Msg>(mut v: ui.View<Msg>, key: str, name: poraui.theme.IconName, size: f32, tint: poraui.core.RgbaColor, degrees: f32, label: str, stroke_width: f32 = 2.0, tile: Option<IconTile> = .None, ground: Option<poraui.core.RgbaColor> = .None)
 ```
 
 ### poraui.pressable
@@ -7625,12 +7914,20 @@ Range calendar with a toggleable PoraUI year-picker header trigger.
 pub fn poraui.range_calendar_with_year_picker<Msg: std.Storable>( mut v: ui.View<Msg>, key: str, nav: poraui.core.CalendarNavState, state: poraui.core.DateRangePickerState, years: poraui.core.YearPickerState, t: poraui.theme.Theme, spec: Calendar, year_spec: CalendarYearPicker, send_day: (CalendarEvent) -> Msg, send_year: (YearPickerEvent) -> Msg )
 ```
 
+### poraui.range_slider
+
+Controlled interval with independently focusable thumbs, pointer capture and RTL-aware keys.
+
+```text
+pub fn poraui.range_slider<Msg: std.Storable>(mut v: ui.View<Msg>, key: str, label: str, value: RangeValue, t: poraui.theme.Theme, spec: RangeSlider, send: (RangeValue) -> Msg)
+```
+
 ### poraui.raster_icon
 
 Rasterize the original SVG with pkg/svg for export or a cached window texture.
 
 ```text
-pub fn poraui.raster_icon(name: poraui.theme.IconName, side_px: u64, tint: poraui.core.RgbaColor) -> svg.Surface fails { svg.Error }
+pub fn poraui.raster_icon(name: poraui.theme.IconName, side_px: u64, tint: poraui.core.RgbaColor, stroke_width: f32 = 2.0, degrees: f32 = 0.0) -> svg.Surface fails { svg.Error }
 ```
 
 ### poraui.resolve_cursor
@@ -7914,6 +8211,22 @@ Multiline text with native field semantics.
 pub fn poraui.text_area<Msg>(mut v: ui.View<Msg>, key: str, name: str, s: TextAreaState, height: f32, t: poraui.theme.Theme, spec: Input, send: (move ui.FieldChange) -> Msg)
 ```
 
+### poraui.text_area_with_events
+
+One keyboard and pointer owner.
+
+```text
+pub fn poraui.text_area_with_events<Msg>( mut v: ui.View<Msg>, key: str, name: str, hint: str, s: TextAreaState, height: f32, t: poraui.theme.Theme, spec: Input, send: (move ui.FieldChange) -> Msg, preview: (ui.InputEvent) -> ui.Reply<Msg> )
+```
+
+### poraui.text_area_with_hint
+
+Keep the platform field name stable when the empty hint gives way to text.
+
+```text
+pub fn poraui.text_area_with_hint<Msg>(mut v: ui.View<Msg>, key: str, name: str, hint: str, s: TextAreaState, height: f32, t: poraui.theme.Theme, spec: Input, send: (move ui.FieldChange) -> Msg)
+```
+
 ### poraui.theme.Appearance
 
 Contrast polarity for the page and its foregrounds.
@@ -7979,34 +8292,52 @@ pub enum IconName {
     Activity
     /// Lucide alarm-clock.
     AlarmClock
+    /// Lucide app-window.
+    AppWindow
     /// Lucide archive.
     Archive
+    /// Lucide archive-restore.
+    ArchiveRestore
     /// Lucide arrow-down.
     ArrowDown
     /// Lucide arrow-down-left.
     ArrowDownLeft
+    /// Lucide arrow-down-narrow-wide.
+    ArrowDownNarrowWide
     /// Lucide arrow-down-right.
     ArrowDownRight
     /// Lucide arrow-down-to-line.
     ArrowDownToLine
+    /// Lucide arrow-down-up.
+    ArrowDownUp
     /// Lucide arrow-left.
     ArrowLeft
     /// Lucide arrow-left-right.
     ArrowLeftRight
     /// Lucide arrow-right.
     ArrowRight
+    /// Lucide arrow-right-left.
+    ArrowRightLeft
     /// Lucide arrow-up.
     ArrowUp
+    /// Lucide arrow-up-circle.
+    ArrowUpCircle
     /// Lucide arrow-up-down.
     ArrowUpDown
+    /// Lucide arrow-up-from-line.
+    ArrowUpFromLine
     /// Lucide arrow-up-left.
     ArrowUpLeft
+    /// Lucide arrow-up-narrow-wide.
+    ArrowUpNarrowWide
     /// Lucide arrow-up-right.
     ArrowUpRight
     /// Lucide arrow-up-to-line.
     ArrowUpToLine
     /// Lucide at-sign.
     AtSign
+    /// Lucide audio-lines.
+    AudioLines
     /// Lucide ban.
     Ban
     /// Lucide battery.
@@ -8027,24 +8358,46 @@ pub enum IconName {
     Bot
     /// Lucide box.
     Box
+    /// Lucide boxes.
+    Boxes
+    /// Lucide braces.
+    Braces
+    /// Lucide brain.
+    Brain
+    /// Lucide brain-circuit.
+    BrainCircuit
     /// Lucide briefcase.
     Briefcase
+    /// Lucide brush.
+    Brush
     /// Lucide bug.
     Bug
     /// Lucide building.
     Building
+    /// Lucide building-2.
+    Building2
+    /// Lucide cable.
+    Cable
     /// Lucide calendar.
     Calendar
+    /// Lucide calendar-clock.
+    CalendarClock
     /// Lucide calendar-days.
     CalendarDays
     /// Lucide camera.
     Camera
+    /// Lucide camera-off.
+    CameraOff
+    /// Lucide case-sensitive.
+    CaseSensitive
     /// Lucide chart-bar.
     ChartBar
     /// Lucide chart-column.
     ChartColumn
     /// Lucide chart-line.
     ChartLine
+    /// Lucide chart-no-axes-column.
+    ChartNoAxesColumn
     /// Lucide chart-pie.
     ChartPie
     /// Lucide check.
@@ -8061,6 +8414,8 @@ pub enum IconName {
     ChevronUp
     /// Lucide chevrons-down.
     ChevronsDown
+    /// Lucide chevrons-down-up.
+    ChevronsDownUp
     /// Lucide chevrons-left.
     ChevronsLeft
     /// Lucide chevrons-right.
@@ -8075,16 +8430,30 @@ pub enum IconName {
     CircleAlert
     /// Lucide circle-check.
     CircleCheck
+    /// Lucide circle-check-big.
+    CircleCheckBig
+    /// Lucide circle-dashed.
+    CircleDashed
     /// Lucide circle-dot.
     CircleDot
     /// Lucide circle-help.
     CircleHelp
     /// Lucide circle-minus.
     CircleMinus
+    /// Lucide circle-pause.
+    CirclePause
+    /// Lucide circle-play.
+    CirclePlay
     /// Lucide circle-plus.
     CirclePlus
+    /// Lucide circle-slash.
+    CircleSlash
+    /// Lucide circle-stop.
+    CircleStop
     /// Lucide circle-user.
     CircleUser
+    /// Lucide circle-user-round.
+    CircleUserRound
     /// Lucide circle-x.
     CircleX
     /// Lucide clipboard.
@@ -8093,8 +8462,16 @@ pub enum IconName {
     ClipboardCheck
     /// Lucide clipboard-copy.
     ClipboardCopy
+    /// Lucide clipboard-list.
+    ClipboardList
+    /// Lucide clipboard-paste.
+    ClipboardPaste
+    /// Lucide clipboard-type.
+    ClipboardType
     /// Lucide clock.
     Clock
+    /// Lucide clock-3.
+    Clock3
     /// Lucide cloud.
     Cloud
     /// Lucide cloud-download.
@@ -8105,26 +8482,44 @@ pub enum IconName {
     Code
     /// Lucide code-xml.
     CodeXml
+    /// Lucide cog.
+    Cog
+    /// Lucide coins.
+    Coins
     /// Lucide columns-2.
     Columns2
+    /// Lucide combine.
+    Combine
     /// Lucide command.
     Command
     /// Lucide compass.
     Compass
     /// Lucide contrast.
     Contrast
+    /// Lucide cookie.
+    Cookie
     /// Lucide copy.
     Copy
+    /// Lucide copy-minus.
+    CopyMinus
     /// Lucide corner-down-left.
     CornerDownLeft
+    /// Lucide corner-down-right.
+    CornerDownRight
+    /// Lucide corner-left-up.
+    CornerLeftUp
     /// Lucide cpu.
     Cpu
     /// Lucide credit-card.
     CreditCard
     /// Lucide crop.
     Crop
+    /// Lucide crown.
+    Crown
     /// Lucide database.
     Database
+    /// Lucide delete.
+    Delete
     /// Lucide dollar-sign.
     DollarSign
     /// Lucide download.
@@ -8135,6 +8530,8 @@ pub enum IconName {
     Ellipsis
     /// Lucide ellipsis-vertical.
     EllipsisVertical
+    /// Lucide eraser.
+    Eraser
     /// Lucide expand.
     Expand
     /// Lucide external-link.
@@ -8147,36 +8544,78 @@ pub enum IconName {
     File
     /// Lucide file-code.
     FileCode
+    /// Lucide file-code-2.
+    FileCode2
+    /// Lucide file-diff.
+    FileDiff
+    /// Lucide file-edit.
+    FileEdit
+    /// Lucide file-minus.
+    FileMinus
+    /// Lucide file-pen-line.
+    FilePenLine
     /// Lucide file-plus.
     FilePlus
+    /// Lucide file-symlink.
+    FileSymlink
     /// Lucide file-text.
     FileText
+    /// Lucide file-up.
+    FileUp
     /// Lucide files.
     Files
     /// Lucide film.
     Film
     /// Lucide flag.
     Flag
+    /// Lucide flame.
+    Flame
+    /// Lucide flask-conical.
+    FlaskConical
     /// Lucide folder.
     Folder
+    /// Lucide folder-git-2.
+    FolderGit2
+    /// Lucide folder-input.
+    FolderInput
     /// Lucide folder-open.
     FolderOpen
     /// Lucide folder-plus.
     FolderPlus
+    /// Lucide folder-search.
+    FolderSearch
+    /// Lucide folder-x.
+    FolderX
     /// Lucide funnel.
     Funnel
+    /// Lucide gamepad-2.
+    Gamepad2
+    /// Lucide gauge.
+    Gauge
     /// Lucide gift.
     Gift
     /// Lucide git-branch.
     GitBranch
+    /// Lucide git-branch-minus.
+    GitBranchMinus
+    /// Lucide git-branch-plus.
+    GitBranchPlus
     /// Lucide git-commit-horizontal.
     GitCommitHorizontal
+    /// Lucide git-fork.
+    GitFork
     /// Lucide git-merge.
     GitMerge
     /// Lucide git-pull-request.
     GitPullRequest
+    /// Lucide git-pull-request-closed.
+    GitPullRequestClosed
+    /// Lucide git-pull-request-draft.
+    GitPullRequestDraft
     /// Lucide globe.
     Globe
+    /// Lucide globe-2.
+    Globe2
     /// Lucide graduation-cap.
     GraduationCap
     /// Lucide grid-2x2.
@@ -8185,6 +8624,8 @@ pub enum IconName {
     GripHorizontal
     /// Lucide grip-vertical.
     GripVertical
+    /// Lucide hammer.
+    Hammer
     /// Lucide hard-drive.
     HardDrive
     /// Lucide hash.
@@ -8193,12 +8634,22 @@ pub enum IconName {
     Headphones
     /// Lucide heart.
     Heart
+    /// Lucide heart-handshake.
+    HeartHandshake
     /// Lucide history.
     History
+    /// Lucide hourglass.
+    Hourglass
     /// Lucide house.
     House
     /// Lucide image.
     Image
+    /// Lucide image-off.
+    ImageOff
+    /// Lucide images.
+    Images
+    /// Lucide import.
+    Import
     /// Lucide inbox.
     Inbox
     /// Lucide info.
@@ -8207,6 +8658,8 @@ pub enum IconName {
     Italic
     /// Lucide key.
     Key
+    /// Lucide key-round.
+    KeyRound
     /// Lucide keyboard.
     Keyboard
     /// Lucide languages.
@@ -8221,6 +8674,10 @@ pub enum IconName {
     LayoutGrid
     /// Lucide layout-list.
     LayoutList
+    /// Lucide layout-template.
+    LayoutTemplate
+    /// Lucide life-buoy.
+    LifeBuoy
     /// Lucide lightbulb.
     Lightbulb
     /// Lucide link.
@@ -8235,6 +8692,8 @@ pub enum IconName {
     ListFilter
     /// Lucide list-ordered.
     ListOrdered
+    /// Lucide list-tree.
+    ListTree
     /// Lucide loader.
     Loader
     /// Lucide loader-circle.
@@ -8257,12 +8716,24 @@ pub enum IconName {
     Maximize
     /// Lucide maximize-2.
     Maximize2
+    /// Lucide megaphone.
+    Megaphone
     /// Lucide menu.
     Menu
     /// Lucide message-circle.
     MessageCircle
+    /// Lucide message-circle-question.
+    MessageCircleQuestion
     /// Lucide message-square.
     MessageSquare
+    /// Lucide message-square-off.
+    MessageSquareOff
+    /// Lucide message-square-plus.
+    MessageSquarePlus
+    /// Lucide message-square-text.
+    MessageSquareText
+    /// Lucide messages-square.
+    MessagesSquare
     /// Lucide mic.
     Mic
     /// Lucide mic-off.
@@ -8275,12 +8746,30 @@ pub enum IconName {
     Minus
     /// Lucide monitor.
     Monitor
+    /// Lucide monitor-cog.
+    MonitorCog
+    /// Lucide monitor-smartphone.
+    MonitorSmartphone
+    /// Lucide monitor-up.
+    MonitorUp
     /// Lucide moon.
     Moon
     /// Lucide mouse-pointer.
     MousePointer
+    /// Lucide mouse-pointer-2.
+    MousePointer2
+    /// Lucide mouse-pointer-square-dashed.
+    MousePointerSquareDashed
     /// Lucide move.
     Move
+    /// Lucide move-up-right.
+    MoveUpRight
+    /// Lucide music-2.
+    Music2
+    /// Lucide network.
+    Network
+    /// Lucide notebook-pen.
+    NotebookPen
     /// Lucide octagon-alert.
     OctagonAlert
     /// Lucide package.
@@ -8289,32 +8778,58 @@ pub enum IconName {
     Palette
     /// Lucide panel-left.
     PanelLeft
+    /// Lucide panel-left-close.
+    PanelLeftClose
+    /// Lucide panel-left-open.
+    PanelLeftOpen
     /// Lucide panel-right.
     PanelRight
+    /// Lucide panel-right-close.
+    PanelRightClose
+    /// Lucide panel-right-open.
+    PanelRightOpen
+    /// Lucide panels-top-left.
+    PanelsTopLeft
     /// Lucide paperclip.
     Paperclip
     /// Lucide pause.
     Pause
     /// Lucide pencil.
     Pencil
+    /// Lucide pencil-off.
+    PencilOff
     /// Lucide phone.
     Phone
+    /// Lucide picture-in-picture-2.
+    PictureInPicture2
     /// Lucide pin.
     Pin
+    /// Lucide pin-off.
+    PinOff
     /// Lucide pipette.
     Pipette
     /// Lucide play.
     Play
+    /// Lucide plug.
+    Plug
+    /// Lucide plug-zap.
+    PlugZap
     /// Lucide plus.
     Plus
     /// Lucide power.
     Power
+    /// Lucide power-off.
+    PowerOff
     /// Lucide printer.
     Printer
     /// Lucide puzzle.
     Puzzle
+    /// Lucide qr-code.
+    QrCode
     /// Lucide quote.
     Quote
+    /// Lucide radio.
+    Radio
     /// Lucide redo-2.
     Redo2
     /// Lucide refresh-cw.
@@ -8337,6 +8852,10 @@ pub enum IconName {
     Scissors
     /// Lucide search.
     Search
+    /// Lucide search-code.
+    SearchCode
+    /// Lucide search-x.
+    SearchX
     /// Lucide send.
     Send
     /// Lucide server.
@@ -8351,8 +8870,12 @@ pub enum IconName {
     Share2
     /// Lucide shield.
     Shield
+    /// Lucide shield-alert.
+    ShieldAlert
     /// Lucide shield-check.
     ShieldCheck
+    /// Lucide shield-off.
+    ShieldOff
     /// Lucide shopping-bag.
     ShoppingBag
     /// Lucide shopping-cart.
@@ -8371,16 +8894,30 @@ pub enum IconName {
     Smartphone
     /// Lucide smile.
     Smile
+    /// Lucide smile-plus.
+    SmilePlus
+    /// Lucide space.
+    Space
     /// Lucide sparkles.
     Sparkles
+    /// Lucide split.
+    Split
+    /// Lucide sprout.
+    Sprout
     /// Lucide square.
     Square
+    /// Lucide square-arrow-out-up-right.
+    SquareArrowOutUpRight
     /// Lucide square-check.
     SquareCheck
     /// Lucide square-pen.
     SquarePen
+    /// Lucide square-terminal.
+    SquareTerminal
     /// Lucide star.
     Star
+    /// Lucide store.
+    Store
     /// Lucide strikethrough.
     Strikethrough
     /// Lucide sun.
@@ -8395,14 +8932,20 @@ pub enum IconName {
     Tag
     /// Lucide tags.
     Tags
+    /// Lucide target.
+    Target
     /// Lucide terminal.
     Terminal
+    /// Lucide test-tube-diagonal.
+    TestTubeDiagonal
     /// Lucide text-align-center.
     TextAlignCenter
     /// Lucide text-align-end.
     TextAlignEnd
     /// Lucide text-align-start.
     TextAlignStart
+    /// Lucide text-select.
+    TextSelect
     /// Lucide thumbs-down.
     ThumbsDown
     /// Lucide thumbs-up.
@@ -8427,8 +8970,12 @@ pub enum IconName {
     Underline
     /// Lucide undo-2.
     Undo2
+    /// Lucide ungroup.
+    Ungroup
     /// Lucide unlink.
     Unlink
+    /// Lucide unplug.
+    Unplug
     /// Lucide upload.
     Upload
     /// Lucide user.
@@ -8439,8 +8986,12 @@ pub enum IconName {
     UserMinus
     /// Lucide user-plus.
     UserPlus
+    /// Lucide user-round.
+    UserRound
     /// Lucide users.
     Users
+    /// Lucide users-round.
+    UsersRound
     /// Lucide video.
     Video
     /// Lucide volume-2.
@@ -8451,10 +9002,18 @@ pub enum IconName {
     Wallet
     /// Lucide wand-sparkles.
     WandSparkles
+    /// Lucide waypoints.
+    Waypoints
+    /// Lucide webhook.
+    Webhook
     /// Lucide wifi.
     Wifi
     /// Lucide wifi-off.
     WifiOff
+    /// Lucide workflow.
+    Workflow
+    /// Lucide wrap-text.
+    WrapText
     /// Lucide wrench.
     Wrench
     /// Lucide x.
@@ -9201,7 +9760,7 @@ pub fn poraui.toolbar<Msg>(mut v: ui.View<Msg>, key: str, name: str, t: poraui.t
 Tooltip panel.
 
 ```text
-pub fn poraui.tooltip<Msg: std.Clone + std.Storable>(mut v: ui.View<Msg>, key: str, message: str, t: poraui.theme.Theme, spec: Popover, move dismiss: Msg)
+pub fn poraui.tooltip<Msg: std.Clone + std.Storable>( mut v: ui.View<Msg>, key: str, message: str, t: poraui.theme.Theme, spec: Popover, move dismiss: Msg, metrics: TooltipMetrics = TooltipMetrics {} )
 ```
 
 ### poraui.typography

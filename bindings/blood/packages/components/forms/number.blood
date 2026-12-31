@@ -81,7 +81,7 @@ priv fn number_stepper<Msg>(
 
 /// Editable number with step buttons, Up and Down, Enter to commit and Escape to revert.
 pub fn number_field<Msg: std.Storable>(mut v: ui.View<Msg>, key: str, name: str, s: NumberFieldState, t: poraui.theme.Theme, spec: Input, send: (move NumberEvent) -> Msg) {
-    let h = control_height(spec.size)
+    let h = input_height(spec)
     let step_w: f32 = if spec.size == .Sm { 36.0 } else { 40.0 }
     let r = t.field_radius
     let rtl = v.rtl()

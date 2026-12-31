@@ -619,12 +619,22 @@ fn gpui_wave5_ime_scroll_resize_and_tier1_capture_proof(cx: &mut TestAppContext)
             .expect("commit GPUI showcase");
         let inner = v.inner().clone();
         inner.update(cx, |bv, _| {
-            for step in 1..=25u64 {
+            let mut settled = false;
+            for step in 1..=60u64 {
                 let _ = bv
                     .session_mut()
                     .step(step * 40_000_000, &BloodInput::Tick)
                     .expect("settle GPUI Mode B");
+                if bv.session().wakeup() == Wakeup::Idle {
+                    settled = true;
+                    break;
+                }
             }
+            assert!(
+                settled,
+                "GPUI Mode B must settle to Wakeup::Idle (got {:?})",
+                bv.session().wakeup()
+            );
             if let Some(px) = bv.session().pixels() {
                 let rgba = px.to_rgba8();
                 assert!(!rgba.is_empty() && rgba.iter().any(|&b| b != 0));

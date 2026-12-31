@@ -59,52 +59,121 @@ priv fn emit_path_rotated(mut ctx: ui.canvas.Ctx, stream: str, scale: f32, cente
     }
 }
 
+/// A renderer that owns textures can cache one already-rasterized icon
+/// for non-uniform surfaces. Release or evict the image with its window.
+/// Never use another color, rotation or width as a cache hit.
+@derive(Copy)
+pub struct IconTile {
+    /// Uploaded window texture handle for the pre-rasterized icon.
+    pub image: ui.ImageId
+    /// Lucide symbol rendered into `image`.
+    pub name: poraui.theme.IconName
+    /// Packed RGBA8888 tint rendered into `image`.
+    pub tint: u32
+    /// Stroke width in the authored 24-unit view box. Default 2.0.
+    pub stroke_width: f32 = 2.0
+    /// Clockwise rotation in degrees baked into `image`. Default 0.0.
+    pub degrees: f32 = 0.0
+}
+
+priv fn icon_tint(c: poraui.core.RgbaColor, ground: Option<poraui.core.RgbaColor>) -> poraui.core.RgbaColor {
+    if c.a <= 0.0 || c.a >= 1.0 { return c }
+    if ground is .Some(base) && base.a == 1.0 {
+        let v = opaque_over(c, base)
+        return poraui.core.RgbaColor { r: v.r, g: v.g, b: v.b, a: v.a }
+    }
+    c
+}
+
+priv fn icon_ground<Msg>(v: ui.View<Msg>, c: poraui.core.RgbaColor) -> Option<poraui.core.RgbaColor> {
+    if c.a <= 0.0 || c.a >= 1.0 { return .None }
+    let i = v.open.len()
+    while i > 0 {
+        i -= 1
+        let slot = v.decl.style[v.open[i].to_u64()].to_u64()
+        if slot >= v.decl.styles.len() { continue }
+        let style = v.decl.styles[slot]
+        if style.gradient.is_some() || style.vibrancy || style.frost > 0.0 { return .None }
+        if style.bg is .Some(bg) && bg.a > 0.0 {
+            if bg.a < 1.0 { return .None }
+            return .Some(poraui.core.RgbaColor { r: bg.r, g: bg.g, b: bg.b, a: 1.0 })
+        }
+    }
+    .None
+}
+
 /// Draw Lucide rotated clockwise around its center in canvas coordinates without heap allocations.
-pub fn paint_icon_rotated(mut ctx: ui.canvas.Ctx, name: poraui.theme.IconName, size: f32, tint: poraui.core.RgbaColor, degrees: f32) {
+/// Stroke width uses the authored 24-unit view box (default 2.0); zero, negative, or non-finite widths produce no ink.
+/// When `ground` is an opaque color and `tint` is translucent, ink is composited once against `ground` so stroke overlaps do not double-darken.
+pub fn paint_icon_rotated(mut ctx: ui.canvas.Ctx, name: poraui.theme.IconName, size: f32, tint: poraui.core.RgbaColor, degrees: f32, stroke_width: f32 = 2.0, ground: Option<poraui.core.RgbaColor> = .None) {
+    if !stroke_width.is_finite() || stroke_width <= 0.0 { return }
     let scale = size / 24.0
     let center = size * 0.5
     let (sin_a, cos_a) = rot_sincos(degrees)
-    let stroke = ui.canvas.StrokeStyle { width: 2.0 * scale, ink: ink(tint), caps: ui.CAP_ROUND }
+    let stroke = ui.canvas.StrokeStyle { width: stroke_width * scale, ink: ink(icon_tint(tint, ground)), caps: ui.CAP_ROUND }
     name.with_path { stream => emit_path_rotated(mut ctx, stream, scale, center, sin_a, cos_a, stroke) }
 }
 
 /// Draw Lucide into an existing canvas without a texture, a font or a per-frame SVG parser.
-pub fn paint_icon(mut ctx: ui.canvas.Ctx, name: poraui.theme.IconName, size: f32, tint: poraui.core.RgbaColor) {
-    paint_icon_rotated(mut ctx, name, size, tint, 0.0)
+/// Stroke width uses the authored 24-unit view box (default 2.0). Optional opaque `ground` composites translucent tints once.
+pub fn paint_icon(mut ctx: ui.canvas.Ctx, name: poraui.theme.IconName, size: f32, tint: poraui.core.RgbaColor, stroke_width: f32 = 2.0, ground: Option<poraui.core.RgbaColor> = .None) {
+    paint_icon_rotated(mut ctx, name, size, tint, 0.0, stroke_width, ground)
 }
 
 /// Emit a square Lucide glyph. Pass an empty label only for a decorative glyph in a named control.
-pub fn pora_icon<Msg>(mut v: ui.View<Msg>, key: str, name: poraui.theme.IconName, size: f32, tint: poraui.core.RgbaColor, label: str) {
-    let side = if size.is_finite() { std.f32.clamp(size, 1.0, 2048.0) } else { 16.0 }
-    if label.is_empty() {
-        v.canvas_static(key, ui.Size { w: side, h: side }) { mut ctx => paint_icon(mut ctx, name, side, tint) }
-    } else {
-        // The native accessibility tree omits standalone canvas nodes.
-        v.stack(key, ui.Box { w: .Fixed(side), h: .Fixed(side) }) { mut v =>
-            v.canvas_static("vector", ui.Size { w: side, h: side }) { mut ctx => paint_icon(mut ctx, name, side, tint) }
-        }
-        v.describe(ui.READ_ONLY, label)
-    }
+/// Optional `stroke_width` (default 2.0) scales strokes in the 24-unit view box; optional `tile` reuses a pre-rasterized icon; optional opaque `ground` resolves translucent tints once.
+pub fn pora_icon<Msg>(mut v: ui.View<Msg>, key: str, name: poraui.theme.IconName, size: f32, tint: poraui.core.RgbaColor, label: str, stroke_width: f32 = 2.0, tile: Option<IconTile> = .None, ground: Option<poraui.core.RgbaColor> = .None) {
+    pora_icon_rotated(mut v, key, name, size, tint, 0.0, label, stroke_width, tile, ground)
 }
 
 /// Emit a square Lucide glyph rotated clockwise by degrees around its center.
 /// Use this instead of ui.Style.rotation so rotation renders identically on GPU backends that disable node rotation.
 /// Pass an empty label only for a decorative glyph in a named control.
-pub fn pora_icon_rotated<Msg>(mut v: ui.View<Msg>, key: str, name: poraui.theme.IconName, size: f32, tint: poraui.core.RgbaColor, degrees: f32, label: str) {
+pub fn pora_icon_rotated<Msg>(mut v: ui.View<Msg>, key: str, name: poraui.theme.IconName, size: f32, tint: poraui.core.RgbaColor, degrees: f32, label: str, stroke_width: f32 = 2.0, tile: Option<IconTile> = .None, ground: Option<poraui.core.RgbaColor> = .None) {
     let side = if size.is_finite() { std.f32.clamp(size, 1.0, 2048.0) } else { 16.0 }
+    let area = ui.Size { w: side, h: side }
+    let base = if ground.is_some() { ground } else { icon_ground(v, tint) }
+    if tile is .Some(cached) && cached.tint == tint.packed() && cached.name == name &&
+        cached.stroke_width == stroke_width && cached.degrees == degrees && !cached.image.is_none() {
+        if label.is_empty() { v.image(key, area, cached.image) }
+        else {
+            v.stack(key, ui.Box { w: .Fixed(side), h: .Fixed(side) }) { mut v =>
+                v.image("vector", area, cached.image)
+            }
+            v.describe(ui.READ_ONLY, label)
+        }
+        return
+    }
     if label.is_empty() {
-        v.canvas_static(key, ui.Size { w: side, h: side }) { mut ctx => paint_icon_rotated(mut ctx, name, side, tint, degrees) }
+        v.canvas_static(key, area) { mut ctx =>
+            paint_icon_rotated(mut ctx, name, side, tint, degrees, stroke_width, base)
+        }
     } else {
+        // The native accessibility tree omits standalone canvas nodes.
         v.stack(key, ui.Box { w: .Fixed(side), h: .Fixed(side) }) { mut v =>
-            v.canvas_static("vector", ui.Size { w: side, h: side }) { mut ctx => paint_icon_rotated(mut ctx, name, side, tint, degrees) }
+            v.canvas_static("vector", area) { mut ctx =>
+                paint_icon_rotated(mut ctx, name, side, tint, degrees, stroke_width, base)
+            }
         }
         v.describe(ui.READ_ONLY, label)
     }
 }
 
 /// Rasterize the original SVG with pkg/svg for export or a cached window texture.
-pub fn raster_icon(name: poraui.theme.IconName, side_px: u64, tint: poraui.core.RgbaColor) -> svg.Surface fails { svg.Error } {
+/// Optional `stroke_width` (default 2.0) and clockwise `degrees` (default 0.0) are applied in opaque ink before attenuating translucent alpha so overlapping strokes never double-darken.
+pub fn raster_icon(name: poraui.theme.IconName, side_px: u64, tint: poraui.core.RgbaColor, stroke_width: f32 = 2.0, degrees: f32 = 0.0) -> svg.Surface fails { svg.Error } {
     let source = name.svg().replace("currentColor", "#${std.text.fmt_hex_u64((tint.packed() >> 8).to_u64(), 6)}")
+    // Finish every touching segment in opaque ink before attenuating
+    // the joined mask. Cache that surface at the device pixel extent.
+    if stroke_width != 2.0 {
+        let width = if stroke_width.is_finite() { std.f32.max(0.0, stroke_width) } else { 0.0 }
+        source = source.replace("stroke-width=\"2\"", "stroke-width=\"$width\"")
+    }
+    if degrees.is_finite() && degrees != 0.0 {
+        let pos = (source.find(">") ?? 0u64) + 1
+        source = "${source[0..pos]}<g transform=\"rotate($degrees 12 12)\">${source[pos..source.len()]}"
+        source = source.replace("</svg>", "</g></svg>")
+    }
     let surface = svg.render(source, side_px, side_px)?
     if tint.a < 1.0 {
         let alpha = poraui.core.unit(tint.a)

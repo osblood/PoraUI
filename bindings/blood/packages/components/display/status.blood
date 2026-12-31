@@ -1,6 +1,57 @@
 /// Status, identity and scroll boundaries.
 namespace poraui
 
+/// Flat in-flow alert, with caller-resolved paint and text metrics.
+pub struct InlineAlert {
+    /// Resolved background, hairline and corner shape.
+    pub surface: ui.Style
+    /// Ink applies to the title, supporting text and icon.
+    pub ink: poraui.core.RgbaColor
+    /// Outer content padding in logical points.
+    pub padding: ui.Insets = ui.Insets.xy(12.0, 8.0)
+    /// Leading icon extent in points.
+    pub icon_size: f32 = 16.0
+    /// Top offset for the leading icon column in points.
+    pub icon_inset: f32 = 0.0
+    /// Gap between the leading indicator and text column.
+    pub gap: f32 = 8.0
+    /// Spacing above the optional trailing action row.
+    pub action_gap: f32 = 4.0
+    /// Text point size. Zero uses the theme small body token.
+    pub size: f32 = 0.0
+    /// Baseline pitch in points. Zero uses the theme paragraph leading.
+    pub line_height: f32 = 0.0
+}
+
+/// In-flow status. An absent icon and an absent action reserve no space.
+/// Borrowed strings let a redraw use translated views directly.
+pub fn inline_alert<Msg>(
+    mut v: ui.View<Msg>, key: str, t: poraui.theme.Theme, spec: InlineAlert,
+    title: view str, message: view str, icon: Option<poraui.theme.IconName>, has_action: bool,
+    action: (mut ui.View<Msg>) -> ()
+) {
+    let typography = Text { width: .Fill, color: .Some(spec.ink), size: spec.size, line_height: spec.line_height }
+    v.row(key, ui.Box { w: .Fill, pad: spec.padding, gap: spec.gap, align: .Start, style: v.style(spec.surface) }) { mut v =>
+        if icon is .Some(name) {
+            v.col("indicator", ui.Box { w: .Fixed(spec.icon_size), pad: ui.Insets { top: spec.icon_inset } }) { mut v =>
+                v.decorative()
+                pora_icon(mut v, "icon", name, spec.icon_size, spec.ink, "")
+            }
+        }
+        v.col("content", ui.Box { w: .Fill, gap: 0.0, align: .Start }) { mut v =>
+            if !title.is_empty() {
+                text(mut v, "title", title, t, Text { face: ui.FACE_MEDIUM, ..typography })
+            }
+            if !message.is_empty() { text(mut v, "message", message, t, typography) }
+            if has_action {
+                v.spacer("action-margin", .Hug, .Fixed(spec.action_gap))
+                action(mut v)
+            }
+        }
+    }
+    v.describe(ui.READ_ONLY, if title.is_empty() { message } else { title })
+}
+
 /// Semantic alert content.
 pub struct Alert {
     /// Short announcement.
@@ -198,6 +249,59 @@ pub fn scroll_shadow_on<Msg>(mut v: ui.View<Msg>, key: str, size: ui.Size, fade:
 /// Scrollable body with a stationary, noninteractive bottom gradient edge.
 pub fn scroll_shadow<Msg>(mut v: ui.View<Msg>, key: str, t: poraui.theme.Theme, size: ui.Size, fade: f32, body: (mut ui.View<Msg>) -> ()) {
     scroll_shadow_on(mut v, key, size, fade, t.background, .Bottom, body)
+}
+
+/// Reusable layout for a bare or framed empty state. A frame is painted
+/// below the content and takes no space in the column's gap calculation.
+pub struct EmptyLayout {
+    /// Outer layout geometry, padding and alignment for the content column.
+    pub box: ui.Box = ui.Box { w: .Fill, h: .Hug, pad: ui.Insets.all(8.0), align: .Center, justify: .Center }
+    /// Typography options for the heading line.
+    pub title: Text = Text { width: .Fill, face: ui.FACE_MEDIUM, align: .Center }
+    /// Typography options for the supporting copy.
+    pub description: Text = Text { width: .Fill, muted: true, align: .Center }
+    /// Optional bare Lucide glyph centered above the copy.
+    pub icon: Option<poraui.theme.IconName> = .None
+    /// Icon extent in points.
+    pub icon_size: f32 = 20.0
+    /// Extra bottom spacing below the icon row in points.
+    pub icon_margin: f32 = 0.0
+    /// Extra top spacing above the action row in points.
+    pub action_margin: f32 = 0.0
+    /// Vertical spacing between content rows in points.
+    pub gap: f32 = 4.0
+    /// Emit the actions container only when caller actions are present.
+    pub show_actions: bool = false
+}
+
+/// The frame slot can draw a dashed border or illustration. The copy
+/// borrows localized views and an empty action slot produces no padding.
+pub fn empty_state_with_frame<Msg>(
+    mut v: ui.View<Msg>, key: str, t: poraui.theme.Theme, spec: EmptyLayout,
+    title: view str, description: view str, frame: (mut ui.View<Msg>) -> (), actions: (mut ui.View<Msg>) -> ()
+) {
+    v.stack(key, ui.Box { w: spec.box.w, h: spec.box.h }) { mut v =>
+        frame(mut v)
+        v.col("content", ui.Box { gap: spec.gap, ..spec.box }) { mut v =>
+            if spec.icon is .Some(icon) {
+                v.row("visual", ui.Box { w: .Fill, pad: ui.Insets { bottom: spec.icon_margin }, justify: .Center }) { mut v =>
+                    v.decorative()
+                    pora_icon(mut v, "icon", icon, spec.icon_size, t.muted, "")
+                }
+            }
+            if !title.is_empty() {
+                text(mut v, "title", title, t, spec.title)
+                v.describe_heading()
+            }
+            if !description.is_empty() { text(mut v, "description", description, t, spec.description) }
+            if spec.show_actions {
+                v.row("actions", ui.Box { w: .Hug, pad: ui.Insets { top: spec.action_margin }, align: .Center }) { mut v =>
+                    actions(mut v)
+                }
+            }
+        }
+    }
+    v.describe(ui.READ_ONLY, if title.is_empty() { description } else { title })
 }
 
 /// Centered empty-state placeholder content and optional visual.

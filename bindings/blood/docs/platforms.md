@@ -1,6 +1,6 @@
 # Platform setup
 
-Install the [Blood 0.0.25 release](https://github.com/anomalyco/blood/releases/tag/v0.0.25) for your host, keeping the executable, `std-store` and `share` directories together, and use a regular checkout without symlinks. Set `BLOOD_DB` to a directory outside the checkout for the shell session.
+Install the [Blood 0.0.28 release](https://github.com/anomalyco/blood/releases/tag/v0.0.28) for your host, keeping the executable, `std-store` and `share` directories together, and use a regular checkout without symlinks. Set `BLOOD_DB` to a directory outside the checkout for the shell session.
 
 Jump to: [macOS](#macos-on-apple-silicon) · [Windows](#windows-x86-64) · [Linux](#linux-x86-64-and-arm64) · [WebAssembly](#webassembly) · [Maintainer & CI prerequisites](#maintainer-and-ci-prerequisites)
 
@@ -70,7 +70,7 @@ For a new standalone app directory (using the manifest in `README.md`), run `blo
 
 Only needed when building the optimized D3D12/UIA release gallery (`scripts/build_release.py`), running Windows smoke tests, or updating hardware benchmarks.
 
-The optimized release additionally uses the Windows SDK’s `dxc.exe` to compile shader model 6 programs offline and adds a focused UI Automation `ValuePattern` edit path (stock Blood 0.0.25 reports text fields as read-only to UI Automation). Run from a Visual Studio x64 Native Tools environment (`scripts\ci\msvc.cmd` initializes it in `cmd`):
+The optimized release additionally uses the Windows SDK’s `dxc.exe` to compile shader model 6 programs offline and adds a focused UI Automation `ValuePattern` edit path (stock Blood 0.0.28 reports text fields as read-only to UI Automation). Run from a Visual Studio x64 Native Tools environment (`scripts\ci\msvc.cmd` initializes it in `cmd`):
 
 ```powershell
 $env:BLOOD_DB = Join-Path $env:TEMP "poraui-blood-store"
@@ -106,7 +106,7 @@ Use `scripts\windows\accessibility_smoke.ps1 -Binary ..\gallery-app.exe` in a Wi
 
 ### Quick start (Linux)
 
-Building and running PoraUI apps on Linux uses stock `blood run` / `blood build` — **no Rust, Cargo, Wayland scanner, or release builder is required**. Blood 0.0.25 emits asm-free `.blood.deplibs` records directly from `pkg/ui`, so stock Clang builds cleanly without a compiler wrapper.
+Building and running PoraUI apps on Linux uses stock `blood run` / `blood build` — **no Rust, Cargo, Wayland scanner, or release builder is required**. Blood 0.0.28 emits asm-free `.blood.deplibs` records directly from `pkg/ui`, so stock Clang builds cleanly without a compiler wrapper.
 
 **1. Install system compiler, GUI/font headers, and Vulkan drivers:**
 
@@ -191,7 +191,7 @@ A downloaded prebuilt Linux binary needs only `libwgpu_native.so` (`python3 scri
 
 Only needed when building the patched Linux release gallery (`scripts/build_release.py`) or running the X11 and AT-SPI smoke suites. The Blood component packages themselves have no Rust dependency.
 
-The release builder reads `.blood.deplibs` from compiled objects when linking with `lld`, generates Wayland `text-input-v3` bindings, links the locked AccessKit AT-SPI adapter, and handles X11 windows destroyed during resize. Stock `blood build` remains useful for everyday apps and rendering comparisons, though it lacks those host patches and AT-SPI exposure in Blood 0.0.25.
+The release builder reads `.blood.deplibs` from compiled objects when linking with `lld`, generates Wayland `text-input-v3` bindings, links the locked AccessKit AT-SPI adapter, and handles X11 windows destroyed during resize. Stock `blood build` remains useful for everyday apps and rendering comparisons, though it lacks those host patches and AT-SPI exposure in Blood 0.0.28.
 
 Install Rust 1.89+ with Cargo plus the extra Ubuntu 24.04 release/CI tools:
 
@@ -256,7 +256,7 @@ The [WebKit check](../scripts/browser/check_webgpu.mjs) requires WebGPU and chec
 
 ## Maintainer and CI prerequisites
 
-The workspace pins Blood 0.0.25 and `package.lock` pins the package graph; later toolchains require a compatibility run, especially for the native compilation adapters and the browser ABI. Limit compilation to available memory when running the full workspace checks:
+The workspace pins Blood 0.0.28 and `package.lock` pins the package graph; later toolchains require a compatibility run, especially for the native compilation adapters and the browser ABI. Limit compilation to available memory when running the full workspace checks:
 
 ```sh
 export BLOOD_DB="$(mktemp -d)/store"

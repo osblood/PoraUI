@@ -598,7 +598,7 @@ priv fn calendar_days_body<Msg: std.Storable>(
                             else if is_today { tinted_day }
                             else { normal_day }
                         if blocked && !outside {
-                            // Blood 0.0.25 ui.Style has no text_decoration line-through; draw a centered rule inside the dimmed cell.
+                            // Blood 0.0.28 ui.Style has no text_decoration line-through; draw a centered rule inside the dimmed cell.
                             v.stack("cell", ui.Box { w: .Fixed(pitch), h: .Fixed(pitch), style: target }) { mut v =>
                                 v.row("label", ui.Box { h: .Fill, align: .Center, justify: .Center }) { mut v =>
                                     v.text("day", "${d.date().day.to_u64()}", text_st)

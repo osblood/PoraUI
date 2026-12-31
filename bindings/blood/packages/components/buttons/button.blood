@@ -5,6 +5,12 @@ namespace poraui
 @derive(Copy, Eq)
 pub enum ButtonEdge { Alone, First, Middle, Last, Top, Bottom }
 
+/// How a disabled button resolves its fill, label and icon ink.
+/// Automatic applies built-in dimming. AsProvided uses the final action
+/// palette supplied in the theme without a second contrast or opacity pass.
+@derive(Copy, Eq)
+pub enum DisabledButtonPaint { Automatic, AsProvided }
+
 /// Button appearance, content and interaction state.
 @derive(Copy)
 pub struct Button {
@@ -14,14 +20,25 @@ pub struct Button {
     pub edge: ButtonEdge = .Alone
     /// Visual hierarchy, default Primary.
     pub variant: poraui.core.Variant = .Primary
+    /// Extra space between icon and text, in logical points. Both
+    /// leading and trailing icons reserve this amount in RTL too.
+    pub icon_gap: f32 = 8.0
+    /// Optional explicit icon extent independent of text size.
+    pub icon_size: Option<f32> = .None
+    /// Optional horizontal content inset for dense lists and menu actions.
+    pub inset: Option<f32> = .None
     /// Solid role, default Accent. Danger variants select their own role.
     pub color: poraui.core.Color = .Accent
     /// Control density, default Md.
     pub size: poraui.core.Size = .Md
+    /// Optional minimum hit height. Density still controls typography.
+    pub min_height: f32 = 0.0
     /// Corner treatment, default Full.
     pub radius: poraui.core.Radius = .Full
     /// Disable input and dim the action. Default false.
     pub disabled: bool = false
+    /// Paint mode for disabled buttons. Disabled input is always blocked.
+    pub disabled_paint: DisabledButtonPaint = .Automatic
     /// Show a progress arc and block duplicate submissions. Default false.
     pub pending: bool = false
     /// Leading or trailing Lucide glyph, absent by default.
@@ -118,19 +135,24 @@ priv fn light_disabled_colors(t: poraui.theme.Theme, spec: Button) -> (poraui.co
 /// Add scoped keyboard or hover handlers directly to the native button, preserving a single Tab stop.
 pub fn button_with_target<Msg>(mut v: ui.View<Msg>, key: str, label: str, t: poraui.theme.Theme, spec: Button, move press: Msg, bind: (mut ui.View<Msg>) -> ()) {
     let (raw_fill, raw_fg, hover, down) = action_colors(t, spec)
-    let light_disabled = spec.disabled && !t.is_dark()
+    let supplied = spec.disabled && spec.disabled_paint == .AsProvided
+    let light_disabled = spec.disabled && !supplied && !t.is_dark()
     let (fill, fg, border_color) = if light_disabled { light_disabled_colors(t, spec) } else { (raw_fill, raw_fg, t.border) }
-    let h = control_height(spec.size)
+    let standard = control_height(spec.size)
+    let h = if spec.min_height.is_finite() { std.f32.max(standard, spec.min_height) } else { standard }
     let size = control_font(t, spec.size)
-    let side: f32 = if spec.size == .Lg { 18.0 } else { 16.0 }
+    let side: f32 = if spec.icon_size is .Some(n) && n.is_finite() && n > 0.0 { n }
+        else if spec.size == .Lg { 18.0 } else { 16.0 }
     let has_icon = spec.pending || spec.icon.is_some()
     let only = spec.icon_only && has_icon
-    let padding: f32 = match spec.size { .Sm => 12.0, .Md => 16.0, .Lg => 20.0 }
+    let padding: f32 = if spec.inset is .Some(n) && n.is_finite() && n >= 0.0 { n }
+        else { match spec.size { .Sm => 12.0, .Md => 16.0, .Lg => 20.0 } }
     let blocked = spec.disabled || spec.pending
-    let space = if has_icon && !only { side + 8.0 } else { 0.0 }
+    let gap = if spec.icon_gap.is_finite() { std.f32.max(0.0, spec.icon_gap) } else { 8.0 }
+    let space = if has_icon && !only { side + gap } else { 0.0 }
     let rtl = v.rtl()
     // Keep Dark mode at t.disabled_opacity; Light mode uses pre-muted opaque tones so separate bg/text alpha never washes labels out.
-    let tint = if light_disabled { 1.0 } else { opacity(t, spec.disabled) }
+    let tint = if supplied || light_disabled { 1.0 } else { opacity(t, spec.disabled) }
     let width: ui.Sizing = if only { .Fixed(h) } else if spec.full_width { .Fill } else { .Hug }
     let rest_bg = for_blend(fill, t.surface)
     let hover_fill = for_blend(hover, t.surface)
@@ -161,7 +183,7 @@ pub fn button_with_target<Msg>(mut v: ui.View<Msg>, key: str, label: str, t: por
         else { ui.Style { scale: zoom } }
     let outer = if only && focus { ui.Sizing.Fixed(h + 2.0 * outset) } else { width }
     v.stack(key, ui.Box { w: outer, h: .Fixed(h + 2.0 * outset), pad: ui.Insets.all(outset), style: v.style(wrapper) }) { mut v =>
-        let name = if label.is_empty() { "Action" } else { label }
+        let name: view str = if label.is_empty() { "Action" } else { label }
         v.button_box("action", name, width, .Fixed(h), v.style(style), move press)
         v.describe(disabled_flag(blocked), if spec.pending { "Busy" } else { "" })
         if !blocked { bind(mut v) }
@@ -173,11 +195,15 @@ pub fn button_with_target<Msg>(mut v: ui.View<Msg>, key: str, label: str, t: por
             }
         }
         if has_icon {
-            let justify: ui.Justify = if only { .Center } else if spec.trailing { .End } else { .Start }
+            let center = spec.full_width && !only
+            let justify: ui.Justify = if only || center { .Center } else if spec.trailing { .End } else { .Start }
+            let reserved = if center { measure_ui_text(mut v, label, font(size, ui.FACE_MEDIUM)) + gap } else { 0.0 }
             v.row("mark", ui.Box { h: .Fill, align: .Center, justify, pad: ui.Insets.xy(if only { 0.0 } else { padding }, 0.0) }) { mut v =>
                 v.decorative()
+                if center && spec.trailing { v.spacer("leading", .Fixed(reserved), .Hug) }
                 if spec.pending { spinner_ink(mut v, "busy", side, fg) }
                 else if spec.icon is .Some(icon) { pora_icon(mut v, "icon", icon, side, poraui.core.soft_mix(fg, tint), "") }
+                if center && !spec.trailing { v.spacer("trailing", .Fixed(reserved), .Hug) }
             }
         }
     }
@@ -212,7 +238,7 @@ pub fn close_button<Msg>(mut v: ui.View<Msg>, key: str, label: str, t: poraui.th
         corners: .Circle
         transition: .Curve(motion.SNAP.enter)
     }
-    let name = if label.is_empty() { "Close" } else { label }
+    let name: view str = if label.is_empty() { "Close" } else { label }
     icon_action(mut v, key, name, 24.0, 24.0, style, .X, 16.0, t.muted, move press) { mut _v => () }
 }
 

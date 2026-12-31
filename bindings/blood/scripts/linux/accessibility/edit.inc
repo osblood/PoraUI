@@ -2,11 +2,14 @@
 // An AT-SPI callback never receives the shell pointer or targets another process.
 // Decline stale focus, an outstanding composition, a busy input queue and values
 // that cannot be represented atomically by this version of Blood.
+#ifndef PORAUI_MAX_VALUE_EDIT_CAP
+#define PORAUI_MAX_VALUE_EDIT_CAP 1024u
+#endif
 void poraui_access_replace(uint64_t host, uint64_t owner, const uint8_t *data, size_t length) {
 #if !UI_LINUX_HAS_TEXT_INPUT
 #error The release host must provide the Wayland text-input-v3 bindings
 #endif
-    if (!owner || !data || length >= UI_IME_BUF_CAP ||
+    if (!owner || !data || length >= PORAUI_MAX_VALUE_EDIT_CAP ||
         (length && ui_utf8_clamp(data, length, length) != length)) return;
     BORROW_SHELL(s, host);
     if (!s || s->kind == UI_SURFACE_HEADLESS) return;
@@ -15,7 +18,7 @@ void poraui_access_replace(uint64_t host, uint64_t owner, const uint8_t *data, s
         !ui_shell_core_is_closing(&s->core) && ui_shell_core_is_visible(&s->core) &&
         s->hero_access_target == owner && s->hero_access_focused &&
         s->head == s->tail && s->posts.head == s->posts.tail && !s->quit_pending &&
-        !s->ime_preedit_len && !s->ime_commits.count;
+        !s->ime_preedit.len && !s->ime_commits.count;
     if (ready) {
         const uint64_t now = mono_ns();
         // Both events fit in the empty queue. No event can run between them.

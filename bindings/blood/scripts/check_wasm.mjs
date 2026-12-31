@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
+import { runRuntimeTests, testReusableRuntimeSeparation } from "./test_wasm_runtime.mjs";
 
 const dir = resolve(process.argv[2] ?? "dist/wasm32-web");
 const { openWindow } = await import(pathToFileURL(resolve(dir, "window.js")));
@@ -364,22 +365,27 @@ try {
   }
   console.log("Field values survive invalid state, focus, IME edits and editable picker expansion");
   const files=await import("node:fs/promises");
+  const iconsSrc=await files.readFile(new URL("../packages/theme/icons.blood",import.meta.url),"utf8");
+  const iconCountMatch=/pub\s+const\s+ICON_COUNT\s*:\s*u64\s*=\s*(\d+)/.exec(iconsSrc);
+  assert.ok(iconCountMatch,"missing ICON_COUNT in packages/theme/icons.blood");
+  const expectedIcons=Number(iconCountMatch[1]);
+  const expectedPages=Math.ceil(expectedIcons/18);
   const glyphs=new Set((await files.readdir(new URL("../assets/lucide/",import.meta.url)))
       .filter(n=>n.endsWith(".svg")).map(n=>n.slice(0,-4)));
-  assert.equal(glyphs.size,245);
+  assert.equal(glyphs.size,expectedIcons);
   f=settle(show("focused:poraicon"));
-  for (let page=0;page<14;page++) {
+  for (let page=0;page<expectedPages;page++) {
     for(const c of f.controls) {
       if(c.flags & 16) glyphs.delete(c.value);
     }
     const next=f.controls.find(c=>c.name==="Next icons");
     assert.ok(next, "missing icon pagination");
-    if (page<13) f=settle(dispatch(next.id,A11Y_ACT.press));
+    if (page<expectedPages-1) f=settle(dispatch(next.id,A11Y_ACT.press));
     else assert.ok(next.flags&8);
   }
   assert.equal(glyphs.size,0,"Missing Lucide symbols: "+Array.from(glyphs).slice(0,4).join());
   chartChecks();
-  console.log("245 Lucide symbols verified through the live icon browser");
+  console.log(`${expectedIcons} Lucide symbols verified through the live icon browser (${expectedPages} pages)`);
   const catalog=JSON.parse(await readFile(new URL("../docs/catalog.json",import.meta.url),"utf8"));
   let stateTests=0;
   function projection(frame) {
@@ -514,6 +520,9 @@ try {
     sharedWin.close();
   }
   console.log("Shared WebAssembly.Module instantiation, CursorPolicy/ScrollBehavior and no-op move fast path verified");
+  testReusableRuntimeSeparation();
+  await runRuntimeTests(dir);
+  console.log("Reusable Wasm runtime, paragraph, font generation, tracking, scrim, local frost and punch-out checks passed");
   console.log("Pointer, focus, arrows, theme, state, multiline edit and stale revision guards passed");
 } finally {
   win.close();

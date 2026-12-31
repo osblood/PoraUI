@@ -88,6 +88,7 @@ priv fn demo_progress_bar(s: Model, mut v: ui.View<Msg>) {
 priv fn demo_slider(s: Model, mut v: ui.View<Msg>) {
     let config = poraui.Slider { width: 320.0, disabled: s.disabled }
     poraui.slider(mut v, "volume", if is_tile(s) { "Volume" } else { "Allocation level" }, s.volume, s.theme, config) { value => .Value(value) }
+    if focused(s) { ex_slider_range(s, mut v) }
 }
 
 priv fn demo_input(s: Model, mut v: ui.View<Msg>) {

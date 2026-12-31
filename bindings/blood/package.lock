@@ -11,10 +11,10 @@ Lock {
     LockedDep {
       name: "blood_bridge"
       url: "https://github.com/Porabuild/blood-bridge.git"
-      version: "0.2.0"
-      ref: "refs/tags/v0.2.0"
-      commit: "3d0fcaecd93d510a82335aa8cb1b258be993d86f"
-      hash: "blake3:294dc6a73968cd7fc38a243cb04638781caa20a81a8aad9073872118b13bbc06"
+      version: "0.2.1"
+      ref: "refs/tags/v0.2.1"
+      commit: "97055944cd8dcfcf3f7799cf140b96d0b613a345"
+      hash: "blake3:019c8d25522abda977e90fa5467fc2a2e7b42edda7cc312f7d4c7e758f2e4419"
       path: "blood/bridge"
       deps: ["ui", "ui.authority", "ui.tokens", "ui.web"]
       allow_ffi: true

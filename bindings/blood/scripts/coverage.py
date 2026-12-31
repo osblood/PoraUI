@@ -162,7 +162,7 @@ def build():
         "",
         "The [standalone applications](https://porabuild.com/poraui/blood/docs/examples) are hello, form, theme_switch and workspace. Their 18 named views produce 36 native light and dark captures.",
         "",
-        f"The browser gate exercises {sum(len(entry['states']) for entry in CATALOG)} explicit live flags and their reversals, verifies the presence of all 245 Lucide symbols across 14 pages, and checks all seven theme presets in both appearances. It checks Blood Red at startup and on every website scene. See [the Wasm checks](../scripts/check_wasm.mjs) and [cross-platform icon masks](evidence/icon-masks.json).",
+        f"The browser gate exercises {sum(len(entry['states']) for entry in CATALOG)} explicit live flags and their reversals, verifies the presence of all 368 Lucide symbols across 21 pages, and checks all seven theme presets in both appearances. It checks Blood Red at startup and on every website scene. See [the Wasm checks](../scripts/check_wasm.mjs) and [cross-platform icon masks](evidence/icon-masks.json).",
         "",
     ]
     return "\n".join(lines)

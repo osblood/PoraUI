@@ -1,7 +1,57 @@
 // WebGPU implementation of the full-viewport material used by dialog panels.
-// The six linear-light filter steps follow Blood 0.0.25's Metal renderer.
+// The six linear-light filter steps follow Blood 0.0.28's Metal renderer.
 // The two half-point targets exist only while this renderer needs them.
 import { QUAD, QUAD_OVERLAY, QUAD_FROST, QUAD_KIND, STRIDE } from "./abi.js"
+
+const layers = new WeakMap()
+
+// A rounded overlay can cover a small portion of the page. Match the
+// host layer order without blurring the other controls or their labels.
+export function syncLocalFrost(overlay, panels) {
+  if (!overlay) return
+  let nodes = layers.get(overlay)
+  if (!nodes && !panels?.length) return
+  if (!nodes) {
+    nodes = []
+    layers.set(overlay, nodes)
+  }
+  let used = 0
+  if (overlay.parentNode) {
+    for (const { x, y, w, h, r, a } of panels ?? []) {
+      if (![x, y, w, h, r, a].every(Number.isFinite) || w <= 0 || h <= 0 || r <= 0 || a <= 0)
+        continue
+      const frame = [x, y, w, h, r, a].join("/")
+      let item = nodes[used]
+      if (!item) {
+        const node = overlay.ownerDocument.createElement("div")
+        Object.assign(node.style, {
+          position: "absolute",
+          pointerEvents: "none",
+          backdropFilter: "var(--blood-local-frost, blur(22px))",
+          webkitBackdropFilter: "var(--blood-local-frost, blur(22px))",
+        })
+        node.setAttribute("aria-hidden", "true")
+        overlay.parentNode.insertBefore(node, overlay)
+        item = { node, frame: "" }
+        nodes.push(item)
+      }
+      if (item.frame !== frame) {
+        Object.assign(item.node.style, {
+          left: x + "px",
+          top: y + "px",
+          width: w + "px",
+          height: h + "px",
+          borderRadius: r + "px",
+          opacity: String(Math.min(1, a)),
+        })
+        item.frame = frame
+      }
+      used += 1
+    }
+  }
+  while (nodes.length > used) nodes.pop().node.remove()
+  if (!nodes.length) layers.delete(overlay)
+}
 
 export function frostOpacity(frame, w, h, half) {
   if (!frame.count) return 0

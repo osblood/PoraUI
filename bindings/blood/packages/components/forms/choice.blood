@@ -10,6 +10,10 @@ pub struct Choice {
     pub color: poraui.core.Color = .Accent
     /// Control density, default Md.
     pub size: poraui.core.Size = .Md
+    /// Optional minimum hit height for the focus owner, independent of the indicator.
+    pub min_height: f32 = 0.0
+    /// Override switch track height without resizing the thumb. Width follows size.
+    pub track_height: f32 = 0.0
     /// Keep the label accessible but suppress interaction. Default false.
     pub disabled: bool = false
     /// Announce an invalid selection. Default false.
@@ -93,8 +97,13 @@ priv fn choice_indicator<Msg>(mut v: ui.View<Msg>, owner: ui.Id, hovered: bool, 
 
 priv fn choice<Msg>(mut v: ui.View<Msg>, key: str, label: str, checked: bool, t: poraui.theme.Theme, spec: Choice, kind: ChoiceKind, move change: Msg, bind: (mut ui.View<Msg>) -> ()) {
     let switch = kind == .Switch
-    let (w, h) = choice_size(kind, spec.size)
-    let height = std.f32.max(h, 24.0)
+    let (w, default_h) = choice_size(kind, spec.size)
+    let (_, thumb) = switch_thumb_size(spec.size)
+    let h = if switch && spec.track_height.is_finite() && spec.track_height >= thumb {
+        std.f32.min(w, spec.track_height)
+    } else { default_h }
+    let minimum = if spec.min_height.is_finite() { std.f32.max(24.0, spec.min_height) } else { 24.0 }
+    let height = std.f32.max(h, minimum)
     let face = font(control_font(t, spec.size), ui.FACE_MEDIUM)
     let extra = if spec.compact { 0.0 } else { measure_ui_text(mut v, label, face) + 12.0 }
     let width: ui.Sizing = .Fixed(w + extra)

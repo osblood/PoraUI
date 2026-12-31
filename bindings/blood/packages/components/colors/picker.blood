@@ -179,7 +179,7 @@ pub fn color_field<Msg: std.Storable>(mut v: ui.View<Msg>, key: str, name: str, 
     let config = Input { invalid: s.invalid || spec.invalid, ..spec }
     let display = if s.draft is .Some(raw) { raw.clone() } else { s.value.to_hex() }
     let style = ui.Style { pad: ui.Insets { left: 36.0, right: 12.0 }, ..input_style(t, config) }
-    v.stack(key, ui.Box { w: spec.width, h: .Fixed(control_height(spec.size)) }) { mut v =>
+    v.stack(key, ui.Box { w: spec.width, h: .Fixed(input_height(spec)) }) { mut v =>
         let target = v.scope_id().child("edit")
         field_leaf_ex(mut v, "edit", name, display, style, Input { width: .Fill, ..config }, target, ink(t.field_placeholder)) { move next => send(.Edit(move next)) }
         if !spec.disabled {
@@ -259,7 +259,7 @@ pub fn color_picker<Msg: std.Clone + std.Storable>(
     let root = spec.anchor.is_some()
     let a = spec.anchor ?? ui.Rect.new(0.0, 0.0, 128.0, 48.0)
     let side = if spec.side.is_finite() { std.f32.clamp(spec.side, 64.0, 512.0) } else { 224.0 }
-    let fh = control_height(spec.field.size)
+    let fh = input_height(spec.field)
     let channels: f32 = if spec.show_alpha { 108.0 + fh } else { 72.0 + fh }
     let w = std.f32.max(40.0, std.f32.min(side, v.width() - 40.0))
     let h = std.f32.max(40.0, std.f32.min(side, v.height() - channels - 16.0))

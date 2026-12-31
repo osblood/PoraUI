@@ -38,3 +38,20 @@ test "capture preflight rejects path aliases, frame collisions and video protoco
     assert alias.is_err() && reserved.is_err() && network.is_err() && pipe.is_err()
     assert other.is_ok()
 }
+
+test "capture faces default empty, cannot be supplied by CLI, and reject built-in or empty specs" {
+    let parsed = Options.parse(["--scene", "overview", "--snap", "out.png"], "overview")?
+    assert parsed.faces.len() == 0
+    let unknown_flag = try Options.parse(["--face", "16:Inter"], "overview")
+    assert unknown_flag.is_err()
+
+    let valid = [Face { slot: ui.FACE_USER, spec: "Inter" }, Face { slot: ui.FACE_USER + 1, spec: "Geist", weight: 5 }]
+    assert (try check_faces(valid)).is_ok()
+    assert valid[0].weight == 0
+
+    let reserved_slot = [Face { slot: ui.FACE_USER - 1, spec: "Inter" }]
+    assert (try check_faces(reserved_slot)).is_err()
+
+    let empty_spec = [Face { slot: ui.FACE_USER, spec: "" }]
+    assert (try check_faces(empty_spec)).is_err()
+}

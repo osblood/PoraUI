@@ -194,6 +194,7 @@ priv fn update(mut s: Model, msg: Msg, mut cmds: ui.Cmds<Msg>) {
             let _ = spec.apply(s.toggle_items.view_of(), mut s.toggled, event, mut cmds)
         }
         .Value(value) => s.volume = std.f32.clamp(value, 0.0, 100.0)
+        .Interval(value) => s.interval = value
         .Edit { field, value } => edit(mut s, field, value)
         .Area(change) => { let _ = s.notes.apply(change) }
         .Number(change) => s.number.apply(change)

@@ -1,7 +1,7 @@
 // Generated from docs/examples/*.json by scripts/component_examples.py.
 namespace gallery
 
-priv const EXAMPLE_SCENES: [str; 324] = [
+priv const EXAMPLE_SCENES: [str; 325] = [
     "example:alert:statuses",
     "example:alert:with-action",
     "example:alert:dismissible",
@@ -178,6 +178,7 @@ priv const EXAMPLE_SCENES: [str; 324] = [
     "example:searchfield:sizes",
     "example:searchfield:states",
     "example:slider:basic",
+    "example:slider:range",
     "example:slider:steps",
     "example:slider:colors",
     "example:slider:without-label",
@@ -511,6 +512,7 @@ priv fn draw_example(s: Model, mut v: ui.View<Msg>, scene: str) {
         "example:searchfield:sizes" => ex_searchfield_sizes(s, mut v)
         "example:searchfield:states" => ex_searchfield_states(s, mut v)
         "example:slider:basic" => ex_slider_basic(s, mut v)
+        "example:slider:range" => ex_slider_range(s, mut v)
         "example:slider:steps" => ex_slider_steps(s, mut v)
         "example:slider:colors" => ex_slider_colors(s, mut v)
         "example:slider:without-label" => ex_slider_without_label(s, mut v)

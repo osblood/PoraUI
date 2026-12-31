@@ -4,6 +4,8 @@ namespace poraui
 /// Position, dimensions and modality of a popover.
 @derive(Copy)
 pub struct Popover {
+    /// Explicit one-layer elevation, defaulting to the current theme.
+    pub elevation: Option<poraui.theme.Elevation> = .None
     /// Trigger rectangle in root coordinates, default the origin.
     pub anchor: ui.Rect = ui.Rect.new(0.0, 0.0, 0.0, 0.0)
     /// Preferred side, default BottomStart.
@@ -16,6 +18,8 @@ pub struct Popover {
     pub offset: f32 = 6.0
     /// Content inset, default 16 points.
     pub padding: f32 = 16.0
+    /// Minimum inset from the viewport on all sides in points.
+    pub viewport_inset: f32 = 8.0
     /// Capture outside presses to dismiss, enabled by default.
     pub dismiss_outside: bool = true
 }
@@ -66,9 +70,11 @@ pub fn Popover.resolve(p: Popover, viewport: ui.Size, rtl: bool) -> ui.Rect {
     let aw = std.num.max(0i64, pt64(a.w))
     let ah = std.num.max(0i64, pt64(a.h))
     let gap = pt64(p.offset)
-    let margin = 512i64
-    let pw = std.num.max(64i64, std.num.min(pt64(p.width), vw - 1024))
-    let ph = std.num.max(64i64, std.num.min(pt64(p.height), vh - 1024))
+    let shortest = std.num.min(vw, vh)
+    let room = std.num.max(0i64, (shortest - 64i64) / 2i64)
+    let margin = std.num.clamp(pt64(p.viewport_inset), 0i64, room)
+    let pw = std.num.max(64i64, std.num.min(pt64(p.width), vw - 2i64 * margin))
+    let ph = std.num.max(64i64, std.num.min(pt64(p.height), vh - 2i64 * margin))
 
     let (vertical, before, align) = placement_axes(p.placement, rtl)
     let a_main0 = if vertical { ay0 } else { ax0 }
@@ -126,7 +132,7 @@ priv fn popover_layer<Msg: std.Clone + std.Storable>(
         let outside = if spec.dismiss_outside { dismiss_target(mut v, "outside", "Dismiss popover", dismiss.clone()) }
             else { ui.Id.none() }
         v.col("place", ui.Box { h: .Fill, pad: ui.Insets { left: pos.x, top: pos.y } }) { mut v =>
-            let base = floating(t, radius, motion.SWIFT, spec.dismiss_outside)
+            let base = floating(t, radius, motion.SWIFT, spec.dismiss_outside, spec.elevation)
             let panel = ui.Style { clip_children: true, focus_for: outside, ..base }
             v.col("panel", ui.Box { w: .Fixed(pos.w), max_h: pos.h, gap: 8.0, pad: ui.Insets.all(spec.padding), style: v.style(panel) }) { mut v =>
                 if is_dialog { v.describe_dialog() }
@@ -146,20 +152,53 @@ pub fn hover_card<Msg: std.Clone + std.Storable>(mut v: ui.View<Msg>, key: str, 
     popover_layer(mut v, key, t, Popover { dismiss_outside: false, ..spec }, t.capped(t.radius * 3.0), false, move dismiss, body)
 }
 
+/// Optional typographic constraints for icon hints. Defaults preserve
+/// existing tooltips and leave the body noninteractive.
+@derive(Copy)
+pub struct TooltipMetrics {
+    /// Label size in points. Zero uses the theme's smallest text token.
+    pub size: f32 = 0.0
+    /// Line height in points. Zero uses the default tooltip pitch.
+    pub line_height: f32 = 0.0
+    /// Content padding on each side.
+    pub padding: f32 = 8.0
+    /// Distance from the trigger to the panel.
+    pub offset: f32 = 4.0
+    /// Upper bound including content padding.
+    pub max_width: f32 = 320.0
+    /// Extra room for platforms with fractional glyph advances.
+    pub width_slack: f32 = 2.0
+    /// None selects the default tooltip radius.
+    pub radius: Option<f32> = .None
+}
+
 /// Tooltip panel. Use hover_target or a focused trigger to control presence.
-pub fn tooltip<Msg: std.Clone + std.Storable>(mut v: ui.View<Msg>, key: str, message: str, t: poraui.theme.Theme, spec: Popover, move dismiss: Msg) {
-    let pad: f32 = 8.0
-    let face = font(t.font_xs, ui.FACE_REGULAR)
+pub fn tooltip<Msg: std.Clone + std.Storable>(
+    mut v: ui.View<Msg>, key: str, message: str, t: poraui.theme.Theme, spec: Popover,
+    move dismiss: Msg, metrics: TooltipMetrics = TooltipMetrics {}
+) {
+    let pad = if metrics.padding.is_finite() { std.f32.max(0.0, metrics.padding) } else { 8.0 }
+    let size = if metrics.size.is_finite() && metrics.size > 0.0 { metrics.size } else { t.font_xs }
+    let face = font(size, ui.FACE_REGULAR)
     let text_w = measure_ui_text(mut v, message, face)
-    let max_w = std.f32.min(320.0, std.f32.max(1.0, v.width() - 16.0))
-    let width = std.f32.min(text_w + pad * 2.0 + 2.0, max_w)
+    let inset = if spec.viewport_inset.is_finite() { std.f32.max(0.0, spec.viewport_inset) } else { 8.0 }
+    let room = v.width() - 2.0 * inset
+    let cap = if metrics.max_width.is_finite() { metrics.max_width } else { 320.0 }
+    let max_w = std.f32.max(1.0, std.f32.min(cap, room))
+    let slack = if metrics.width_slack.is_finite() { std.f32.max(0.0, metrics.width_slack) } else { 2.0 }
+    let width = std.f32.min(text_w + pad * 2.0 + slack, max_w)
     let inner_w = std.f32.max(1.0, width - pad * 2.0)
     let lines = std.f32.max(1.0, wrapped_lines(mut v, message, face, inner_w))
-    let line_h = 20.0 * (t.line_height / 1.5)
+    let line_h = if metrics.line_height.is_finite() && metrics.line_height > 0.0 { metrics.line_height } else { 20.0 * (t.line_height / 1.5) }
     let est_h = std.f32.ceil(lines * line_h + pad * 2.0)
-    let tip = Popover { width, height: est_h, offset: 4.0, padding: pad, dismiss_outside: false, ..spec }
-    popover_layer(mut v, key, t, tip, t.radius * 1.5, false, move dismiss) { mut v =>
-        text(mut v, "text", message, t, Text { size: t.font_xs, line_height: line_h, face: ui.FACE_REGULAR, width: .Fill })
+    let offset = if metrics.offset.is_finite() { metrics.offset } else { 4.0 }
+    let tip = Popover { width, height: est_h, offset, padding: pad, viewport_inset: inset, dismiss_outside: false, ..spec }
+    let radius = match metrics.radius {
+        .Some(r) if r.is_finite() => std.f32.max(0.0, r)
+        _ => t.radius * 1.5
+    }
+    popover_layer(mut v, key, t, tip, radius, false, move dismiss) { mut v =>
+        text(mut v, "text", message, t, Text { size, line_height: line_h, face: ui.FACE_REGULAR, width: .Fill })
     }
 }
 
@@ -396,7 +435,7 @@ pub fn hover_card_controlled<Msg: std.Clone + std.Storable>(
     }
     v.stack(key, ui.Box { h: .Fill, style: v.style(layer) }) { mut v =>
         v.col("place", ui.Box { h: .Fill, pad: ui.Insets { left: pos.x, top: pos.y }, style: v.style(pass) }) { mut v =>
-            let base = floating(t, t.capped(t.radius * 3.0), motion.SWIFT, false)
+            let base = floating(t, t.capped(t.radius * 3.0), motion.SWIFT, false, resolved.elevation)
             let panel = ui.Style { clip_children: true, focus_for: zone_id, ..base }
             v.col("panel", ui.Box { w: .Fixed(pos.w), max_h: pos.h, gap: 8.0, pad: ui.Insets.all(resolved.padding), style: v.style(panel) }) { mut v =>
                 body(mut v)
